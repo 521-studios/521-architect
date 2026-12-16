@@ -30,6 +30,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── auth-service.md                # Auth service + Rails retirement (qxlz)
     │   ├── public-api.md                  # Public API, user API tokens, account UI (8l2c)
     │   ├── modules-and-parties.md         # Who owns a campaign: module/run/party options (32oq, oxgu)
+    │   ├── dice-service.md                # Dice service: rolling out of lets-roll (ej33)
     │   ├── extraction-roadmap.md          # Monolith decomposition plan and principles
     │   └── external-docs-index.md         # Architecture docs in other repos
     ├── design/encounter-builder-v2.md     # Encounter Builder v2 design of record

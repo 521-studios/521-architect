@@ -230,7 +230,7 @@ Pieces leave in order of how many apps consume them (the extraction rule) and ho
 
 1. **Auth and principals** (this doc). lets-roll's impersonation stays in lets-roll until token exchange (`cy73.10`) replaces it.
 2. **Games and membership** (`gonf`). EB and PT both read them (`fcu0.2`), so there are several consumers.
-3. **Quantum dice.** It's standalone, and a design exists (`~/521Studios/quantum-dice-fairness-system.md`).
+3. **Dice.** It's standalone. Design: [dice-service.md](dice-service.md) (`ej33`), which proposes moving it to first.
 4. **Characters, shortcuts and variables.**
 5. **Rolls, initiative, live combat and realtime** (ActionCable, Pixels). These are the core and the largest piece; they need a websocket plan (for example, API Gateway WebSockets). They go last.
 
