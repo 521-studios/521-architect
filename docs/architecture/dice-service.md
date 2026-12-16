@@ -53,7 +53,13 @@ It follows [public-api.md](public-api.md). Go Lambda, base path `/api/dice`, `op
 - **Any 521 SPA token** (lets-roll, EB, PT, all `aud`s in the allowlist). Browsers roll directly, for example stat-block rolls in EB's run view or PT's identify checks.
 - **PAT:** `aud = dice-<env>-api`, with scopes `dice.write` (roll) and `dice.read` (history).
 - **Service token:** `aud = dice-<env>-svc`, scope `dice:roll`. A backend rolling on a user's behalf passes `on_behalf_of: <sub>`. lets-roll vouches for its own users, as it does today.
-- Headers follow the cluster pattern: `X-Access-Token` or `X-Service-Token`, behind CloudFront OAC.
+- **Edge (ruled 2026-12-16): no OAC, the same pattern as auth-service** ([auth-service.md](auth-service.md), Edge).
+  - Why: OAC makes every POST carry `x-amz-content-sha256`. The dice service's main callers are anonymous browsers, third-party native clients and the Pixels phone-app webhook, and the webhook can't add headers at all.
+  - The Function URL uses `authorization_type = NONE`. CloudFront adds `X-Origin-Verify` from Secrets Manager. The app rejects any request without it, with a constant-time compare, before doing anything else. Both `AWSCURRENT` and `AWSPREVIOUS` are accepted, so rotation causes no 403s.
+  - A CloudFront Function sets `X-Viewer-Ip` for the per-IP throttles. That's the same trust rule as auth-service.
+  - Reserved concurrency caps what a flood can cost.
+- **Headers.** Without OAC, `Authorization: Bearer` survives. The service accepts it, or `X-Access-Token` (user and PAT tokens) and `X-Service-Token` (service tokens), so standard HTTP clients just work.
+- **Canonical host.** `/api/dice/*` and `/dice/fairness` are mounted on the lets-roll, EB and PT distributions, like `/api/pfsrd2/*`. The documented base URL for third-party clients is the **lets-roll host** (`https://<lets-roll domain>/api/dice`), one per environment.
 
 **Request:**
 - `{"expr": "2d6+3", "label": "Damage"}`, or
@@ -294,7 +300,7 @@ Combining a physical face with the rest of a formula moves to the dice service, 
 
 ## Migration out of lets-roll
 
-1. **Build** the service in staging: the parser port with golden and differential tests, `crypto/rand`, the counters, the API, the spec, Terraform (Lambda, Dynamo, a `/api/dice/*` route on the shared CloudFront), and service-client registration in auth-service.
+1. **Build** the service in staging: the parser port with golden and differential tests, `crypto/rand`, the counters, the API, the spec, Terraform (Lambda with a NONE-auth Function URL, Dynamo, `/api/dice/*` routes with the origin-verify header and the viewer-IP function), and service-client registration in auth-service.
 2. **Switch lets-roll's server rolls.** `Roll#before_create` calls the dice service instead of DiceBag, behind a flag. Pixels pass `physical` faces.
    - Keep DiceBag behind the flag for one game night.
    - Then delete DiceBag, `quantum_rng`, `EntropyJob` and the Redis `entropy` list.
