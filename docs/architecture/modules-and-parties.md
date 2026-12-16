@@ -1,6 +1,6 @@
 # Modules, Runs and Parties: Who Owns a Campaign
 
-Status: OPTIONS (2026-12-16). Devon decides before anything is built. Beads: `bd_521Studios-32oq` (Party Treasure, P1), `bd_521Studios-oxgu` (signed-in Encounter Builder). Related: `gonf`, `8l2c` ([public-api.md](public-api.md)), `ej33` (dice service).
+Status: ACCEPTED (Devon, 2026-12-16; options merged #20, decisions below). Beads: `bd_521Studios-32oq` (Party Treasure, P1), `bd_521Studios-oxgu` (signed-in Encounter Builder). Related: `gonf`, `8l2c` ([public-api.md](public-api.md)), `ej33` (dice service).
 
 ## The problem
 
@@ -33,7 +33,7 @@ Whichever option Devon picks, split the concept:
 |---|---|---|---|
 | **Module** | Authored content: chapters, encounters, maps, treasure, exits, preconditions. Reusable. | EB, keyed `MODULE#<ulid>`, owned by the author's principal `sub` | Its author (sharing comes later) |
 | **Run** | One group's play-through of a module. Holds progress: encounter status, kills, releases, GM notes. | EB, keyed `RUN#<ulid>` → `module_id`, `gm_sub` | Its GM |
-| **Party** | The people and characters at a table. | See the options below | GM and players |
+| **Party** | PT's view of a campaign: the people and characters at a table. | A lets-roll game when one exists. Otherwise a PT stub (below) | GM and players |
 
 **A module needs no group at all.**
 - An agent with an `eb.write` PAT (8l2c) creates and fills a module as its owner. That is the M2 north star, with no lets-roll anywhere.
@@ -54,28 +54,32 @@ Whichever option Devon picks, split the concept:
 - The pull, push and kill sync (`we5k.2`) keep matching on `eb_encounter_id`. They also carry `run_id`, so two runs of one module don't collide.
 - The release targets a `party_id`, not a `game_id`.
 
-## Where the party lives: options
+## Where the party lives (decided)
 
-**A. Each app keeps its own group, linked by id.** (Recommended now.)
-- PT owns parties: `PARTY#<ulid>`, `gm_sub`, and a roster of characters (name, optional owner `sub`) with an invite link players open to join.
-- An unlinked party uses its own roster. A party linked to a lets-roll game reads the roster from lets-roll, as it does today.
-- lets-roll keeps games, and EB keeps runs (GM only).
-- *Cost:* a GM who uses both PT and lets-roll either links them (one roster, from lets-roll) or keeps two rosters.
-- *Effort:* PT party, roster and invite (new); EB module/run split; a migration.
+Devon, 2026-12-16: "let's roll owns an instance of a game that has actual players. party treasure should be able to work with the campaign, but it should be able to stub one."
 
-**B. A shared parties service now** (`gonf`, brought forward).
-- A Go Lambda and Dynamo service owns parties, members and characters. PT, lets-roll, EB runs and the dice log all reference it.
-- *Cost:* a new service and infrastructure now. lets-roll has to read its roster from that service (Rails work on code that's being retired), or stay separate until M5, which puts you back at A anyway.
+- **A lets-roll game is the live group: the real players.** When one exists, it is the authority for who plays which character.
+- **PT works against that campaign.** A PT party linked to a lets-roll game reads its roster from lets-roll, as today.
+- **With no lets-roll game, PT stubs the campaign itself.**
 
-**C. lets-roll games stay the group, with a create API.**
-- PT and EB create lets-roll games behind the scenes through new `/api/v1` endpoints.
-- *Cost:* it's the smallest change, but it puts more weight on Rails just as M5 retires it. Every app keeps lets-roll in its request path. It also does nothing for the module/run split.
+Options B (a shared service now), C (a lets-roll create API) and D (groups in auth-service) are not taken. `gonf` (M5) still moves games and membership out of lets-roll later.
 
-**D. Groups in auth-service.** Ruled out. It mixes game data into the identity service.
+### The stub
 
-**Recommendation: split module and run in EB, and use A for parties now.**
-- Then `gonf` (M5, games and membership out of lets-roll) builds B by promoting PT's party model into the shared service, with lets-roll games migrating in.
-- PT already keeps its lets-roll calls in one function (`internal/letsroll`), so swapping the roster source later is small.
+A stub is a PT party with no `lets_roll_game_id`:
+- `PARTY#<ulid>`: `name`, `gm_sub`, and `lets_roll_game_id` (empty for a stub).
+- A local roster: `CHAR#<ulid>`, each with a `name` and an optional `owner_sub`.
+  - Characters without an owner are NPCs or placeholders the GM adds.
+  - Players claim or create their character by opening the GM's **invite link**: `INVITE#<sha256>`, revocable, with an optional expiry.
+- Everything else in PT works the same on a stub: items, the coin ledger, trades, sales and identify. An EB run can release to it (`run → party_id`).
+
+**Adoption: linking a stub to a lets-roll game.** The GM of both picks the game. This is one-way, and lets-roll becomes the roster authority.
+1. **Map characters.** Each stub character is matched to a lets-roll character. A match is automatic when `owner_sub` matches and the names agree. The GM confirms or picks the rest.
+2. **Rewrite holders.** Items and ledger entries move from the stub character's id to the lets-roll character id. PT's history is append-only, so each move is written as a `relinked` history event, never as an edit of old rows.
+3. **Unmatched stub characters stay as party-local NPCs** (see Question 1).
+4. **The invite link stops working.** Players now join through lets-roll.
+
+Unlinking isn't supported in v1.
 
 ## Migration (staging data only; prod isn't cut over until M4)
 
@@ -94,8 +98,13 @@ Each PT game-keyed party becomes a `PARTY#` linked to its lets-roll game. Its ro
 - **ej33 (dice).** The dice service stays agnostic about groups. A roll can be shared with an opaque table reference owned by the calling app: a lets-roll game today, a party later. The roll log design doesn't depend on which option is picked.
 - **we5k.2 (bridge).** The push and pull carry `run_id`, and the release goes to a `party_id`.
 
-## Decisions for Devon
+## Decisions (Devon, 2026-12-16)
 
-1. Split EB into module (authored) and run (play-through), so modules need no game and several groups can run one module? (Recommended.)
-2. Where do parties live now: A (each app, linked by id), B (shared service now) or C (lets-roll games with a create API)? (Recommended: A, with B in M5 via `gonf`.)
-3. In PT, players join an unlinked party through an invite link the GM shares? (Recommended. A GM can also add NPC or placeholder characters with no owner.)
+1. Split EB into module (authored) and run (play-through): **yes**.
+2. Parties: a lets-roll game is the live group with the real players. PT works against it, and stubs a campaign when there's none (above).
+3. Invite links, and characters with no owner, for stub parties: **yes**.
+
+## Open questions
+
+1. When a stub is adopted, should stub characters that match no lets-roll character stay as party-local NPCs (they may hold items)? Or must the GM map every one of them first? Proposed: they stay as NPCs.
+2. Should PT also offer "create a Let's Roll game from this party" (a lets-roll create API), or is linking to an existing game enough? Proposed: linking only. The GM creates the game in lets-roll.
