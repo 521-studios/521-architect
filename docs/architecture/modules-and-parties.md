@@ -76,10 +76,29 @@ A stub is a PT party with no `lets_roll_game_id`:
 **Adoption: linking a stub to a lets-roll game.** The GM of both picks the game. This is one-way, and lets-roll becomes the roster authority.
 1. **Map characters.** Each stub character is matched to a lets-roll character. A match is automatic when `owner_sub` matches and the names agree. The GM confirms or picks the rest.
 2. **Rewrite holders.** Items and ledger entries move from the stub character's id to the lets-roll character id. PT's history is append-only, so each move is written as a `relinked` history event, never as an edit of old rows.
-3. **Unmatched stub characters stay as party-local NPCs** (see Question 1).
+3. **Unmatched stub characters stay as party-local NPCs.** They may hold items (Devon, 2026-12-16).
 4. **The invite link stops working.** Players now join through lets-roll.
 
 Unlinking isn't supported in v1.
+
+### Create a Let's Roll game from a party
+
+PT offers "Create a Let's Roll game from this party" (Devon, 2026-12-16). It's adoption, but the game is created to match the party, so every character maps one to one.
+
+**lets-roll: `POST /api/v1/games`** (new public API, in lets-roll's spec)
+- Body: `{name, characters: [{name, owner_sub?}], source_party_id?}`. Returns `201` with the game and its characters' ids.
+- The game's GM is the caller's user (the token's `sub`, mapped through `users.principal_id`).
+- `owner_sub` sets a character's owner only if that principal already has a lets-roll user. Otherwise the character is created without an owner, and the player claims it in lets-roll.
+- **Idempotent on `source_party_id`.** It's unique per GM, and a retry returns the same game with `200`.
+- **Who can call it:**
+  - **A user directly:** an SPA token, or a PAT with `lr.write` (as in [public-api.md](public-api.md)).
+  - **PT, on behalf of the GM:** the same two-proof pattern as EB's push, `X-Service-Token` (PT's client, scope `lr:create-game`, aud `lets-roll-<env>-svc`) plus the GM's user token in `X-Access-Token`. lets-roll verifies both. The GM is the user, and no `acting_sub` is sent.
+
+**PT flow:**
+1. The GM clicks Create.
+2. PT calls `POST /api/v1/games` with the party's name, roster and `source_party_id`.
+3. PT links the party to the returned game and maps each character to its new id. That's adoption steps 2 and 4, with no manual matching.
+4. NPCs (characters with no owner) come across as lets-roll characters with no owner.
 
 ## Migration (staging data only; prod isn't cut over until M4)
 
@@ -103,8 +122,5 @@ Each PT game-keyed party becomes a `PARTY#` linked to its lets-roll game. Its ro
 1. Split EB into module (authored) and run (play-through): **yes**.
 2. Parties: a lets-roll game is the live group with the real players. PT works against it, and stubs a campaign when there's none (above).
 3. Invite links, and characters with no owner, for stub parties: **yes**.
-
-## Open questions
-
-1. When a stub is adopted, should stub characters that match no lets-roll character stay as party-local NPCs (they may hold items)? Or must the GM map every one of them first? Proposed: they stay as NPCs.
-2. Should PT also offer "create a Let's Roll game from this party" (a lets-roll create API), or is linking to an existing game enough? Proposed: linking only. The GM creates the game in lets-roll.
+4. On adoption, unmatched stub characters stay as party-local NPCs: **yes**.
+5. PT offers "Create a Let's Roll game from this party", through a new lets-roll create-game API: **yes** (above).
