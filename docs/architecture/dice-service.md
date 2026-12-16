@@ -44,6 +44,8 @@ It follows [public-api.md](public-api.md). Go Lambda, base path `/api/dice`, `op
 | `POST /api/dice/roll` | none, user, PAT or service | Roll one expression or a structured formula |
 | `GET /api/dice/rolls` | user or PAT (`dice.read`) | The caller's own recent direct rolls |
 | `GET /api/dice/fairness`, `/fairness/{die}`, `/fairness/history` | none | Public fairness statistics (see below) |
+| `POST/GET/PATCH/DELETE /api/dice/devices` | user or PAT (`dice.write`) | Register and manage your Pixels |
+| `POST /api/dice/pixels/webhook/:hook_token` | hook token | The Pixels phone app's webhook |
 | `GET /api/dice/healthz` | none | Health check |
 
 **Who can call.** The service holds no group data. A token only attributes a roll to a `sub`, so a broad audience allowlist is safe:
@@ -56,13 +58,13 @@ It follows [public-api.md](public-api.md). Go Lambda, base path `/api/dice`, `op
 **Request:**
 - `{"expr": "2d6+3", "label": "Damage"}`, or
 - `{"structured": {...}}`. The structured shape is lets-roll's `structured_formula`, unchanged: `name`, `roll_mode`, and `formulas[]` with `formula`, `label`, `note`, `critical_range` and `fumble_range`.
-- Optional `physical: [{"die": 20, "face": 17}]`. Faces read from a physical die, such as a Pixel. They are used in place of the first matching die, validated as `1 ≤ face ≤ sides`, marked `source: "physical"` and **excluded from fairness statistics**.
+- Optional `physical: [{"die": 20, "face": 17, "device_id": "..."}]`. Faces read from a physical die, such as a Pixel. They're used in place of the first matching die, validated (see Pixels), marked `source: "pixels"`, and counted in their own fairness stats, never mixed with the RNG sources.
 
 **Response:** lets-roll's current result shape, so the frontend is unchanged:
 - `total`
 - `sections[]` with `formula`, `value`, `tally`, `sign`, `critical` and `fumble`
 - `discarded_*` for advantage and disadvantage
-- `source` (`csprng`, `quantum` or `physical`)
+- `source` (`quantum`, `csprng`, `mixed` or `pixels`)
 - `roll_id`
 
 A parse error is a `400` with the position of the error.
@@ -117,7 +119,7 @@ See [Testing](#testing) for the parser's tests.
 
 Devon, 2026-12-16: "I want the dice service to track randomness so I can publish cool charts prooving that our randomness is super fucking real random". This is a first-class feature, not a footnote. It's stored without Redis.
 
-**What's recorded.** Every die that isn't `physical`, from every caller (anonymous included), is recorded in two forms. Each is kept **per die size and per entropy source** (`quantum`, `csprng`).
+**What's recorded.** Every die from every caller (anonymous included) is recorded in two forms. Each is kept **per die size and per source** (`quantum`, `csprng`, `pixels`). Pixels are also counted per device.
 - **Face counts.** `STATS#d<sides>#<source>` / `DAY#<yyyy-mm-dd>`, attribute `f<face>`, updated with one atomic `ADD` per roll (all the roll's dice in one update). These give per-face distributions over time, and cumulative totals.
 - **Ordered sequences**, which the runs and autocorrelation tests need.
   - Each Lambda instance appends the faces it rolls, in order, to an in-memory batch for each die and source. It flushes the batch as one item: `SEQ#d<sides>#<source>#<yyyy-mm-dd>` / `<instance id>#<batch n>`, packed bytes.
@@ -144,7 +146,7 @@ Devon, 2026-12-16: "I want the dice service to track randomness so I can publish
 It's visual, so it goes past 521-design (rule 10).
 
 **Honesty rules.**
-- Physical dice are excluded.
+- Physical dice are charted on their own and never pooled with RNG sources.
 - A `mixed` roll counts each die under its own source.
 - The page shows the raw counts, and the tests that ran on them, and claims nothing they don't support.
 
@@ -191,11 +193,83 @@ Devon: "we need really good unit testing around the dice". Everything below runs
 
 - **The dice service never knows about games.** Sharing a roll with a table is the table app's job. A roll reaches a lets-roll game when lets-roll asks for it:
   - through lets-roll's UI, as today, or
-  - through a new `POST /api/v1/games/:id/rolls` (`lr.write`) for PAT users and agents.
+  - through `POST /api/v1/games/:id/rolls` for PAT users and agents (below).
   
   In both cases lets-roll calls the dice service with its service token and `on_behalf_of`, stores the roll and broadcasts it.
-- That stays true whichever party model Devon picks in [modules-and-parties.md](modules-and-parties.md). Whoever owns the table owns its log.
+- Whoever owns the table owns its log. Today that's the lets-roll game, the live group ([modules-and-parties.md](modules-and-parties.md)).
 - **Deferred:** rolling directly at the dice service and posting the result to a table later. That needs signed roll receipts that the table can verify, so it waits until a caller needs it. No event bus.
+
+## Rolling into a lets-roll game through the API
+
+Devon, 2026-12-16: "for the api, a person should be able to roll a die directly *for* a let's roll game". A roll made through the API lands in the game exactly as a UI roll does. It's attributed to the player's character, appears in the roll log, broadcasts live on `GameChannel`, and counts for initiative and roll requests.
+
+**Scope: `lr.roll`** (new). It covers rolling only, so a dice bot or macro token can't edit games. `lr.write` implies `lr.roll`. It's added to the scope registry in [public-api.md](public-api.md).
+
+**Routes** (lets-roll `/api/v1`, in its spec):
+
+| Route | Scope | Purpose |
+|---|---|---|
+| `GET /games/:id/members` | `lr.read` | Exists today. The characters, with their owners. Shows which `character_id`s the caller can roll as. |
+| `GET /games/:id/group_rolls?active=true` | `lr.read` | Open roll requests, including initiative: `id`, `label`, `roll_mode`, and which characters have answered. |
+| `POST /games/:id/rolls` | `lr.roll` | Make a roll in the game. |
+| `GET /games/:id/rolls?since=` | `lr.read` | The game's roll log, filtered exactly as the caller's UI would see it. |
+
+**`POST /games/:id/rolls` body:**
+- `character_id`. Optional only when the caller has exactly one character in the game.
+- `expr`, or `structured` (the structured-formula shape), with an optional `label` and `roll_mode` (`normal`, `advantage`, `disadvantage`; `fortune` and `misfortune` are aliases).
+- `group_roll_id`, to answer a roll request. When the group roll is initiative, the character's initiative is set and the queue reorders, as it does from the UI.
+- `encounter_monster_id` (GM only), for a monster's roll or initiative. Today that's rolled in the browser with `Math.random`. The roll is attributed to the GM, and its result is written to that monster's initiative when the group roll is initiative.
+- `physical: [{die, face, device_id?}]` for physical dice (see Pixels).
+
+**Checks** (403 or 404, in this order):
+1. The token's `sub` maps to a lets-roll user who is in the game: its GM, or a player with a character in it. Any other game is a 404, never a leaked 403.
+2. `character_id` belongs to the caller, **or** the caller is the GM. The GM may roll for any character, NPC or monster in the game.
+3. `group_roll_id` is active in this game.
+4. `encounter_monster_id` belongs to an encounter in this game, and the caller is the GM.
+5. The scope is `lr.roll` or `lr.write`. SPA tokens pass, because they're unscoped.
+
+**Visibility is unchanged.** A roll by the GM's character is a GM roll, hidden from players and viewers by `ViewerPayload`. The API's response and log apply the same filter. Impersonation isn't available through the API; that waits for token exchange (`cy73.10`).
+
+**Response: `201`**, with the same JSON the UI receives over the channel:
+- `id`, `total`, `structured_results` (sections, tallies, crit and fumble, `discarded_*`), `label`, `character_id`, `group_roll_id`, `roll_mode`, `created_at`
+- `source` (`quantum`, `csprng`, `mixed` or `pixels`), `dice_roll_id` (the dice service's id), and `visibility` (`table` or `gm`)
+- for an initiative group roll, the character's or monster's new `initiative`.
+
+**Behind it**, lets-roll calls the dice service with its service token and `on_behalf_of`, stores the roll and broadcasts it: the same code path as the UI.
+
+**Shortcuts.** v1 API callers send the formula. Variables are resolved in the browser today (`dice.js`), so accepting a `shortcut_id` means first moving variable resolution to the server. That's a follow-up, filed when someone asks.
+
+## Pixels (smart dice)
+
+Devon: "the die roller should manage the what it can of the pixel integration".
+
+**The dice service owns these:**
+- **Devices.** `DEVICE#<pixel_id>`, owned by a `sub`: `name`, `sides`, `registered_at`, `last_seen` and `battery`. Listed under `USER#<sub>` / `DEVICE#<pixel_id>`.
+  - Routes: `POST /api/dice/devices` (register), `GET` (list), `PATCH` (rename) and `DELETE` (unregister). Scope `dice.write`, or a signed-in user.
+  - A Pixel id can belong to only one user at a time. Re-registering one already owned is a 409 until the owner releases it.
+- **Validating faces.** Every physical face is checked: `device_id` must be owned by the roller, `die` must equal the device's `sides`, and `1 ≤ face ≤ sides`. That closes the gap the survey found.
+- **Recording physical rolls**, with `source: "pixels"`, in the per-user history and in the fairness stats. They're kept **apart** from the RNG sources: `STATS#d<sides>#pixels`, plus per device, `DEVSTATS#<pixel_id>`. That gives physical dice their own fairness charts, and lets a player check whether *their* d20 is fair.
+- **The Pixels app webhook.** It moves from lets-roll's `/pixels/roll/u/:token` and `/c/:token` to `POST /api/dice/pixels/webhook/:hook_token`.
+  - The hook token is per user: random, stored hashed, and revocable on the account page. It replaces `users.private_token` and `characters.private_token` for Pixels.
+  - The webhook validates the face, records it and, if the device has a table binding, forwards it (below).
+
+**Getting a physical roll into a game.** The dice service still knows nothing about games.
+- **Browser** (a die paired in a lets-roll tab): the shared module (below) emits the face. lets-roll's page sends it as `physical` on the normal roll request. lets-roll passes the face, with its `device_id`, to the dice service, which validates and records it.
+- **Phone app webhook** (no browser): the user binds a device to a table. In lets-roll that's "use this die in this game", which stores on the device `binding: {app: "lets-roll", game_id, character_id?}`. On a webhook roll, the dice service forwards the validated face to lets-roll's `POST /api/v1/games/:id/rolls` with a service token (scope `lr:pixel-roll`, aud `lets-roll-<env>-svc`) and `on_behalf_of` the device's owner. lets-roll trusts `on_behalf_of` only on that scope. **This is the dice service's only outbound call.** Without a binding, the roll lands only in the user's own history.
+
+**The shared client module: `@521studios/dice-pixels`**, a small JS package any app can embed.
+- It wraps `@systemic-games/pixels-web-connect` (MIT, as lets-roll uses now; its last npm release was 2024-11, so check upstream activity before building on it).
+- It does three things only: pair (Web Bluetooth), keep the connection alive and report its state, and emit `{pixel_id, sides, face, battery}` events.
+- It holds no formulas, no game logic and no network calls. The host app decides where a face goes. A standalone page posts it straight to `/api/dice/roll` with `physical`.
+- Pairing UI stays in each app, because it's visual (rule 10).
+
+**What stays in lets-roll, and why:**
+- **Choosing the formula for a Pixel face:** the active group roll's matching shortcut, the `pixel_config` d20 shortcut, or a raw "Pixel Roll". Those are game and character concepts.
+- **Choosing the character for a phone-app roll:** an explicit binding replaces today's guesswork ("most recently updated character").
+- **The pixel-coordinator role and the pairing screen:** game permissions and UI.
+- **Storing and broadcasting the game roll.**
+
+Combining a physical face with the rest of a formula moves to the dice service, as the `physical` parameter.
 
 ## How lets-roll stays "a dice roller first"
 
@@ -212,11 +286,12 @@ Devon: "we need really good unit testing around the dice". Everything below runs
    - Then delete DiceBag, `quantum_rng`, `EntropyJob` and the Redis `entropy` list.
    - The dice service uses no Redis. lets-roll's Redis (Valkey) node stays, because ActionCable runs on it (`config/cable.yml`). It goes when realtime leaves lets-roll (M5's last piece).
 3. **Move browser-side rolls to the dice service:** lets-roll monster and custom initiative, and EB's monster initiative.
+   - Pixels: the device registry, the webhook and table bindings move to the dice service. lets-roll swaps `PixelManager` for `@521studios/dice-pixels`. Retire the `private_token` webhooks once users have re-pointed the Pixels app (a re-pointing notice, with a grace period).
+   - lets-roll's API rolling: `/api/v1/games/:id/rolls`, `group_rolls` and the `lr.roll` scope.
 4. **Open it up:**
    - the anonymous roller on lets-roll's landing page (`vo4`)
    - EB, PT and pfsrd2-display rolls calling the dice service directly
    - the daily fairness job, the exports and the public stats page
-   - `POST /api/v1/games/:id/rolls` for PATs.
 5. **In M5**, when rolls and realtime leave lets-roll, the game roll log moves to wherever tables live. The dice service doesn't change.
 
 ## Where it sits
@@ -233,3 +308,5 @@ Devon: "we need really good unit testing around the dice". Everything below runs
 4. Dice moves to **first** in M5's retirement order.
 5. "Really good unit testing around the dice": see Testing.
 6. Fairness tracking is a first-class feature, with public charts and raw exports: see Fairness tracking.
+7. A user can roll for a lets-roll game through the API, exactly as in the UI: see Rolling into a lets-roll game through the API.
+8. The dice service manages as much of the Pixels integration as it can: see Pixels.
