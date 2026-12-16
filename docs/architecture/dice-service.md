@@ -1,6 +1,6 @@
 # Dice Service
 
-Status: PROPOSED (2026-12-16). Epic `bd_521Studios-ej33`. Owner: 521-architect.
+Status: ACCEPTED (Devon, 2026-12-16; decisions below). Epic `bd_521Studios-ej33`. Owner: 521-architect.
 
 Devon, 2026-12-16: "I want to migrate the actual die rolling to a new service, we can expose that service to all applications".
 
@@ -88,9 +88,7 @@ Port DiceBag to a hand-written recursive-descent parser in Go, as the earlier de
 
 **Out of scope for v1** (Devon names them when wanted): crit damage doubling, damage types as semantics, MAP and persistent damage.
 
-**Tests.**
-- DiceBag's ~90 specs and lets-roll's `roll_test.rb` cases become golden tests, run in CI.
-- A differential test runs a corpus of every shortcut formula in staging through both parsers and compares the structure and the total range.
+See [Testing](#testing) for the parser's tests.
 
 ## RNG and fairness
 
@@ -98,16 +96,61 @@ Port DiceBag to a hand-written recursive-descent parser in Go, as the earlier de
 - `crypto/rand` with rejection sampling. This is unbiased per die and needs no seeding, no pool and no Redis.
 - The Mersenne-per-chunk scheme and the `normalize_f` path are dropped.
 
-**Quantum entropy is optional, and its source is always recorded.**
-- If Devon wants it kept, a small pool of ANU bytes (ANU's keyed API) is stored in Dynamo and refilled at most once every 80 seconds. It is used *as* the random bytes, with the same rejection sampling, and the roll is marked `quantum`.
-- When the pool is empty, rolls fall back to `crypto/rand` and are marked `csprng`.
-- The source is never silently mislabelled, which is today's bug.
+**Quantum entropy is kept, with no Redis** (Devon: "if we can kill redis by storing entropy some other way I would really prefer that").
+- **Source.** ANU's keyed API. The key lives in Secrets Manager and is Devon's to provide. Check ANU's current quota and pricing for the key tier first.
+- **Pool: a buffer inside each Lambda instance, not a shared store.**
+  - Each warm instance holds a buffer of ANU bytes in memory, used once, front to back, as the random bytes for rejection sampling.
+  - Nothing is stored at rest, so nobody with table access can read upcoming rolls.
+- **Refill.** When the buffer drops below a threshold, the request that notices it fetches one block from ANU, inside the request, with a short timeout (about 500 ms).
+  - A single DynamoDB lease item (`ENTROPY_LEASE`, a conditional write on `fetched_at < now - 80s`) keeps the whole service to at most one ANU call every 80 seconds, across all instances. That keeps today's rate.
+  - An instance that doesn't win the lease, or whose fetch times out, rolls from `crypto/rand`.
+- **Cold starts** begin with an empty buffer, so a cold start's first rolls are `csprng` until a refill lands.
+- **Source is recorded per die.**
+  - A roll is `quantum` when every die came from the buffer, `csprng` when none did, and `mixed` otherwise.
+  - The fairness counters are kept separately per source, so quantum and CSPRNG are tested apart.
+  - The source is never silently mislabelled, which is today's bug.
+- **Rejected alternatives.**
+  - A shared DynamoDB pool: one conditional write per die, contention, and entropy at rest.
+  - Keeping Redis: an always-on node only for this.
 
 **Statistics** (from the earlier design, made smaller):
 - Every non-physical die adds to a face counter: `STATS#d<sides>#<yyyy-mm>`, attribute `f<face>`, written with an atomic `ADD`, global and per `source`.
 - `GET /fairness` computes the chi-squared test and the per-face 5σ intervals at read time.
 - Runs and autocorrelation tests need ordered sequences, so they're deferred until counts show a reason.
 - An alarm fires if a die's chi-squared p-value drops below 1e-6.
+
+## Testing
+
+Devon: "we need really good unit testing around the dice". Everything below runs in CI, and none of it is optional. Only the stdlib is used: `testing`, `testing/quick` and native fuzzing (`go test -fuzz`).
+
+**A seam for randomness.**
+- The evaluator takes a `Source` interface, which is the only thing that produces numbers.
+- Tests use two sources:
+  - a **scripted** source that returns a given sequence of faces, so explode, reroll, keep/drop, advantage and crit cases are exact
+  - a **seeded** source (`math/rand/v2` PCG with a fixed seed), so large runs are reproducible.
+- Production sources are `crypto/rand` and the quantum buffer, both behind the same sampler.
+
+**Notation edge cases** (table-driven golden tests):
+- DiceBag's ~90 specs and `roll_test.rb`'s cases, ported. The differential corpus runs every staging shortcut through both parsers.
+- Caps and limits: `0d6`, `d0`, `1d1`, `999d999`, `1000d6` (rejected) and the maximum expression length.
+- Options: explode on `d1` (bounded, so no infinite loop), reroll `rN` where N ≥ sides (a 400), keep/drop conflicts (a 400), repeated options, and `kl`/`dh`.
+- Arithmetic: left-to-right order, integer division and its rounding, divide by zero (a 400), negative totals and a leading constant.
+- Labels and junk: labels with parentheses or unicode, whitespace, empty input, and other garbage. Each must return a 400 with the error's position, never a panic or a 500.
+- Structured formulas: advantage and fortune, disadvantage and misfortune, crit/fumble ranges, multi-section formulas, and `physical` faces (out of range is a 400).
+
+**Properties** (`testing/quick`, over generated expressions):
+- The total always lies within the expression's analytic [min, max].
+- The tally length equals the dice count plus explosions. `kN` keeps exactly N dice.
+- After `rN`, no kept die shows a face ≤ N.
+- Printing a parsed expression and parsing it again gives the same AST.
+
+**Fuzzing.** A fuzz target feeds the parser and evaluator arbitrary input. It must never panic, and never run longer than a time bound. Its seed corpus is checked in, and CI runs it briefly on every PR.
+
+**The sampler is proven exactly.** For every die size from 1 to 999, enumerating every possible input word shows that rejection sampling maps a uniform byte stream onto exactly uniform faces. This is the test that the old `normalize_f` path would have failed.
+
+**Distribution tests.**
+- **In CI (seeded, deterministic):** 10⁶ rolls each of d4, d6, d8, d10, d12, d20 and d100 through the full evaluator. Tests: chi-squared, Kolmogorov–Smirnov, the runs test, and autocorrelation at lags 1–20. Also P(max of 2d20) and P(min of 2d20) for advantage and disadvantage, and success counts for `tN`. The seed is fixed, so the results are stable rather than flaky.
+- **Nightly or on demand (live sources):** the same battery against `crypto/rand` and the quantum buffer, with no seed, reporting p-values. The March 2026 Playwright suite becomes a smoke test on staging.
 
 ## Roll log: who owns what
 
@@ -138,6 +181,7 @@ Port DiceBag to a hand-written recursive-descent parser in Go, as the earlier de
 2. **Switch lets-roll's server rolls.** `Roll#before_create` calls the dice service instead of DiceBag, behind a flag. Pixels pass `physical` faces.
    - Keep DiceBag behind the flag for one game night.
    - Then delete DiceBag, `quantum_rng`, `EntropyJob` and the Redis `entropy` list.
+   - The dice service uses no Redis. lets-roll's Redis (Valkey) node stays, because ActionCable runs on it (`config/cable.yml`). It goes when realtime leaves lets-roll (M5's last piece).
 3. **Move browser-side rolls to the dice service:** lets-roll monster and custom initiative, and EB's monster initiative.
 4. **Open it up:**
    - the anonymous roller on lets-roll's landing page (`vo4`)
@@ -148,12 +192,13 @@ Port DiceBag to a hand-written recursive-descent parser in Go, as the earlier de
 ## Where it sits
 
 - Not on the M1–M4 critical path, and nothing in the M4 prod cut-over depends on it.
-- It's the most standalone piece in M5 (no games, no membership), so it moves to **first** in the retirement order, ahead of games and membership. That needs Devon's call.
+- It's the most standalone piece in M5 (no games, no membership), so it moves to **first** in the retirement order, after auth and ahead of games and membership (Devon, 2026-12-16).
 - Step 1 can start in staging whenever the PM has capacity.
 
-## Decisions for Devon
+## Decisions (Devon, 2026-12-16)
 
-1. Quantum entropy: drop it, so `crypto/rand` is the only source and every roll records it? Or keep ANU through its keyed API as an optional pool? Recommended: drop it for v1, and first check lets-roll's logs for "calling backup random" to see whether ANU has worked at all lately.
-2. Anonymous rolling with no account: allowed, throttled per IP, nothing stored apart from fairness counts? (Recommended.)
-3. A dice-side history for signed-in direct rolls, kept 90 days? (Recommended.)
-4. Move the dice service to first in M5's retirement order? (Recommended.)
+1. Quantum entropy: **keep ANU** through its keyed API, as an optional pool, with **no Redis**. The design is under RNG and fairness.
+2. Anonymous rolling: **yes**. Throttled per IP, and only fairness counts are stored.
+3. A 90-day dice-side history for signed-in direct rolls: **yes**.
+4. Dice moves to **first** in M5's retirement order.
+5. "Really good unit testing around the dice": see Testing.
