@@ -105,20 +105,41 @@ See [Testing](#testing) for the parser's tests.
 - The Mersenne-per-chunk scheme and the `normalize_f` path are dropped.
 
 **Quantum entropy is kept, with no Redis** (Devon: "if we can kill redis by storing entropy some other way I would really prefer that").
-- **Source.** ANU's keyed API. The key lives in Secrets Manager and is Devon's to provide. Check ANU's current quota and pricing for the key tier first.
-- **Pool: a buffer inside each Lambda instance, not a shared store.**
-  - Each warm instance holds a buffer of ANU bytes in memory, used once, front to back, as the random bytes for rejection sampling.
-  - Nothing is stored at rest, so nobody with table access can read upcoming rolls.
-- **Refill.** When the buffer drops below a threshold, the request that notices it fetches one block from ANU, inside the request, with a short timeout (about 500 ms).
-  - A single DynamoDB lease item (`ENTROPY_LEASE`, a conditional write on `fetched_at < now - 80s`) keeps the whole service to at most one ANU call every 80 seconds, across all instances. That keeps today's rate.
-  - An instance that doesn't win the lease, or whose fetch times out, rolls from `crypto/rand`.
-- **Cold starts** begin with an empty buffer, so a cold start's first rolls are `csprng` until a refill lands.
+
+Revised 2026-12-16 (Devon, relayed by 521-dice): "Store it in dynamo, and use locks to pop a chunk of entropy. no one else has access to it anyway"; "I have an api key now"; "so it's 100 requests in a month, which is why we need to preserve entropy for now".
+
+- **Source.** ANU's keyed API (`api.quantumnumbers.anu.edu.au`). The key is in Secrets Manager at `dice-service/<env>/anu-api-key`. Devon sets the value, and Terraform reads it with a data source.
+  - The legacy endpoint (`qrng.anu.edu.au`) timed out from ares on 2026-12-16, while the keyed API answered. Devon's "legacy API for now" is served by the keyed endpoint, with no change to the design.
+  - **The quota is 100 calls a month.** Entropy is scarce, so it's preserved.
+- **Pool: DynamoDB, popped in chunks.** Devon accepts entropy at rest: nothing outside the service can read the table.
+  - Each ANU response is split into chunks (`pk = ENTROPY`, `sk = <ulid>`, `bytes` of about 256 bytes each), written in a batch.
+  - **Pop.** An instance queries the oldest chunk and deletes it with `ReturnValues = ALL_OLD` on condition `attribute_exists(pk)`. Whoever wins the delete owns the chunk; a loser retries with the next one. That's the "lock": one conditional write per *chunk*, never per die.
+  - The instance keeps the chunk in memory and uses each byte once, front to back, through the rejection sampler. When the chunk runs out, it pops another.
+  - A recycled instance loses at most one partly used chunk.
+- **Refill only adds** (Devon: "make sure that the refill just adds entropy, doesn't wipe away unused entropy").
+  - A refill writes new chunk items (`sk = <ulid>`). It never deletes, overwrites or reorders existing chunks. Only a pop removes a chunk.
+  - Because ULIDs sort by time and pops take the oldest chunk, older entropy is always used before newer.
+- **Refill when low** (Devon: "what if we used event bridge to detect if it's low and just refill when it is below 10%?").
+  - **Level.** An `ENTROPY_LEVEL` counter item holds the chunk count. A pop is one `TransactWriteItems`: the conditional delete of the chunk, plus `ADD level -1`. A refill writes its chunks, then does `ADD level +n`. The check never scans the pool.
+  - **Trigger on pop** (Devon: "a trigger with every pop is probably even better").
+    - DynamoDB Streams (`NEW_IMAGE`) are on, with an event-source mapping to the refill Lambda.
+    - A filter makes Lambda invoke it only when it matters: `eventName = MODIFY`, `keys.pk = ENTROPY_LEVEL`, and `dynamodb.NewImage.level.N` numerically below the **10%-of-capacity** threshold. Ordinary pops and every other write never invoke it.
+    - Capacity is the high-water mark, about one maximum ANU response. A refill makes one ANU call for the largest response allowed.
+  - **Refill lease.** The level stays below the threshold until a refill lands, so later pops fire again. Before anything else, the refill takes `ENTROPY_REFILL` with a conditional write on `until < now`, setting `until` about 2 minutes ahead. A losing invocation exits. If ANU fails, the lease expires and the next pop retries.
+  - **Daily safety net.** When the pool hits empty, rolls stop popping (they fall back to `crypto/rand`), so no stream event fires. A refill that failed near zero would then never be retried. So the daily job, after its recount, also runs the same lease-and-budget refill if the level is below the threshold.
+  - **Budget guard, the hard ceiling.** Before calling, the refill atomically adds 1 to `ENTROPY_BUDGET#<yyyy-mm>` with the condition `calls < 95`, keeping 5 calls a month in reserve. Heavy traffic can drain the pool faster, but it can never spend more than the monthly budget.
+  - **Drift.** A refill that crashes between its chunk writes and its `ADD` leaves the counter low. The worst case is one early refill. The daily job recounts the pool (a `Query` with `Select = COUNT`) and corrects the counter.
+  - Requests never call ANU. That means no ANU latency on any roll, and traffic can't burn the quota.
+  - The daily job reports the pool level, the month's calls used, and how many quantum and csprng dice were rolled. An alarm fires if the pool sits empty for more than a day. That alarm is also what would catch a broken stream mapping.
+  - **Rejected trigger.** An hourly level check: refills could run up to an hour late, and it runs even when nothing is rolling.
+- **Fallback.** When the pool is empty, or a pop fails, rolls use `crypto/rand` and are labelled `csprng`. The roll is never blocked or slowed.
 - **Source is recorded per die.**
-  - A roll is `quantum` when every die came from the buffer, `csprng` when none did, and `mixed` otherwise.
+  - A roll is `quantum` when every die came from the pool, `csprng` when none did, and `mixed` otherwise.
   - The fairness counters are kept separately per source, so quantum and CSPRNG are tested apart.
   - The source is never silently mislabelled, which is today's bug.
 - **Rejected alternatives.**
-  - A shared DynamoDB pool: one conditional write per die, contention, and entropy at rest.
+  - A per-instance memory buffer refilled by requests: each warm instance would need its own ANU call, which the 100-a-month quota can't support. A recycled instance would also lose a whole block.
+  - A pool item per die: one conditional write per die, and contention.
   - Keeping Redis: an always-on node only for this.
 
 ## Fairness tracking and the public stats page
@@ -165,7 +186,7 @@ Devon: "we need really good unit testing around the dice". Everything below runs
 - Tests use two sources:
   - a **scripted** source that returns a given sequence of faces, so explode, reroll, keep/drop, advantage and crit cases are exact
   - a **seeded** source (`math/rand/v2` PCG with a fixed seed), so large runs are reproducible.
-- Production sources are `crypto/rand` and the quantum buffer, both behind the same sampler.
+- Production sources are `crypto/rand` and the quantum pool, both behind the same sampler.
 
 **Notation edge cases** (table-driven golden tests):
 - DiceBag's ~90 specs and `roll_test.rb`'s cases, ported. The differential corpus runs every staging shortcut through both parsers.
@@ -187,7 +208,7 @@ Devon: "we need really good unit testing around the dice". Everything below runs
 
 **Distribution tests.**
 - **In CI (seeded, deterministic):** 10⁶ rolls each of d4, d6, d8, d10, d12, d20 and d100 through the full evaluator. Tests: chi-squared, Kolmogorov–Smirnov, the runs test, and autocorrelation at lags 1–20. Also P(max of 2d20) and P(min of 2d20) for advantage and disadvantage, and success counts for `tN`. The seed is fixed, so the results are stable rather than flaky.
-- **Nightly or on demand (live sources):** the same battery against `crypto/rand` and the quantum buffer, with no seed, reporting p-values. The March 2026 Playwright suite becomes a smoke test on staging.
+- **Nightly or on demand (live sources):** the same battery against `crypto/rand` and the quantum pool, with no seed, reporting p-values. The March 2026 Playwright suite becomes a smoke test on staging.
 
 ## Roll log: who owns what
 
@@ -322,7 +343,7 @@ Combining a physical face with the rest of a formula moves to the dice service, 
 
 ## Decisions (Devon, 2026-12-16)
 
-1. Quantum entropy: **keep ANU** through its keyed API, as an optional pool, with **no Redis**. The design is under RNG.
+1. Quantum entropy: **keep ANU** through its keyed API (100 calls a month), with a DynamoDB chunk pool and **no Redis**. The design is under RNG.
 2. Anonymous rolling: **yes**. Throttled per IP, and only fairness counts are stored.
 3. A 90-day dice-side history for signed-in direct rolls: **yes**.
 4. Dice moves to **first** in M5's retirement order.
