@@ -47,7 +47,7 @@ Devon's standing rule: check maintenance and licence before recommending softwar
 | **Ory Kratos + Hydra** | Apache-2.0 open source, but some features, and security patches between open source releases, ship only under the Enterprise License. | Two always-on servers plus Postgres, and patch latency on the open source tier. |
 
 **Decision: build our own service on `zitadel/oidc`.**
-- Use the library for OIDC and OAuth2: authorization code with PKCE, client credentials, refresh tokens, and the device grant for M2 agents. Don't hand-roll the protocol.
+- Use the library for OIDC and OAuth2: authorization code with PKCE, client credentials and refresh tokens (and the device grant, if an interactive CLI ever needs it). Don't hand-roll the protocol.
 - Sign tokens with a KMS asymmetric key (RS256), so the private key never sits in the Lambda. The builder first confirms that `zitadel/oidc` accepts a KMS-backed `crypto.Signer`. If it doesn't, the key is kept in Secrets Manager instead.
 
 ## Plan
@@ -58,7 +58,7 @@ Four steps, with one cut-over. There is no interim issuer, no dual-write and no 
    - Authorization code with PKCE and refresh tokens, for the SPAs and lets-roll.
    - Client credentials, for service clients.
    - A sign-in page and password reset (email through SES).
-   - Agent auth for M2 (the device grant) can follow after the cut-over.
+   - Agent auth for M2 uses user API tokens (PATs), not the device grant. See [public-api.md](public-api.md).
    - Impersonation is **not** part of the cut-over (Devon, 2026-11-13). See [Impersonation](#impersonation-after-the-cut-over).
 2. **Deploy** it alongside the existing apps. Nothing points at it yet.
    - Its issuer URL is fixed from day one (`https://auth.<env domain>`), because every token carries it.

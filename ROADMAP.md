@@ -37,7 +37,7 @@ See [system-overview.md](docs/architecture/system-overview.md).
 | | Epic | Scope |
 |---|---|---|
 | M1 | `s9rv` | **Treasure loop.** Encounter Builder release → party-treasure, then give, sell, identify, and who-has-what. Includes `uotk`, item modification (`yyt3`), and precious-material and staff pricing (`76bn`). The release is the last step of the encounter's treasure package flow (`we5k.2.5`), not a standalone button. |
-| M2 | `ivqk` | **Agent authoring.** Non-browser GM auth for an agent, a module → encounters skill, and a trial on one real module. Includes `gql1` and the fidelity list below. |
+| M2 | `ivqk` | **Agent authoring.** Non-browser GM auth for an agent (user API tokens, `8l2c` phase 1; [public-api.md](docs/architecture/public-api.md)), a module → encounters skill, and a trial on one real module. Includes `gql1` and the fidelity list below. |
 | M3 | `we5k` | **GM run-time reference view.** Monsters, items and treasure state in one place, built on pfsrd2-display. It's an opt-in view for GMs who use several apps together. Each app's own screens still stand alone. Includes `we5k.1` and the encounter lifecycle (`we5k.2`). |
 | M4 | `fcu0` | **Prod cut-over** before the next campaign. Includes `pmib`, `chng` and the security gate below. |
 | M5 | `qxlz` | **Rails retirement.** The lets-roll backend is retired piece by piece, each piece becoming a Lambda + Dynamo service. It depends on the auth service, which is built now as the `we5k.2.6` fix: build, deploy, migrate every principal, then one cut-over of every app's issuer. Design: [auth-service.md](docs/architecture/auth-service.md). |
@@ -54,6 +54,12 @@ EB owns the lifecycle, the kill state and the treasure package; lets-roll owns l
 Both directions are server-to-server.
 For conflicts, the latest change wins and EB is the record (confirmed by Devon).
 Design: [encounter-lifecycle-bridge.md](docs/architecture/encounter-lifecycle-bridge.md). lets-roll prerequisite: `lets-roll-jlm`.
+
+### Public API and user tokens (`8l2c`)
+
+Every app's capabilities are reachable through a documented API, and a user can mint scoped API tokens on one account page hosted by auth-service.
+Phase 1 lands with M2 in staging (PATs, the account page, EB's scope checks and spec). The other apps follow as they're touched, prod comes with the M4 cut-over, and each M5 service is born with its API.
+New features ship API-first. Design: [public-api.md](docs/architecture/public-api.md).
 
 ## Per-app must-haves
 
