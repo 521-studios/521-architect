@@ -5,6 +5,14 @@ Beads: epic `bd_521Studios-we5k.2` (under M3). lets-roll prerequisite: `lets-rol
 
 This note answers how Encounter Builder's progress state stays consistent with lets-roll's live combat state.
 
+## Standalone first
+
+Every link in this doc is opt-in (Devon, 2026-12-16: "these apps are useful on their own ... all complexity is opt in"; see [system-overview.md](system-overview.md)).
+- EB alone runs the whole lifecycle. The GM marks kills and completes the encounter in EB, with no lets-roll combat.
+- lets-roll alone runs combat on encounters it creates itself, and they never touch EB.
+- Release appears only when the party uses party-treasure. party-treasure also takes manual GM entry without EB.
+- The pull, push and kill sync show up only for a game that uses both EB and lets-roll. A GM who uses one app never sees them.
+
 ## Roles
 
 lets-roll is a dice roller plus initiative tracker.

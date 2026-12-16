@@ -26,13 +26,19 @@ Give Claude a module, and it builds the encounters through the API with treasure
 The GM then runs the game with every monster and item at hand, without dozens of AoN pages open.
 In a module, treasure implies encounters.
 
+## Design principle
+
+Each app is useful on its own, and all complexity is opt-in (Devon, 2026-12-16): "Let's Roll is a dice roller first and foremost", and "every feature we add is supposed to enable a person who wants it and be entirely ignorable for anyone else."
+Every cross-app flow below is for the GM who wants it. Each app still works fully without the others, and a GM who doesn't use a flow never has to see it.
+See [system-overview.md](docs/architecture/system-overview.md).
+
 ## Milestones
 
 | | Epic | Scope |
 |---|---|---|
 | M1 | `s9rv` | **Treasure loop.** Encounter Builder release → party-treasure, then give, sell, identify, and who-has-what. Includes `uotk`, item modification (`yyt3`), and precious-material and staff pricing (`76bn`). The release is the last step of the encounter's treasure package flow (`we5k.2.5`), not a standalone button. |
 | M2 | `ivqk` | **Agent authoring.** Non-browser GM auth for an agent, a module → encounters skill, and a trial on one real module. Includes `gql1` and the fidelity list below. |
-| M3 | `we5k` | **GM run-time reference view.** Monsters, items and treasure state in one place, built on pfsrd2-display. Includes `we5k.1` and the encounter lifecycle (`we5k.2`). |
+| M3 | `we5k` | **GM run-time reference view.** Monsters, items and treasure state in one place, built on pfsrd2-display. It's an opt-in view for GMs who use several apps together. Each app's own screens still stand alone. Includes `we5k.1` and the encounter lifecycle (`we5k.2`). |
 | M4 | `fcu0` | **Prod cut-over** before the next campaign. Includes `pmib`, `chng` and the security gate below. |
 | M5 | `qxlz` | **Rails retirement.** The lets-roll backend is retired piece by piece, each piece becoming a Lambda + Dynamo service. It depends on the auth service, which is built now as the `we5k.2.6` fix: build, deploy, migrate every principal, then one cut-over of every app's issuer. Design: [auth-service.md](docs/architecture/auth-service.md). |
 
@@ -43,6 +49,7 @@ In a module, treasure implies encounters.
 ### Encounter lifecycle (M3, `we5k.2`)
 
 An encounter moves from prepared, to executing in lets-roll (pulled by lets-roll or pushed by EB), to complete.
+Every step that crosses apps is optional: EB alone takes an encounter from prepared to complete, and the release to party-treasure appears only when the party uses it.
 EB owns the lifecycle, the kill state and the treasure package; lets-roll owns live combat, and only kills and the outcome flow back.
 Both directions are server-to-server.
 For conflicts, the latest change wins and EB is the record (confirmed by Devon).

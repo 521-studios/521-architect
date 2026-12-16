@@ -4,6 +4,11 @@
 
 521 Studios builds focused, composable tools for tabletop RPG players — primarily Pathfinder 2nd Edition. The core product philosophy is **opt-in complexity**: every tool starts simple and lets users add depth when they want it, rather than forcing a steep learning curve upfront.
 
+**Each app is useful on its own** (Devon, 2026-12-16): "a core fundamental design is that these apps are useful on their own. Let's Roll is a dice roller first and foremost, and all complexity is opt in." And: "every feature we add is supposed to enable a person who wants it and be entirely ignorable for anyone else."
+- No app requires another app to be useful. Encounter Builder works without lets-roll or party-treasure. Party-treasure works without Encounter Builder, through manual GM entry. lets-roll works without both.
+- Every cross-app link (pull, push, kill sync, release, the run view) is opt-in. A GM who doesn't use it never sees it, and nothing breaks without it.
+- A new feature must leave the simple path unchanged for anyone who ignores it.
+
 This is deliberately not a monolithic virtual tabletop (VTT) like Roll20 or Foundry. Instead, it's a suite of sharp, independent tools that compose well together. A user who just wants to roll dice gets a dice roller. A user who wants to run full encounters with stat blocks, conditions, and loot tracking can opt into those features without switching platforms.
 
 ## Product Suite
