@@ -1,6 +1,6 @@
 # Public API, User API Tokens and the Account UI
 
-Status: PROPOSED (2026-12-16). Epic `bd_521Studios-8l2c`. Owner: 521-architect. 521-auth consulted on the auth details and builds its parts after this merges.
+Status: ACCEPTED (Devon, 2026-12-16; merged #18, decisions below). Epic `bd_521Studios-8l2c`. Owner: 521-architect. 521-auth consulted on the auth details and builds its parts after this merges.
 
 Devon, 2026-12-16: "we should be moving towards having an api for all of this, and a user should be able to mint api tokens". And: "auth probably needs an account UI that any app can redirect a user towards as well".
 
@@ -83,14 +83,14 @@ Everything a user can do in an app, they can do through that app's API. API toke
 - The mint fails if the owner's principal no longer exists, or if its `pw_version` differs from the one stored on the PAT. That's how refresh tokens work today: atomic, with no fan-out delete to race a concurrent mint.
 
 **Expiry and revocation.**
-- Default expiry is 90 days and the maximum is 1 year (Devon to confirm).
+- Default expiry is 90 days and the maximum is 1 year (Devon, 2026-12-16).
 - Revoking deletes the item. No new JWT can be minted, and JWTs already issued die within 5 minutes. Apps never call introspection.
 
 **A PAT can't:**
 - reach the account UI, or mint or revoke PATs
 - change the password
 - mint a `-svc` audience or a colon scope
-- outlive its owner's password. A password reset or "sign out everywhere" bumps `pw_version`, so every PAT stops minting. The list shows those as "revoked by password change". (Recommended; Devon to confirm. If PATs should survive "sign out everywhere", they get their own `pat_epoch` instead.)
+- outlive its owner's password. A password reset or "sign out everywhere" bumps `pw_version`, so every PAT stops minting. The list shows those as "revoked by password change". (Devon, 2026-12-16: yes, both revoke every PAT. No separate `pat_epoch`.)
 
 auth-service has no "disabled principal" state. Adding one is out of scope.
 
@@ -151,9 +151,9 @@ Profile, email change and other sign-in methods come later.
 - **M5 (Rails retirement).** Each extracted service is born with its API, spec and `<svc>.read`/`<svc>.write` scopes. That's where "an API for all of this" completes for lets-roll.
 - **Standing rule from now:** new features ship API-first, in the spec.
 
-## Decisions for Devon
+## Decisions (Devon, 2026-12-16)
 
-1. PAT expiry: default 90 days and maximum 1 year? (recommended)
-2. Do a password reset and "sign out everywhere" invalidate every PAT? (recommended: yes, through `pw_version`)
-3. Should interactive sign-ins also carry per-app scopes, so apps check scope on every token? Recommended: not now. SPA tokens keep full user rights, and only `-api` tokens are scope-checked.
-4. PAT mint rate limit: per PAT and per IP, like client secrets? (recommended)
+1. PAT expiry: 90-day default, 1-year maximum.
+2. A password reset or "sign out everywhere" revokes all of the user's PATs, through `pw_version`.
+3. Only `-api` tokens are scope-checked. Interactive sign-ins stay unscoped for now, and SPA tokens keep full user rights.
+4. PAT minting and use are throttled per PAT and per IP, like client secrets.
