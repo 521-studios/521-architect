@@ -29,6 +29,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── encounter-lifecycle-bridge.md  # EB lifecycle + lets-roll combat bridge (we5k.2)
     │   ├── auth-service.md                # Auth service + Rails retirement (qxlz)
     │   ├── public-api.md                  # Public API, user API tokens, account UI (8l2c)
+    │   ├── modules-and-parties.md         # Who owns a campaign: module/run/party options (32oq, oxgu)
     │   ├── extraction-roadmap.md          # Monolith decomposition plan and principles
     │   └── external-docs-index.md         # Architecture docs in other repos
     ├── design/encounter-builder-v2.md     # Encounter Builder v2 design of record
