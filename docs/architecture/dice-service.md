@@ -116,11 +116,17 @@ Revised 2026-12-16 (Devon, relayed by 521-dice): "Store it in dynamo, and use lo
   - **Pop.** An instance queries the oldest chunk and deletes it with `ReturnValues = ALL_OLD` on condition `attribute_exists(pk)`. Whoever wins the delete owns the chunk; a loser retries with the next one. That's the "lock": one conditional write per *chunk*, never per die.
   - The instance keeps the chunk in memory and uses each byte once, front to back, through the rejection sampler. When the chunk runs out, it pops another.
   - A recycled instance loses at most one partly used chunk.
-- **Refill, on a schedule and within budget.**
-  - The EventBridge schedule (already there for the daily job) also runs a refill **every 8 hours**. If the pool is below its high-water mark, it makes one ANU call asking for the largest response the API allows, and writes the chunks.
-  - **Budget guard.** Before calling, the refill atomically adds 1 to `ENTROPY_BUDGET#<yyyy-mm>` with the condition `calls < 95`. That keeps 5 calls a month in reserve for manual use, and makes it impossible to exceed the quota even if the schedule misfires. Three calls a day is about 90 a month.
-  - Requests never call ANU. That means no ANU latency on any roll, and no per-request rate logic.
+- **Refill only adds** (Devon: "make sure that the refill just adds entropy, doesn't wipe away unused entropy").
+  - A refill writes new chunk items (`sk = <ulid>`). It never deletes, overwrites or reorders existing chunks. Only a pop removes a chunk.
+  - Because ULIDs sort by time and pops take the oldest chunk, older entropy is always used before newer.
+- **Refill when low** (Devon: "what if we used event bridge to detect if it's low and just refill when it is below 10%?").
+  - **Level.** An `ENTROPY_LEVEL` counter item holds the chunk count. A pop is one `TransactWriteItems`: the conditional delete of the chunk, plus `ADD level -1`. A refill writes its chunks, then does `ADD level +n`. The check never scans the pool.
+  - **Check.** An hourly EventBridge schedule runs a level check, which costs no ANU quota. When `level` is below **10% of capacity**, it makes one ANU call for the largest response allowed and writes the chunks. Capacity is the high-water mark: about one maximum ANU response.
+  - **Budget guard, the hard ceiling.** Before calling, the refill atomically adds 1 to `ENTROPY_BUDGET#<yyyy-mm>` with the condition `calls < 95`, keeping 5 calls a month in reserve. Heavy traffic can drain the pool faster, but it can never spend more than the monthly budget.
+  - **Drift.** A refill that crashes between its chunk writes and its `ADD` leaves the counter low. The worst case is one early refill. The daily job recounts the pool (a `Query` with `Select = COUNT`) and corrects the counter.
+  - Requests never call ANU. That means no ANU latency on any roll, and traffic can't burn the quota.
   - The daily job reports the pool level, the month's calls used, and how many quantum and csprng dice were rolled. An alarm fires if the pool sits empty for more than a day.
+  - **Why not other triggers.** EventBridge can't watch a DynamoDB value, so "detect it's low" is a schedule plus a cheap check. A CloudWatch metric and alarm, or a Streams trigger on every pop, would add parts without saving any ANU calls.
 - **Fallback.** When the pool is empty, or a pop fails, rolls use `crypto/rand` and are labelled `csprng`. The roll is never blocked or slowed.
 - **Source is recorded per die.**
   - A roll is `quantum` when every die came from the pool, `csprng` when none did, and `mixed` otherwise.
