@@ -82,7 +82,7 @@ A parse error is a `400` with the position of the error.
 Port DiceBag to a hand-written recursive-descent parser in Go, as the earlier design said. v1 matches today's semantics, so existing shortcuts roll the same:
 - `[(label)] NdM[options] (op term)*`. Options are `eN` explode, `dN` drop lowest, `kN` keep highest, `rN` reroll ≤ N and `tN` count successes ≥ N.
 - `+ - * /` evaluate left to right, with integer division.
-- The 3-digit caps stay. Explode is bounded.
+- **Every number is capped at 1000** (count, sides, constants and option values), instead of DiceBag's 3-digit cap of 999. Devon, 2026-12-16: "support up to d1000 … I know of gaming things that use d1000". A number over 1000 is a 400 at that position. Explode is bounded.
 
 **Fixes on top:**
 - A leading constant (`5+1d4`) is allowed.
@@ -190,7 +190,7 @@ Devon: "we need really good unit testing around the dice". Everything below runs
 
 **Notation edge cases** (table-driven golden tests):
 - DiceBag's ~90 specs and `roll_test.rb`'s cases, ported. The differential corpus runs every staging shortcut through both parsers.
-- Caps and limits: `0d6`, `d0`, `1d1`, `999d999`, `1000d6` (rejected) and the maximum expression length.
+- Caps and limits: `0d6`, `d0`, `1d1`, `1d1000`, `1000d1000`, `1001d6` and `1d1001` (both rejected), and the maximum expression length.
 - Options: explode on `d1` (bounded, so no infinite loop), reroll `rN` where N ≥ sides (a 400), keep/drop conflicts (a 400), repeated options, and `kl`/`dh`.
 - Arithmetic: left-to-right order, integer division and its rounding, divide by zero (a 400), negative totals and a leading constant.
 - Labels and junk: labels with parentheses or unicode, whitespace, empty input, and other garbage. Each must return a 400 with the error's position, never a panic or a 500.
@@ -204,7 +204,7 @@ Devon: "we need really good unit testing around the dice". Everything below runs
 
 **Fuzzing.** A fuzz target feeds the parser and evaluator arbitrary input. It must never panic, and never run longer than a time bound. Its seed corpus is checked in, and CI runs it briefly on every PR.
 
-**The sampler is proven exactly.** For every die size from 1 to 999, enumerating every possible input word shows that rejection sampling maps a uniform byte stream onto exactly uniform faces. This is the test that the old `normalize_f` path would have failed.
+**The sampler is proven exactly.** For every die size from 1 to 1000, enumerating every possible 16-bit input word shows that rejection sampling maps a uniform byte stream onto exactly uniform faces. This is the test that the old `normalize_f` path would have failed. 16-bit words are enough: a d1000 rejects 0.8% of words, and the worst die from 1 to 1000 rejects 1.5%.
 
 **Distribution tests.**
 - **In CI (seeded, deterministic):** 10⁶ rolls each of d4, d6, d8, d10, d12, d20 and d100 through the full evaluator. Tests: chi-squared, Kolmogorov–Smirnov, the runs test, and autocorrelation at lags 1–20. Also P(max of 2d20) and P(min of 2d20) for advantage and disadvantage, and success counts for `tN`. The seed is fixed, so the results are stable rather than flaky.
