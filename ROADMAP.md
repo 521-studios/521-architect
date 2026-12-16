@@ -108,7 +108,7 @@ These apply to every app. The full text lives in TEAM.md rule 8 and in the PM's 
 - Decomposing lets-roll, in the order set out in [auth-service.md](docs/architecture/auth-service.md) (M5). This includes moving games, members and characters out of lets-roll, behind either a shared service any app can use, or DynamoDB (`gonf`).
 - 521-engine: conditions and templates.
 - Monster Lab and Treasure Lab.
-- The Quantum Dice Service. A design doc exists at `~/521Studios/quantum-dice-fairness-system.md`; there is no bead yet.
+- The dice service (`ej33`): die rolling moves out of lets-roll into a shared service any app can use. Design: [dice-service.md](docs/architecture/dice-service.md).
 - Open-sourcing pfsrd2-data-api and pfsrd2-display.
 - The quick no-sign-in tool as a separate product for a different audience.
 - wyrd.

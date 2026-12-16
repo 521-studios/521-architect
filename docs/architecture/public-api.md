@@ -38,6 +38,7 @@ Everything a user can do in an app, they can do through that app's API. API toke
 | lets-roll | `/api/v1` | `lr.read`, `lr.write` | Small today (me, games, members). It grows as M5 extracts pieces, and each extracted service ships with its own API and spec. Rolling dice through the API is the obvious first `lr.write` feature ("a dice roller first"), but it isn't designed here. |
 | Encounter Builder | `/api/app` | `eb.read`, `eb.write` | The M2 agent's surface. |
 | party-treasure | `/api/party` | `pt.read`, `pt.write` | Trades are `pt.write`. A separate trade scope can come later if someone asks. |
+| dice | `/api/dice` | `dice.read`, `dice.write` | See [dice-service.md](dice-service.md). lets-roll also gains `lr.roll` (rolling into a game only; `lr.write` implies it). |
 | pfsrd2-data-api | `/api/pfsrd2` | none | Reads stay public with no token. Mutating routes are service-only (`v28e`). |
 
 **Scopes.**
@@ -65,18 +66,18 @@ Everything a user can do in an app, they can do through that app's API. API toke
 - It's opaque: never a JWT.
 
 **Storage** (auth-service's table, no GSI; the same pattern as `CLIENT`):
-- `pk PAT#<pat_id>`, `sk PAT` → `secret_sha256`, `sub` (owner), `pw_version` (the owner's, at mint), `name`, `scopes`, `app`, `created`, `expires`, `last_used`.
+- `pk PAT#<pat_id>`, `sk PAT` → `secret_sha256`, `sub` (owner), `pw_version` (the owner's, at mint), `name`, `scopes` (may span several apps), `created`, `expires`, `last_used`.
 - `pk PATS#<sub>`, `sk PAT#<pat_id>` → the listing copy. It's written in the same transaction, and revoke deletes both conditionally.
 - `last_used` is written at most once an hour, as a conditional write (`last_used < now - 1h`) so busy tokens don't contend.
 - Both items carry a Dynamo `ttl` equal to `expires`. Every read still checks expiry itself, because TTL deletion is lazy.
 - **Client namespace.** PATs and registered clients share the client lookup and the `client:<id>` throttle key. They're routed by shape: a 26-character Crockford ULID goes to `PAT#`, anything else to `CLIENT#`. Registered client ids are lowercase and hyphenated, so the sets can't overlap. The registry rejects a ULID-shaped client id.
 
 **Minting a JWT from a PAT.** A PAT is a client-credentials pair. That reuses auth-service's existing grant, because zitadel/oidc's token exchange rejects custom subject token types.
-- The client sends `POST <issuer>/oauth/token` with `grant_type=client_credentials`, `client_id=<pat_id>`, `client_secret=<secret>` and `scope=eb.write`. auth-service also accepts the whole token string as the secret; its embedded `pat_id` must equal `client_id`, or the request fails. If `scope` is omitted, the token gets all of the PAT's scopes.
+- The client sends `POST <issuer>/oauth/token` with `grant_type=client_credentials`, `client_id=<pat_id>`, `client_secret=<secret>` and `scope=eb.write`. auth-service also accepts the whole token string as the secret; its embedded `pat_id` must equal `client_id`, or the request fails. If `scope` is omitted and the PAT covers one app, the token gets all of its scopes. A PAT that spans apps must name the scopes it wants, all from one app.
 - The access JWT has:
   - `sub` = **the owner's principal sub**, not the PAT id.
   - `aud` = `["<app>-<env>-api"]`, for example `encounter-builder-staging-api`.
-  - `scope` = the requested scopes ∩ the PAT's scopes. One app per token.
+  - `scope` = the requested scopes ∩ the PAT's scopes. One app per *access token*. One PAT may hold scopes for several apps (for example `lr.roll` and `dice.write` for a third-party dice client), and the client mints a separate access token for each app.
   - `client_id` = `pat_id`, `amr: ["pat"]` and `pat_id`.
   - `exp` = `iat` + 5 minutes, like service tokens.
 - PAT secret checks use the client-secret throttle: per `pat_id` and per IP, before any hash compare.
@@ -133,7 +134,7 @@ One account page for every app, at `https://auth.<env domain>/account`. It's ser
 - Email (shown).
 - Change password: the current one plus the new one. It reuses the reset's write (bump `pw_version`, end lets-roll sessions) but not its email flow. The bump ends the current session too, so the same response re-issues the cookie.
 - Sign out everywhere, which bumps `pw_version`.
-- **API tokens:** list (name, app, scopes, created, last used, expires), create (name, app, read or write, expiry), and revoke. The new token is shown once with a copy button.
+- **API tokens:** list (name, app, scopes, created, last used, expires), create (name, apps and scopes, expiry), and revoke. The new token is shown once with a copy button.
 
 Profile, email change and other sign-in methods come later.
 
