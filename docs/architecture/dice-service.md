@@ -43,7 +43,7 @@ It follows [public-api.md](public-api.md). Go Lambda, base path `/api/dice`, `op
 |---|---|---|
 | `POST /api/dice/roll` | none, user, PAT or service | Roll one expression or a structured formula |
 | `GET /api/dice/rolls` | user or PAT (`dice.read`) | The caller's own recent direct rolls |
-| `GET /api/dice/fairness`, `/fairness/{die}` | none | Public fairness statistics |
+| `GET /api/dice/fairness`, `/fairness/{die}`, `/fairness/history` | none | Public fairness statistics (see below) |
 | `GET /api/dice/healthz` | none | Health check |
 
 **Who can call.** The service holds no group data. A token only attributes a roll to a `sub`, so a broad audience allowlist is safe:
@@ -90,7 +90,7 @@ Port DiceBag to a hand-written recursive-descent parser in Go, as the earlier de
 
 See [Testing](#testing) for the parser's tests.
 
-## RNG and fairness
+## RNG
 
 **Generator.**
 - `crypto/rand` with rejection sampling. This is unbiased per die and needs no seeding, no pool and no Redis.
@@ -113,11 +113,40 @@ See [Testing](#testing) for the parser's tests.
   - A shared DynamoDB pool: one conditional write per die, contention, and entropy at rest.
   - Keeping Redis: an always-on node only for this.
 
-**Statistics** (from the earlier design, made smaller):
-- Every non-physical die adds to a face counter: `STATS#d<sides>#<yyyy-mm>`, attribute `f<face>`, written with an atomic `ADD`, global and per `source`.
-- `GET /fairness` computes the chi-squared test and the per-face 5σ intervals at read time.
-- Runs and autocorrelation tests need ordered sequences, so they're deferred until counts show a reason.
-- An alarm fires if a die's chi-squared p-value drops below 1e-6.
+## Fairness tracking and the public stats page
+
+Devon, 2026-12-16: "I want the dice service to track randomness so I can publish cool charts prooving that our randomness is super fucking real random". This is a first-class feature, not a footnote. It's stored without Redis.
+
+**What's recorded.** Every die that isn't `physical`, from every caller (anonymous included), is recorded in two forms. Each is kept **per die size and per entropy source** (`quantum`, `csprng`).
+- **Face counts.** `STATS#d<sides>#<source>` / `DAY#<yyyy-mm-dd>`, attribute `f<face>`, updated with one atomic `ADD` per roll (all the roll's dice in one update). These give per-face distributions over time, and cumulative totals.
+- **Ordered sequences**, which the runs and autocorrelation tests need.
+  - Each Lambda instance appends the faces it rolls, in order, to an in-memory batch for each die and source. It flushes the batch as one item: `SEQ#d<sides>#<source>#<yyyy-mm-dd>` / `<instance id>#<batch n>`, packed bytes.
+  - It flushes at 4,096 faces, or when a request ends with more than 60 seconds since the last flush.
+  - Order is exact within an instance's stream. Tests run per stream, never across instances.
+  - A recycled instance can lose a batch it hadn't flushed yet. So the counts are exact, and the sequences are a large sample. The page says so.
+  - The items carry a 35-day TTL; the daily job has already copied them to S3.
+
+**The daily job** runs on an EventBridge schedule and invokes a Lambda. For each die and source it:
+- computes the day's and the cumulative results: chi-squared and the G-test (goodness of fit), Kolmogorov–Smirnov on the CDF, the Wald–Wolfowitz runs test, autocorrelation at lags 1–20, and per-face 5σ intervals with the precision that has been reached ("fair within ±x%")
+- writes one snapshot item (`SNAP#<date>`) and a public JSON snapshot to S3: `fairness/latest.json` and `fairness/history/<date>.json`
+- exports the raw data to S3 for anyone to re-check: `fairness/export/<date>/counts.csv` (die, source, face, count) and `sequences/<die>-<source>.bin.gz` (packed faces, with a documented format)
+- raises an alarm if any cumulative p-value drops below 1e-6.
+
+**Public API** (no auth): `GET /api/dice/fairness` (latest), `/fairness/{die}?source=` and `/fairness/history?die=&source=&from=`, plus links to the exports.
+
+**The public stats page.** A static page that reads the snapshot JSON (S3 behind the shared CloudFront, at `/dice/fairness`). It shows:
+- per-face bars with 5σ bands, for each die
+- the confidence interval tightening as the roll count grows
+- p-values over time against the pass band
+- quantum against CSPRNG, side by side
+- a download link for the raw data and a short "how we test" section.
+
+It's visual, so it goes past 521-design (rule 10).
+
+**Honesty rules.**
+- Physical dice are excluded.
+- A `mixed` roll counts each die under its own source.
+- The page shows the raw counts, and the tests that ran on them, and claims nothing they don't support.
 
 ## Testing
 
@@ -186,6 +215,7 @@ Devon: "we need really good unit testing around the dice". Everything below runs
 4. **Open it up:**
    - the anonymous roller on lets-roll's landing page (`vo4`)
    - EB, PT and pfsrd2-display rolls calling the dice service directly
+   - the daily fairness job, the exports and the public stats page
    - `POST /api/v1/games/:id/rolls` for PATs.
 5. **In M5**, when rolls and realtime leave lets-roll, the game roll log moves to wherever tables live. The dice service doesn't change.
 
@@ -197,8 +227,9 @@ Devon: "we need really good unit testing around the dice". Everything below runs
 
 ## Decisions (Devon, 2026-12-16)
 
-1. Quantum entropy: **keep ANU** through its keyed API, as an optional pool, with **no Redis**. The design is under RNG and fairness.
+1. Quantum entropy: **keep ANU** through its keyed API, as an optional pool, with **no Redis**. The design is under RNG.
 2. Anonymous rolling: **yes**. Throttled per IP, and only fairness counts are stored.
 3. A 90-day dice-side history for signed-in direct rolls: **yes**.
 4. Dice moves to **first** in M5's retirement order.
 5. "Really good unit testing around the dice": see Testing.
+6. Fairness tracking is a first-class feature, with public charts and raw exports: see Fairness tracking.
