@@ -65,12 +65,14 @@ Everything a user can do in an app, they can do through that app's API. API toke
 - It's opaque: never a JWT.
 
 **Storage** (auth-service's table, no GSI; the same pattern as `CLIENT`):
-- `pk PAT#<pat_id>`, `sk PAT` → `secret_sha256`, `sub` (owner), `name`, `scopes`, `app`, `created`, `expires`, `last_used`.
+- `pk PAT#<pat_id>`, `sk PAT` → `secret_sha256`, `sub` (owner), `pw_version` (the owner's, at mint), `name`, `scopes`, `app`, `created`, `expires`, `last_used`.
 - `pk PATS#<sub>`, `sk PAT#<pat_id>` → the listing copy. It's written in the same transaction, and revoke deletes both conditionally.
-- `last_used` is written at most once an hour.
+- `last_used` is written at most once an hour, as a conditional write (`last_used < now - 1h`) so busy tokens don't contend.
+- Both items carry a Dynamo `ttl` equal to `expires`. Every read still checks expiry itself, because TTL deletion is lazy.
+- **Client namespace.** PATs and registered clients share the client lookup and the `client:<id>` throttle key. They're routed by shape: a 26-character Crockford ULID goes to `PAT#`, anything else to `CLIENT#`. Registered client ids are lowercase and hyphenated, so the sets can't overlap. The registry rejects a ULID-shaped client id.
 
 **Minting a JWT from a PAT.** A PAT is a client-credentials pair. That reuses auth-service's existing grant, because zitadel/oidc's token exchange rejects custom subject token types.
-- The client sends `POST <issuer>/oauth/token` with `grant_type=client_credentials`, `client_id=<pat_id>`, `client_secret=<secret>` and `scope=eb.write`. auth-service also accepts the whole token string as the secret.
+- The client sends `POST <issuer>/oauth/token` with `grant_type=client_credentials`, `client_id=<pat_id>`, `client_secret=<secret>` and `scope=eb.write`. auth-service also accepts the whole token string as the secret; its embedded `pat_id` must equal `client_id`, or the request fails. If `scope` is omitted, the token gets all of the PAT's scopes.
 - The access JWT has:
   - `sub` = **the owner's principal sub**, not the PAT id.
   - `aud` = `["<app>-<env>-api"]`, for example `encounter-builder-staging-api`.
@@ -78,6 +80,7 @@ Everything a user can do in an app, they can do through that app's API. API toke
   - `client_id` = `pat_id`, `amr: ["pat"]` and `pat_id`.
   - `exp` = `iat` + 5 minutes, like service tokens.
 - PAT secret checks use the client-secret throttle: per `pat_id` and per IP, before any hash compare.
+- The mint fails if the owner's principal no longer exists, or if its `pw_version` differs from the one stored on the PAT. That's how refresh tokens work today: atomic, with no fan-out delete to race a concurrent mint.
 
 **Expiry and revocation.**
 - Default expiry is 90 days and the maximum is 1 year (Devon to confirm).
@@ -87,9 +90,9 @@ Everything a user can do in an app, they can do through that app's API. API toke
 - reach the account UI, or mint or revoke PATs
 - change the password
 - mint a `-svc` audience or a colon scope
-- outlive its owner. A disabled principal fails every mint.
+- outlive its owner's password. A password reset or "sign out everywhere" bumps `pw_version`, so every PAT stops minting. The list shows those as "revoked by password change". (Recommended; Devon to confirm. If PATs should survive "sign out everywhere", they get their own `pat_epoch` instead.)
 
-A password reset revokes all of the user's PATs (recommended; Devon to confirm).
+auth-service has no "disabled principal" state. Adding one is out of scope.
 
 **How apps verify** (the only change on the resource servers):
 - **Audience allowlist.** Each app accepts its SPA client id **and** its `-api` audience, instead of one `OIDC_AUDIENCE`.
@@ -116,16 +119,19 @@ One account page for every app, at `https://auth.<env domain>/account`. It's ser
 - `return_to` is honoured only if its origin matches a registered client's redirect origin. Otherwise it is dropped.
 - Apps build no account pages of their own.
 
+**Sign-in.** `/login` only works inside an app's OIDC request, so `/account` has its own sign-in form. It uses the same bcrypt check and the same per-email, per-client and per-IP throttle, then sets the session cookie.
+
 **Session.** This is the one exception to auth-service's "no server-side sessions" rule.
-- After a normal sign-in, it sets a cookie scoped to `/account`: HttpOnly, Secure, SameSite=Lax, 30 minutes.
+- The cookie is host-only (no `Domain`, so it never reaches the apps' hosts), `Path=/account`, HttpOnly, Secure, SameSite=Lax, and lasts 30 minutes.
+- auth-cf already forwards cookies uncached (AllViewerExceptHostHeader, caching disabled), so CloudFront needs no change.
 - The cookie is stored as `SESSION#<sha256>` and bound to `pw_version`, so a reset or "sign out everywhere" ends it.
 - Every POST carries a CSRF token.
-- Minting a PAT or changing sign-in methods asks for the password again.
+- Minting a PAT or changing sign-in methods asks for the password again, under the per-email throttle.
 - New principal writes are conditional or ADD, so they never clobber `pw_version`.
 
 **First version:**
 - Email (shown).
-- Change password, reusing the reset path.
+- Change password: the current one plus the new one. It reuses the reset's write (bump `pw_version`, end lets-roll sessions) but not its email flow. The bump ends the current session too, so the same response re-issues the cookie.
 - Sign out everywhere, which bumps `pw_version`.
 - **API tokens:** list (name, app, scopes, created, last used, expires), create (name, app, read or write, expiry), and revoke. The new token is shown once with a copy button.
 
@@ -148,6 +154,6 @@ Profile, email change and other sign-in methods come later.
 ## Decisions for Devon
 
 1. PAT expiry: default 90 days and maximum 1 year? (recommended)
-2. Does a password reset revoke every PAT? (recommended: yes)
+2. Do a password reset and "sign out everywhere" invalidate every PAT? (recommended: yes, through `pw_version`)
 3. Should interactive sign-ins also carry per-app scopes, so apps check scope on every token? Recommended: not now. SPA tokens keep full user rights, and only `-api` tokens are scope-checked.
 4. PAT mint rate limit: per PAT and per IP, like client secrets? (recommended)
