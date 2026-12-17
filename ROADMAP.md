@@ -111,6 +111,7 @@ These apply to every app. The full text lives in TEAM.md rule 8 and in the PM's 
 - 521-engine: conditions and templates.
 - Monster Lab and Treasure Lab.
 - The dice service (`ej33`): die rolling moves out of lets-roll into a shared service any app can use. Design: [dice-service.md](docs/architecture/dice-service.md).
+- The 521 viewer (`mchw`, Devon 2026-12-17: "eventually"). The lets-roll player viewer is remade as a standalone table display, and the GM can push art to it (`mchw.1`, `mchw.2`). The viewer works on its own and shows whatever is pushed to it. Rolls, party and art are each opt-in sources, and a GM who never pushes art never sees the controls. Encounter Builder gains chapter-level art and handouts, plus an opt-in "push to viewer" (`mchw.3`). Encounters already hold inline images and map crops. It needs image upload and storage (EB's presigned-upload pattern), a push channel, viewer and GM tokens from auth-service, and an API-first push endpoint (`8l2c`).
 - Open-sourcing pfsrd2-data-api and pfsrd2-display.
 - The quick no-sign-in tool as a separate product for a different audience.
 - wyrd.
