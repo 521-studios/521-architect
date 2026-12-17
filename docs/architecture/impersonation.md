@@ -44,20 +44,26 @@ The decision to impersonate (role check, target rules, reason, password re-entry
 
    It then writes the audit item (see below) and mints a **ticket**. The ticket is a JWT signed with the normal key, with:
    - `typ: imp+jwt`, `sub` = the target, `act: {sub: <actor>}`,
-   - `aud` = the SPA client id, `sid` = the impersonation id, `exp` = the session end.
+   - `aud` = `[<issuer>]`, `azp` = the SPA client id, `sid` = the impersonation id, `exp` = the session end,
+   - no hex `jti`, so /userinfo refuses it.
+
+   **The ticket's `aud` is never an app.** EB and PT accept a bearer token on its signature, issuer, `aud` and `exp`, and none of them check `typ`. A ticket with the SPA's `aud` would therefore be a 1-hour impersonated access token on its own. No app accepts the issuer as an audience, so a ticket presented as a bearer token fails.
 3. **Back to the app.** auth-service redirects to `return_to#impersonation_ticket=<ticket>`. A fragment never reaches a server or an access log.
 4. **The exchange.** The SPA strips the fragment and calls `POST <issuer>/oauth/token` with:
    - `grant_type=urn:ietf:params:oauth:grant-type:token-exchange`
-   - `client_id=<spa client id>` (a public client, as for sign-in; no dedicated support client)
+   - `client_id=<spa client id>`, with no secret. The SPA is a public client, as for sign-in, and there's no dedicated support client. zitadel always runs client-secret auth first, so auth-service lets a public client with an empty secret through, on this grant only. The actor token is the proof.
+   - `audience=<spa client id>`. zitadel copies it into the minted `aud` as sent, so auth-service refuses any other value, empty included.
+   - `requested_token_type` is `access_token` or left out. auth-service refuses `refresh_token` and `id_token`.
    - `subject_token=<ticket>`, `subject_token_type=urn:ietf:params:oauth:token-type:jwt`
    - `actor_token=<the impersonator's own access token for this SPA>`, `actor_token_type=urn:ietf:params:oauth:token-type:access_token`
 
    zitadel/oidc resolves the actor token itself, because `access_token` is a built-in type. The `jwt` subject type falls through to the store's `VerifyExchangeSubjectToken` (`TokenExchangeTokensVerifierStorage`). That function verifies the ticket's signature and `typ`, checks that the `IMPERSONATION#` item is live, and returns the target as subject.
 5. **`ValidateTokenExchangeRequest` checks the binding:**
    - the actor token's `sub` equals the ticket's `act.sub`,
-   - the actor token's `aud` and the ticket's `aud` both equal the calling client,
+   - the actor token's `aud`, the ticket's `azp` and the `audience` parameter all equal the calling client,
    - the actor token carries no `act` itself (no chains) and its `amr` isn't `pat`,
-   - the actor still holds `impersonator`, and the `pw_version` on the actor token is current.
+   - the client has the impersonation flag (see below),
+   - the actor still holds `impersonator`, and the actor's and the target's `pw_version` still equal the values stored on the item. Access tokens don't carry `pw_version`, so the item records both at start, right after the password re-entry.
 
    A ticket that leaks alone is useless: it only works with that actor's own live token, in that app.
 6. **Re-exchange.** The ticket is reusable until the session ends, so the SPA re-exchanges when the impersonated token expires. It uses its own refreshed actor token and the same ticket.
@@ -76,10 +82,13 @@ The impersonated access token:
 The session lasts 1 hour (see Decisions). To keep going, start again on the account page.
 
 **Where impersonated tokens can't go:**
-- No `-api` audience, so no PAT or agent path, and no `-svc` audience. Token exchange is enabled per SPA client, and only for clients whose app has shipped the banner below.
+- No `-api` audience, so no PAT or agent path, and no `-svc` audience.
+- Token exchange is enabled per SPA client, and only for clients whose app has shipped the banner below. zitadel only checks a global flag, so the flag lives on the client item (`register-client … --impersonation`), and the exchange refuses a client without it.
 - They can't reach the account page, which uses its own cookie session. Password change, PAT minting and "sign out everywhere" are therefore out of reach already.
 - They can't be used as an actor token, or to start another impersonation.
 - The target can't be an impersonator or an admin.
+
+**/userinfo** answers an impersonated token with the target's email, as it does for the target's own tokens, because the app has to act as the target.
 
 **lets-roll's forwarded reads** (`/api/v1/games/:id`, `/members`) accept impersonated tokens with the EB or PT SPA audience unchanged. They answer as the target, which is the point.
 
@@ -87,13 +96,14 @@ The session lasts 1 hour (see Decisions). To keep going, start again on the acco
 
 - The session ends at its `exp`.
 - The actor can end it early on `/account`, which lists their live sessions and has an "End" button that deletes the `IMPERSONATION#` item. From then on, no exchange succeeds, and tokens already issued die within 15 minutes.
-- A target's password reset or "sign out everywhere" also ends every session aimed at them: the exchange checks the target's `pw_version` as it was at start.
+- A password reset or "sign out everywhere" on either side ends the session. The exchange checks the actor's and the target's `pw_version` against the values stored at start.
+- Ending a session in any of these ways stops new exchanges only. Tokens already issued run out within 15 minutes, as after a password reset.
 - The banner's "Stop" in an app drops the impersonated token locally and goes back to the actor's own token. The session stays live until its end, which is harmless because it is bound to that actor.
 
 ## Audit
 
 In auth-service's table:
-- `pk IMPERSONATION#<ulid>`, `sk IMPERSONATION` → `actor`, `target`, `client_id`, `reason`, `started`, `ends`, `ended` (set by an early end), `target_pw_version`.
+- `pk IMPERSONATION#<ulid>`, `sk IMPERSONATION` → `actor`, `target`, `client_id`, `reason`, `started`, `ends`, `ended` (set by an early end), `actor_pw_version`, `target_pw_version`.
 - `pk IMPERSONATIONS#<actor>`, `sk IMPERSONATION#<ulid>` → the listing copy, written in the same transaction (the PAT pattern).
 - A Dynamo `ttl` 1 year after `ends`. The live check compares `ends` and `ended` and never relies on TTL deletion.
 
