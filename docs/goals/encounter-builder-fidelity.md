@@ -77,7 +77,7 @@ elements:
     note: <a short label in your own words, only if a field can't say it>
 ```
 
-- **YAML 1.1 traps.** Never use a bare `on`, `off`, `yes`, `no` or a bare number as a key; quote it or rename it. Before every commit, the drafter loads each key with PyYAML and asserts that every key is a string.
+- **YAML 1.1 traps.** Never use a bare `on`, `off`, `yes`, `no` or a bare number as a key; quote it or rename it. Inside a `{...}` flow map, quote any value that contains a comma, colon or brace (in practice, every `note`). Unquoted, YAML splits the note at the commas into stray keys with null values. Before every commit, the drafter loads each key with PyYAML and asserts two things: every key is a string, and no value anywhere is null.
 - **Clues** in an investigation are `kind: clue`, with `parent` set to the scene and `depends_on` set to whatever reveals them.
 - **Extra fields** are fine when their name says what they hold (`dc`, `skill_dc`, `missions`, `rounds`). Use the fields above wherever they apply. A hazard's or haunt's DCs can sit in `note`, because the full stat block is matched through pfsrd2.
 - **Scope.** The key covers what the GM runs: areas, encounters, creatures, hazards, treasure, gates, clues, awards, and each subsystem's thresholds and awards. It leaves out back-matter for players and readers (archetypes, feats, spells, gazetteer articles, campaign timelines, the subsystem's play options such as roles and tricks), except where an item from it is placed as treasure.
