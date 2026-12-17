@@ -67,6 +67,22 @@ Scaling (PFS subtiers, party size, printed conditions such as "travel 8h") filte
 - **Switching never blocks.** The GM can switch variants while the encounter is executing. Kills stay keyed by `eb_monster_key` and stay stored. A re-push then follows the re-push rules above: an old-variant monster that is damaged, has mods or is killed is kept in lets-roll and reported, and the others are deleted. The push carries no variant name.
 - **PFS treasure bundles.** `treasure_bundles` is an integer on the encounter. A conditional count waits for alternatives (`n4ol`).
 
+### Alternative resolutions (`n4ol`, agreed 2026-12-17)
+
+A resolution is how an encounter ended other than by fighting: negotiation, surrender, flight, an attitude shift.
+- **Authored.** It's a content row of type `resolution`: `{name, note?, replaces_combat_xp?, source}`. A morale or surrender outcome is just a name and a note.
+- **Its XP is an award row.** The resolution row carries no XP of its own. Its XP is an ordinary `xp_award` row tagged `if_resolved`, as the books print it. `replaces_combat_xp` on the resolution says the award replaces the combat XP rather than adding to it.
+- **Outcome-gated rewards.** A treasure, coin, XP-award or reward row can carry `if_resolved: [resolution row ids]`, and is then earned only if one of those is picked. Untagged rows are always earned. Creatures can't carry `if_resolved`. It is a separate field from `only_in`, because the two hold different ids.
+- **"Defeated" is explicit.** Where a reward depends on winning the fight ("earned if defeated or pacified"), the author adds a resolution row such as "Defeated" and tags the reward with both. EB has no implicit combat id.
+- **Play state.** A run's Progress holds `resolutions: [ids]`, any number, because some outcomes are exclusive and others independent and the GM is never blocked. Empty means the encounter was fought.
+- **Readers.**
+  - Earned XP is the combat XP (0 if any picked resolution sets `replaces_combat_xp`) plus the awards earned.
+  - Planning XP and the threat band are the fight's and don't change.
+  - The package and release take untagged rows plus rows earned under the picks. Rows not yet earned are shown as pending and not counted.
+  - `Active()` applies the variant first, then the resolutions. Kills are unaffected.
+  - Like the variant, the picks can't change after release (409).
+- **lets-roll is unaffected.** Resolutions are EB close-out state.
+
 ## Integration
 
 Both directions are server-to-server, like the existing release push (SigV4; see [service-dependencies.md](service-dependencies.md)).
