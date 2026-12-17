@@ -83,6 +83,18 @@ A resolution is how an encounter ended other than by fighting: negotiation, surr
   - Like the variant, the picks can't change after release (409).
 - **lets-roll is unaffected.** Resolutions are EB close-out state.
 
+### Clues (`gql1.10`, agreed 2026-12-17)
+
+These are investigation clues, taken from the 23 in PZO90157's key.
+- **Authored.** A clue is a content row of type `clue`: `{name, text, check?, after?: [encounter ids], source}`. It sits in the scene where it's found.
+  - `check` reuses SkillCheck for a clue found by a roll.
+  - `after` is the key's `depends_on`: a soft reference like Precondition. It's shown, never enforced. The scene the clue sits in is never listed, because that's implied.
+  - Every `after` names an encounter. No key has a clue that depends on another clue, so there's no clue-to-clue reference.
+  - There's no `leads_to` field: the books put a clue's lead in its text. Add it as an edge on the investigation map when a key records leads as a field.
+- **Clues without a room.** A clue that belongs to a chapter or region rather than a room goes in a scene encounter the author makes for it (room type social or knowledge). Chapters get no content list.
+- **Play state.** A run's Progress holds `found: [clue row ids]` per encounter, and the GM ticks clues as found. The web shows a run-level rollup of clues found.
+- **Readers.** Clues never reach the release or lets-roll. A clue that's also a physical item (a letter or a ledger) is a treasure line as well. A clue row can carry `only_in`, `if_resolved` stays for rewards only, and the release lock applies.
+
 ## Integration
 
 Both directions are server-to-server, like the existing release push (SigV4; see [service-dependencies.md](service-dependencies.md)).
