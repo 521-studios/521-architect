@@ -38,6 +38,20 @@ HP, damage and conditions never flow back to EB.
 4. **Complete.** The GM marks the encounter complete in EB and can add close-out notes (`we5k.2.1`).
 5. **Package and release.** The package is the encounter's treasure plus the gear of every killed creature (`77l2`). The GM marks anything that doesn't carry over, such as a quaffed potion or a shattered sword, and can add a note to each item as it's closed out. The GM then releases the package to party-treasure (`we5k.2.5`). The release is the last step of this flow, not a standalone button.
 
+### Creature gear in the package (Devon, 2026-12-17: "monster equipment must make it into the outbound treasure")
+
+- **Where gear lives.** A monster entry's `loadout` (`0o77`) is what its creatures carry. Where pfsrd2 lists a creature's gear, the loadout starts from that list, and the GM or agent can change it.
+- **Gear is treasure lines.** Each loadout item is in the encounter's treasure as one line per creature that carries it. The line has `from_creature` set to that creature's `eb_monster_key`. Killing 2 of 3 creatures releases two sets.
+- **EB adds the lines itself.** When a loadout item is added or a monster's count grows, EB adds the matching gear lines. This happens on save in the API, so an agent building through `/api/app` gets them too. After that the lines belong to the GM: deleting one sticks.
+- **No double counting.** One physical item is one line. If the book's treasure list names a creature's gear, the gear line is that entry: never add a second line for it. When EB adds lines, it skips any loadout item that already has a line with the same `from_creature`, `ref` and `variant`. A line the GM or agent entered without `from_creature` is linked by setting it, never by adding another line. Gear lines count once in the treasure total.
+- **The GM can always drop gear; EB never restricts.** The GM can:
+  - remove it from the loadout;
+  - delete the line;
+  - set `qty_moving`;
+  - mark it at close-out (quaffed, shattered, left behind).
+  Gear of a creature that wasn't killed stays behind by default (`Encounter.Moving`), and the GM can override that too.
+- **party-treasure needs no change.** Gear arrives in the release as ordinary items. Pricing and sale class work as for any other item.
+
 ## Integration
 
 Both directions are server-to-server, like the existing release push (SigV4; see [service-dependencies.md](service-dependencies.md)).
