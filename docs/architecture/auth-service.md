@@ -217,12 +217,7 @@ Also at the cut-over, the GM token on the push moves from `Authorization: Bearer
 - So it keeps working once `users.principal_id` maps the token's `sub`.
 - EB and PT have no impersonation today.
 
-**Later: token exchange** (`bd_521Studios-cy73.10`, P3, after the cut-over). This lets support impersonate in every app, not just lets-roll. It uses RFC 8693 with an `act` claim. `zitadel/oidc` provides `op.TokenExchangeStorage`, but the store implements none of it yet. 521-architect will write the design. Its open points:
-- Who may impersonate: a role on the principal, or a grant per app.
-- The shape of the `act` claim.
-- The TTL.
-- The audit trail.
-- How apps show that someone is impersonating.
+**Later: token exchange** (`bd_521Studios-cy73.10`, P3, after the cut-over). This lets support impersonate in every app, not just lets-roll, using RFC 8693 with an `act` claim. Design: [impersonation.md](impersonation.md).
 
 ## Rails retirement order
 
