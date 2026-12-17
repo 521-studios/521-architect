@@ -77,7 +77,7 @@ elements:
     note: <a short label in your own words, only if a field can't say it>
 ```
 
-- **YAML 1.1 traps.** Never use a bare `on`, `off`, `yes`, `no` or a bare number as a key; quote it or rename it. Before every commit, the drafter loads each key with PyYAML and asserts that every key is a string.
+- **YAML 1.1 traps.** Never use a bare `on`, `off`, `yes`, `no` or a bare number as a key; quote it or rename it. Inside a `{...}` flow map, quote any value that contains a comma, colon or brace (in practice, every `note`). Unquoted, YAML splits the note at the commas into stray keys with null values. Before every commit, the drafter loads each key with PyYAML and asserts two things: every key is a string, and no value anywhere is null.
 - **Clues** in an investigation are `kind: clue`, with `parent` set to the scene and `depends_on` set to whatever reveals them.
 - **Extra fields** are fine when their name says what they hold (`dc`, `skill_dc`, `missions`, `rounds`). Use the fields above wherever they apply. A hazard's or haunt's DCs can sit in `note`, because the full stat block is matched through pfsrd2.
 - **Scope.** The key covers what the GM runs: areas, encounters, creatures, hazards, treasure, gates, clues, awards, and each subsystem's thresholds and awards. It leaves out back-matter for players and readers (archetypes, feats, spells, gazetteer articles, campaign timelines, the subsystem's play options such as roles and tricks), except where an item from it is placed as treasure.
@@ -85,7 +85,12 @@ elements:
 - **Item level and price** go on the item wherever the book prints them, because scoring checks treasure against the per-level budget.
 - **Drafting.** Mechanical where the markdown allows it: encounter headings give the threat and level, fenced stat blocks give creatures and hazards, and anchors give pages. Treasure, gates, repeats and subsystems are read by hand.
 - **Checking.** 521-architect checks every element of each draft against the committed markdown, page by page, and sets `status: checked`. Where the markdown is doubtful, the print decides, and the `corpus` lane fixes the markdown.
-- **Scoring.** 521-design scores the EB build against the checked keys, element by element, M2 gate modules first (Devon, 2026-12-17, relayed by pm-521-studios). A capability miss (EB can't hold or compute the element) is a `gql1` bead. A display miss (EB holds it, but the GM can't find or use it) is a design bead. Each bead cites `module`, `id` and `page`. Key and format questions go to 521-architect.
+- **Scoring.** 521-design scores the EB build against the checked keys, element by element, M2 gate modules first (Devon, 2026-12-17, relayed by pm-521-studios). A capability miss (EB can't hold or compute the element) is a `gql1` bead. A display miss (EB holds it, but the GM can't find or use it) is a design bead. Each bead is one **gap kind**, shared across modules. Each module appends its element ids and pages to it, and a gap that already has an open capability bead goes on that bead. Key and format questions go to 521-architect.
+- **Scoring rules** (521-architect, 2026-12-17):
+  - The build goes through the API. A module stat block posted as a custom ref counts if the GM can read it in full. That the UI can't author one is a single `gql1` bead, not a fidelity miss.
+  - A page typed into a name or text block is not a citation.
+  - Maps are scored on capability, using a placeholder image of the right proportions. Corpus art never goes on staging.
+  - A gate counts when it's one encounter. A precondition or state gate needs a `Precondition` on the `depends_on` encounter with the condition in its note. A repeat or wandering encounter uses `Repeats`.
 - **Content, not layout.** Devon, 2026-12-17: we aren't making a PDF publishing tool. Faithful means the module's content is in EB and usable at the table, not that EB looks like the PDF. Layout, typography and page design are never scored.
 
 ## What faithful means
