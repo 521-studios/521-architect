@@ -78,6 +78,8 @@ elements:
 ```
 
 - **Extra fields** are fine when their name says what they hold (`dc`, `skill_dc`, `missions`, `rounds`). Use the fields above wherever they apply. A hazard's or haunt's DCs can sit in `note`, because the full stat block is matched through pfsrd2.
+- **Creatures.** An encounter's `creatures` list is enough for a bestiary creature. A separate `kind: creature` element is only for a module-specific or customised one.
+- **Item level and price** go on the item wherever the book prints them, because scoring checks treasure against the per-level budget.
 - **Drafting.** Mechanical where the markdown allows it: encounter headings give the threat and level, fenced stat blocks give creatures and hazards, and anchors give pages. Treasure, gates, repeats and subsystems are read by hand.
 - **Checking.** 521-architect checks every element of each draft against the committed markdown, page by page, and sets `status: checked`. Where the markdown is doubtful, the print decides, and the `corpus` lane fixes the markdown.
 - **Scoring.** The EB build is compared element by element. Each miss is a `gql1` bead citing `module`, `id` and `page`.
