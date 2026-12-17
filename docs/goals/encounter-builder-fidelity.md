@@ -67,7 +67,7 @@ elements:
       - {name: minor healing potion, qty: 2, level: 1, hidden_dc: 18, value_gp: 4, subtier: 1-2}
     coin: {pp: 0, gp: 5, sp: 0, cp: 0}
     exits: [{to: A2, kind: door}]   # area or hex: secret | locked | one-way | stairs | door | open
-    gate: {kind: precondition, on: E1}   # precondition | state | repeat | wandering
+    gate: {kind: precondition, depends_on: E1}   # precondition | state | repeat | wandering. Not `on`: YAML 1.1 reads a bare `on` as true
     variants:            # scaling: one entry per subtier or party-strength step
       - {when: "subtier 3-4", creatures: [...]}
     bundles: 2           # PFS treasure bundles, where printed
