@@ -95,7 +95,7 @@ The session lasts 1 hour (see Decisions). To keep going, start again on the acco
 ## Ending it
 
 - The session ends at its `exp`.
-- The actor can end it early on `/account`, which lists their live sessions and has an "End" button that deletes the `IMPERSONATION#` item. From then on, no exchange succeeds, and tokens already issued die within 15 minutes.
+- The actor can end it early on `/account`, which lists their live sessions and has an "End" button that sets `ended` on the `IMPERSONATION#` item (the item stays, for the audit). From then on, no exchange succeeds, and tokens already issued die within 15 minutes.
 - A password reset or "sign out everywhere" on either side ends the session. The exchange checks the actor's and the target's `pw_version` against the values stored at start.
 - Ending a session in any of these ways stops new exchanges only. Tokens already issued run out within 15 minutes, as after a password reset.
 - The banner's "Stop" in an app drops the impersonated token locally and goes back to the actor's own token. The session stays live until its end, which is harmless because it is bound to that actor.
