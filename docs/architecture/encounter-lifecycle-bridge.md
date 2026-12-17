@@ -50,7 +50,7 @@ HP, damage and conditions never flow back to EB.
   - set `qty_moving`;
   - mark it at close-out (quaffed, shattered, left behind).
   Gear of a creature that wasn't killed stays behind by default (`Encounter.Moving`), and the GM can override that too.
-- **party-treasure needs no change.** Gear arrives in the release as ordinary items. Pricing and sale class work as for any other item.
+- **party-treasure needs no change.** Gear arrives in the release as ordinary items, and intake never merges or rejects lines that share a ref. Pricing and sale class work as for any other item. A release holds at most 99 item lines (party-treasure's `MaxReleaseItems`, which keeps one DynamoDB transaction), and past that the whole release is a 400. So EB merges lines that are identical apart from quantity before it sends: same `ref`, `variant`, `name`, masking, identify DC and `sale_class`, sent as one line with the quantities summed. Three goblins' shortswords go as one line of 3. Provenance ("looted from Goblin 2") is not sent.
 
 ## Integration
 
