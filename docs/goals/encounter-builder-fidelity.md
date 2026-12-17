@@ -80,6 +80,7 @@ elements:
 - **YAML 1.1 traps.** Never use a bare `on`, `off`, `yes`, `no` or a bare number as a key; quote it or rename it. Before every commit, the drafter loads each key with PyYAML and asserts that every key is a string.
 - **Clues** in an investigation are `kind: clue`, with `parent` set to the scene and `depends_on` set to whatever reveals them.
 - **Extra fields** are fine when their name says what they hold (`dc`, `skill_dc`, `missions`, `rounds`). Use the fields above wherever they apply. A hazard's or haunt's DCs can sit in `note`, because the full stat block is matched through pfsrd2.
+- **Scope.** The key covers what the GM runs: areas, encounters, creatures, hazards, treasure, gates, clues, awards, and each subsystem's thresholds and awards. It leaves out back-matter for players and readers (archetypes, feats, spells, gazetteer articles, campaign timelines, the subsystem's play options such as roles and tricks), except where an item from it is placed as treasure.
 - **Creatures.** An encounter's `creatures` list is enough for a bestiary creature. A separate `kind: creature` element is only for a module-specific or customised one.
 - **Item level and price** go on the item wherever the book prints them, because scoring checks treasure against the per-level budget.
 - **Drafting.** Mechanical where the markdown allows it: encounter headings give the threat and level, fenced stat blocks give creatures and hazards, and anchors give pages. Treasure, gates, repeats and subsystems are read by hand.
