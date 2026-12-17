@@ -279,6 +279,7 @@ Devon: "the die roller should manage the what it can of the pixel integration".
 - **The Pixels app webhook.** It moves from lets-roll's `/pixels/roll/u/:token` and `/c/:token` to `POST /api/dice/pixels/webhook/:hook_token`.
   - The hook token is per user: random, stored hashed, and revocable on the account page. It replaces `users.private_token` and `characters.private_token` for Pixels.
   - The webhook validates the face, records it and, if the device has a table binding, forwards it (below).
+  - An unregistered Pixel is claimed by the hook token's owner on its first webhook roll, registered as `POST /api/dice/devices` would (`sides` from the app's `dieType`, `name` from `pixelName`). A Pixel that someone else owns is a 409, as for registration (dice-service #20).
 
 **Getting a physical roll into a game.** The dice service still knows nothing about games.
 - **Browser** (a die paired in a lets-roll tab): the shared module (below) emits the face. lets-roll's page sends it as `physical` on the normal roll request. lets-roll passes the face, with its `device_id`, to the dice service, which validates and records it.
