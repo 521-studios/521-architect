@@ -68,7 +68,7 @@ Options B (a shared service now), C (a lets-roll create API) and D (groups in au
 
 **Party ids are opaque strings** (decided 2026-12-17 with party-treasure, `32oq.1`). Clients never parse them. There are two shapes, and they can't collide:
 - A party that existed before stubs keeps its lets-roll game id (an integer) as its id: `PARTY#<game_id>`. It has no `META` item, and lets-roll stays its roster authority. The published v1 paths, the web's links and EB's release target don't change.
-- A new stub gets a ULID. Its `META` item (`name`, `gm_sub`, `lets_roll_game_id`) is authoritative. A party with no `META` is a legacy link to the game with the same id.
+- A new stub gets a ULID, which **the server generates**. A client never chooses a party id: otherwise it could create a stub whose id is another group's game id, before that game has PT data, and become its GM. The client's `client_ulid` is only an idempotency key (`USER#<sub>` / `CREATE#<client_ulid>` → the party). The stub's `META` item (`name`, `gm_sub`, `lets_roll_game_id`) is authoritative. A party with no `META` is a legacy link to the game with the same id.
 - **One party per game.** A game id resolves to at most one party. Adoption writes a `GAME#<game_id>` → party pointer with a conditional put. It refuses (`409`) when the game already has a pointer or a legacy `PARTY#<game_id>` with data. Lookups by game check the pointer first, then the legacy id.
 - "My parties" for stubs are reverse rows, `USER#<sub>` / `PARTY#<id>`. They're written when a GM creates a party or a player claims a character, and removed when the GM or player leaves. Linked parties still come from lets-roll's `/games`.
 
