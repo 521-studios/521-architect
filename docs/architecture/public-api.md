@@ -103,6 +103,10 @@ auth-service has no "disabled principal" state. Adding one is out of scope.
 - **Scope check.** When `aud` is the `-api` audience, require `<app>.read` for GET and `<app>.write` otherwise. SPA tokens keep full user rights with no scope check, as today. Whether sign-ins should also carry app scopes is a later decision (see Decisions).
 - **Header.** `X-Access-Token`, because CloudFront OAC overwrites `Authorization` on EB and PT. lets-roll (ALB) adds `X-Access-Token` too, so one header works everywhere. Bearer stays accepted where it already is.
 - **JWKS, issuer, clock skew and GM checks are unchanged.** `sub` is the user.
+- **Auth errors: the body is the contract** (Devon, 2026-12-17, `bd_521Studios-zf78`).
+  - 401 and 403 return JSON `{"error", "error_description", "scope"}`, where `error` uses RFC 6750 §3.1's codes (`invalid_token`, `insufficient_scope`), and `scope` names what's needed, on `insufficient_scope`.
+  - Apps still send `WWW-Authenticate: Bearer ...`, but behind a Lambda Function URL it arrives as `x-amzn-remapped-www-authenticate`. CloudFront skips viewer-response functions on 4xx, so it can't be renamed back cheaply (Lambda@Edge was rejected on cost). Clients read the body and must not rely on the header.
+  - Each app's `openapi.yaml` defines this error schema for its 401 and 403 responses.
 - **Forwarded GM checks.** EB and PT forward the user's token to lets-roll `GET /api/v1/games/:id` and `/members`.
   - lets-roll adds `encounter-builder-<env>-api` and `party-treasure-<env>-api` to `AUTH_SERVICE_USER_AUDIENCES`, for those two read routes only.
   - This goes away when membership leaves lets-roll (`gonf`).
