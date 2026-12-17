@@ -73,8 +73,8 @@ A resolution is how an encounter ended other than by fighting: negotiation, surr
 - **Authored.** It's a content row of type `resolution`: `{name, note?, replaces_combat_xp?, source}`. A morale or surrender outcome is just a name and a note.
 - **Its XP is an award row.** The resolution row carries no XP of its own. Its XP is an ordinary `xp_award` row tagged `if_resolved`, as the books print it. `replaces_combat_xp` on the resolution says the award replaces the combat XP rather than adding to it.
 - **Outcome-gated rewards.** A treasure, coin, XP-award or reward row can carry `if_resolved: [resolution row ids]`, and is then earned only if one of those is picked. Untagged rows are always earned. Creatures can't carry `if_resolved`. It is a separate field from `only_in`, because the two hold different ids.
-- **"Defeated" is explicit.** Where a reward depends on winning the fight ("earned if defeated or pacified"), the author adds a resolution row such as "Defeated" and tags the reward with both. EB has no implicit combat id.
-- **Play state.** A run's Progress holds `resolutions: [ids]`, any number, because some outcomes are exclusive and others independent and the GM is never blocked. Empty means the encounter was fought.
+- **The fight is a built-in outcome** (revised after 521-design's review of EB-web #209). The reserved id `fought` has no content row behind it. A reward earned "if defeated or pacified" is tagged `[fought, <pacified row>]`. A content row may not use the id `fought`. Without this, a GM who fights and moves on would release none of the fight's rewards.
+- **Play state.** A run's Progress holds `resolutions: [ids]`, any number, because some outcomes are exclusive and others independent and the GM is never blocked. An empty list means `[fought]`. In the web, ticking a resolution that sets `replaces_combat_xp` unticks Fought, and the GM can tick or untick Fought freely. A stale-pick prune never removes `fought`.
 - **Readers.**
   - Earned XP is the combat XP (0 if any picked resolution sets `replaces_combat_xp`) plus the awards earned.
   - Planning XP and the threat band are the fight's and don't change.
