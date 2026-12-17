@@ -56,6 +56,17 @@ HP, damage and conditions never flow back to EB.
   Gear of a creature that wasn't killed stays behind by default (`Encounter.Moving`), and the GM can override that too.
 - **party-treasure needs no change.** Gear arrives in the release as ordinary items, and intake never merges or rejects lines that share a ref. Pricing and sale class work as for any other item. A release holds at most 99 item lines (party-treasure's `MaxReleaseItems`, which keeps one DynamoDB transaction), and past that the whole release is a 400. So EB merges lines that are identical apart from quantity before it sends: same `ref`, `variant`, `name`, masking, identify DC and `sale_class`, sent as one line with the quantities summed. Three goblins' shortswords go as one line of 3. Provenance ("looted from Goblin 2") is not sent.
 
+### Encounter variants (`gql1.4`, agreed 2026-12-17)
+
+Scaling (PFS subtiers, party size, printed conditions such as "travel 8h") filters one content list. Variants are not copies of the encounter.
+- **Authored.** The encounter has `variants: [{id, name, kind, default}]`, where `kind` is `subtier`, `party` or `condition`, and exactly one variant is the default. A content item has `only_in: [variant ids]`, and an empty list means it is in every variant. Two axes (subtier × party strength) are a flat list with one variant per printed combination, because the books print it that way. An encounter with no variants works as it did before.
+- **Naming.** The item tag is `only_in`, not `variants`, because a treasure line's `variant` already names an item variant (Recording Rod (Reusable)).
+- **Gear follows its creature.** A line with `from_creature` is in a variant exactly when its creature is. It carries no `only_in` of its own.
+- **Play state.** A run's Progress holds the chosen `variant` per encounter, and the default applies when it's unset. The choice is per run, so two tables can run one module at different subtiers.
+- **Readers see the chosen variant only.** XP and threat, the lets-roll push, `GET /combat`, the pull, the kills that the package and run view read, and the release to party-treasure all use only the chosen variant's items.
+- **Switching never blocks.** The GM can switch variants while the encounter is executing. Kills stay keyed by `eb_monster_key` and stay stored. A re-push then follows the re-push rules above: an old-variant monster that is damaged, has mods or is killed is kept in lets-roll and reported, and the others are deleted. The push carries no variant name.
+- **PFS treasure bundles.** `treasure_bundles` is an integer on the encounter. A conditional count waits for alternatives (`n4ol`).
+
 ## Integration
 
 Both directions are server-to-server, like the existing release push (SigV4; see [service-dependencies.md](service-dependencies.md)).
