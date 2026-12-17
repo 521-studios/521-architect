@@ -62,19 +62,22 @@ elements:
     level: 1             # encounter, hazard, haunt, affliction, item
     xp: 80               # where printed
     creatures:           # encounter
-      - {name: boar, level: 2, count: 2, adjust: weak}   # adjust: elite | weak, if printed
+      - {name: boar, level: 2, count: 2, adjust: weak}   # adjust: elite | weak, or a module template's name (e.g. unkillable)
     items:               # treasure
-      - {name: minor healing potion, qty: 2, level: 1, hidden_dc: 18}
+      - {name: minor healing potion, qty: 2, level: 1, hidden_dc: 18, value_gp: 4, subtier: 1-2}
     coin: {pp: 0, gp: 5, sp: 0, cp: 0}
     exits: [{to: A2, kind: door}]   # area or hex: secret | locked | one-way | stairs | door | open
     gate: {kind: precondition, on: E1}   # precondition | state | repeat | wandering
     variants:            # scaling: one entry per subtier or party-strength step
       - {when: "subtier 3-4", creatures: [...]}
+    bundles: 2           # PFS treasure bundles, where printed
     die: d20             # table
+    rows: [...]          # table: one entry per printed row
     thresholds: [...]    # subsystem: the points per outcome, as printed
     note: <a short label in your own words, only if a field can't say it>
 ```
 
+- **Extra fields** are fine when their name says what they hold (`dc`, `skill_dc`, `missions`, `rounds`). Use the fields above wherever they apply. A hazard's or haunt's DCs can sit in `note`, because the full stat block is matched through pfsrd2.
 - **Drafting.** Mechanical where the markdown allows it: encounter headings give the threat and level, fenced stat blocks give creatures and hazards, and anchors give pages. Treasure, gates, repeats and subsystems are read by hand.
 - **Checking.** 521-architect checks every element of each draft against the committed markdown, page by page, and sets `status: checked`. Where the markdown is doubtful, the print decides, and the `corpus` lane fixes the markdown.
 - **Scoring.** The EB build is compared element by element. Each miss is a `gql1` bead citing `module`, `id` and `page`.
