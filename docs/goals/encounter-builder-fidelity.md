@@ -10,7 +10,7 @@ For each module in the set:
 1. **Answer key.** List every encounter, hazard, haunt, affliction, treasure line, map and gate the module has, with book and page, from the pfsrd2-corpus markdown. The corpus is private, so the key lives beside it, never in this repo.
    - Only **committed** corpus markdown is scored: it has passed the wave gates. Ungated output can misplace stat-block parts.
    - Much of the key can be drafted mechanically. Encounter headings carry the threat and level, the creatures and hazards under each heading are fenced stat blocks, and pages are anchored. Treasure, repeats and gated encounters are prose, so they need reading. The draft is then checked against the print.
-   - Proposed split: the pfsrd2 lane drafts each key, and 521-architect owns the key's format and checks it. pm-521-studios and pm-masterwork-tools assign this.
+   - Who (Devon, 2026-12-17): the `corpus` lane drafts each key, and 521-architect owns the format (below) and checks every key before it's used.
 2. **Build.** Enter the module into EB through its API (`/api/app`), the way the M2 agent will, with UI touch-ups allowed. Where the M2 agent exists, it does the build, which tests both at once.
 3. **Compare.** Check each element against the key, using the rules in "What faithful means". A miss is a bead under `gql1`, citing the module, page and element.
 
@@ -36,9 +36,48 @@ Agreed with the `corpus` session (2026-12-17). Status is the corpus state on tha
 | 10 | One-Shot #4, *Mark of the Mantis* | PZOPF1004 | One-shot, legacy | Infiltration | The infiltration subsystem, in a small book | Ungated |
 | 11 | *Season of Ghosts* hardcover | PZO14008 | AP hardcover, **remastered** | Village plus exploration | Remastered rules and statistics, victory points, research, reputation, chase, influence, haunts. The side-tab layout (`pfsrd2-1lh`) | Ungated; wave 2 |
 
-Order: committed modules first (3, 6, 7, then 4, 5, 8). Then 1, 2, 9 and 10 as wave 1 commits them, and 11 with wave 2. Abomination Vaults is the baseline, so pm-521-studios may ask pm-masterwork-tools to commit PZO90163 early.
+Order: committed modules first (3, 6, 7, then 4, 5, 8). Then 1, 2, 9 and 10 as wave 1 commits them, and 11 with wave 2. Abomination Vaults waits for wave 1 like the rest (Devon, 2026-12-17). The committed modules are scored first.
 
 Swaps on hand, from the `corpus` session's counts: chase, *Punks in a Powder Keg* (PZO90178); the Ruby Phoenix tournament, *Ready? Fight!* (PZO90167); a cheaper second hex crawl, PFS 2-14 (PZOPFS0214); short influence, PFS 5-10 (PZOPFS0510). A smaller remastered pick is *Prey for Death* (PZO14002). Avoid *All or Nothing* (PZO90159) while it's parked.
+
+## Answer key format
+
+One YAML file per module, kept in the corpus data repo beside the module's markdown (`<CODE>/fidelity-key.yaml`), never in a 521 repo. It holds **names and numbers only, never book prose**. Short paraphrased labels are fine.
+
+```yaml
+module: PZO9555
+title: The Fall of Plaguestone
+corpus_commit: <sha of the committed md this key was drafted from>
+party_size: 4            # what the book assumes
+status: draft            # draft → checked (by 521-architect) → scored
+elements:
+  - id: A                # stable; the book's key where it has one (A, A1, Event 1, hex D4)
+    kind: area           # area | hex | encounter | creature | hazard | haunt | affliction |
+                         # treasure | table | map | gate | resolution | subsystem | scaling | award | object
+    page: 12
+    name: <heading as printed>
+    parent: <id>         # where it sits: encounter→area, treasure→encounter or area, and so on
+    # kind-specific fields, only those that apply:
+    threat: moderate     # encounter: trivial | low | moderate | severe | extreme, as printed
+    level: 1             # encounter, hazard, haunt, affliction, item
+    xp: 80               # where printed
+    creatures:           # encounter
+      - {name: boar, level: 2, count: 2, adjust: weak}   # adjust: elite | weak, if printed
+    items:               # treasure
+      - {name: minor healing potion, qty: 2, level: 1, hidden_dc: 18}
+    coin: {pp: 0, gp: 5, sp: 0, cp: 0}
+    exits: [{to: A2, kind: door}]   # area or hex: secret | locked | one-way | stairs | door | open
+    gate: {kind: precondition, on: E1}   # precondition | state | repeat | wandering
+    variants:            # scaling: one entry per subtier or party-strength step
+      - {when: "subtier 3-4", creatures: [...]}
+    die: d20             # table
+    thresholds: [...]    # subsystem: the points per outcome, as printed
+    note: <a short label in your own words, only if a field can't say it>
+```
+
+- **Drafting.** Mechanical where the markdown allows it: encounter headings give the threat and level, fenced stat blocks give creatures and hazards, and anchors give pages. Treasure, gates, repeats and subsystems are read by hand.
+- **Checking.** 521-architect checks every element of each draft against the committed markdown, page by page, and sets `status: checked`. Where the markdown is doubtful, the print decides, and the `corpus` lane fixes the markdown.
+- **Scoring.** The EB build is compared element by element. Each miss is a `gql1` bead citing `module`, `id` and `page`.
 
 ## What faithful means
 
