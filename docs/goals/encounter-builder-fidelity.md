@@ -106,7 +106,7 @@ elements:
 
 | Element | Faithful when |
 |---|---|
-| **Encounter** | Same creatures, counts, levels and elite/weak adjustments as the book. The threat level and XP that EB computes match what the book states for the party size it assumes. Its place (room, hex or event) is set. |
+| **Encounter** | Same creatures, counts, levels and elite/weak adjustments as the book. The XP that EB computes matches the book for the party size it assumes. Its threat band is the highest band whose budget the XP reaches (floor), which is what the books print (PZO90151: 13 encounters). Where a book prints a different band (PZO9555 I19, PZO90151 D2), the encounter's `printed_threat` records it and EB shows it; that counts as a match. Its place (room, hex or event) is set. |
 | **Creature** | Resolves to the same pfsrd2 entry (`game_id`), or to a module-specific creature with its full stat block. Template or customised creatures match the book's numbers (`kdv8`). |
 | **Creature gear** | Equipment that drops as treasure is on the creature's loadout and is in the released treasure. The loadout holds the effective items: the key's `items` on the creature row where the module overrides them, otherwise the pfsrd2 stat block's. That means one gear line per carrying creature, linked by `from_creature`. When the book's treasure list also names it, it appears once, not twice. It counts once in the treasure total. Gear the book doesn't drop (for example, an unkilled guard's) isn't a miss when it stays behind (`77l2`, `0o77`; contract in [encounter-lifecycle-bridge.md](../architecture/encounter-lifecycle-bridge.md)). |
 | **Hazard, haunt** | A stat entity with level, Stealth or detection, disable, AC/HP/Hardness if any, routine or reset, and XP (`ef41`). It is not a note. |
