@@ -116,8 +116,8 @@ auth-service has no "disabled principal" state. Adding one is out of scope.
 One account page for every app, at `https://auth.<env domain>/account`. It's served by the auth-service Lambda, sharing its templates, origin gate, throttle and store.
 
 **Entry.**
-- Every app's signed-in user name links to `/account?return_to=<url>`. That follows Devon's rule that clicking a name opens its detail view, and adds no Settings link.
-- `return_to` is honoured only if its origin matches a registered client's redirect origin. Otherwise it is dropped.
+- Every app's signed-in user name links to `/account?client_id=<its SPA client id>&return_to=<url>`. That follows Devon's rule that clicking a name opens its detail view, and adds no Settings link.
+- `return_to` is honoured only if its origin matches one of **that client's** registered redirect origins: one lookup by id, the same check as the app-home link on `/login`. With no valid pair, `return_to` is dropped and the page shows no "back to app" link. A client-id index or an environment list of origins were rejected, because each adds a second source of truth.
 - Apps build no account pages of their own.
 
 **Sign-in.** `/login` only works inside an app's OIDC request, so `/account` has its own sign-in form. It uses the same bcrypt check and the same per-email, per-client and per-IP throttle, then sets the session cookie.
