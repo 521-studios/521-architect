@@ -63,6 +63,8 @@ elements:
     xp: 80               # where printed
     creatures:           # encounter
       - {name: boar, level: 2, count: 2, adjust: weak}   # adjust: elite | weak, or a module template's name (e.g. unkillable)
+      # items: [{name: kukri, qty: 1}]   only where the module prints its own Items line for this creature or says it carries different gear:
+      #   the effective list, replacing the stat block's. Omitted when the module only cites the stat block, which means the pfsrd2 items.
     items:               # treasure
       - {name: minor healing potion, qty: 2, level: 1, hidden_dc: 18, value_gp: 4, subtier: 1-2}
     coin: {pp: 0, gp: 5, sp: 0, cp: 0}
@@ -99,7 +101,7 @@ elements:
 |---|---|
 | **Encounter** | Same creatures, counts, levels and elite/weak adjustments as the book. The threat level and XP that EB computes match what the book states for the party size it assumes. Its place (room, hex or event) is set. |
 | **Creature** | Resolves to the same pfsrd2 entry (`game_id`), or to a module-specific creature with its full stat block. Template or customised creatures match the book's numbers (`kdv8`). |
-| **Creature gear** | Equipment that drops as treasure is on the creature's loadout and is in the released treasure. That means one gear line per carrying creature, linked by `from_creature`. When the book's treasure list also names it, it appears once, not twice. It counts once in the treasure total. Gear the book doesn't drop (for example, an unkilled guard's) isn't a miss when it stays behind (`77l2`, `0o77`; contract in [encounter-lifecycle-bridge.md](../architecture/encounter-lifecycle-bridge.md)). |
+| **Creature gear** | Equipment that drops as treasure is on the creature's loadout and is in the released treasure. The loadout holds the effective items: the key's `items` on the creature row where the module overrides them, otherwise the pfsrd2 stat block's. That means one gear line per carrying creature, linked by `from_creature`. When the book's treasure list also names it, it appears once, not twice. It counts once in the treasure total. Gear the book doesn't drop (for example, an unkilled guard's) isn't a miss when it stays behind (`77l2`, `0o77`; contract in [encounter-lifecycle-bridge.md](../architecture/encounter-lifecycle-bridge.md)). |
 | **Hazard, haunt** | A stat entity with level, Stealth or detection, disable, AC/HP/Hardness if any, routine or reset, and XP (`ef41`). It is not a note. |
 | **Affliction** | A stat entity with its type, save, onset and stages (`agle`), reachable from the creature, hazard or item that carries it. |
 | **Treasure** | Each item is in the encounter or room where the book places it, with its quantity and any hidden or identify DC. Coin amounts match. The module's total stays within the book's per-level budget, and EB reports any difference. |
