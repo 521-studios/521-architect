@@ -12,7 +12,7 @@ For each module in the set:
    - Much of the key can be drafted mechanically. Encounter headings carry the threat and level, the creatures and hazards under each heading are fenced stat blocks, and pages are anchored. Treasure, repeats and gated encounters are prose, so they need reading. The draft is then checked against the print.
    - Who (Devon, 2026-12-17): the `corpus` lane drafts each key, and 521-architect owns the format (below) and checks every key before it's used.
 2. **Build.** Enter the module into EB through its API (`/api/app`), the way the M2 agent will, with UI touch-ups allowed. Where the M2 agent exists, it does the build, which tests both at once.
-3. **Compare.** Check each element against the key, using the rules in "What faithful means". A miss is a bead under `gql1`, citing the module, page and element.
+3. **Compare.** Check each element against the key, using the rules in "What faithful means". Misses become beads as set out under Scoring below.
 
 A module **passes** when every element in its key is represented to that standard, with no gap left open. Encounter Builder passes when every module in the set passes. Each new gap kind found goes onto the M2 fidelity list in [ROADMAP.md](../../ROADMAP.md).
 
@@ -85,7 +85,8 @@ elements:
 - **Item level and price** go on the item wherever the book prints them, because scoring checks treasure against the per-level budget.
 - **Drafting.** Mechanical where the markdown allows it: encounter headings give the threat and level, fenced stat blocks give creatures and hazards, and anchors give pages. Treasure, gates, repeats and subsystems are read by hand.
 - **Checking.** 521-architect checks every element of each draft against the committed markdown, page by page, and sets `status: checked`. Where the markdown is doubtful, the print decides, and the `corpus` lane fixes the markdown.
-- **Scoring.** The EB build is compared element by element. Each miss is a `gql1` bead citing `module`, `id` and `page`.
+- **Scoring.** 521-design scores the EB build against the checked keys, element by element, M2 gate modules first (Devon, 2026-12-17, relayed by pm-521-studios). A capability miss (EB can't hold or compute the element) is a `gql1` bead. A display miss (EB holds it, but the GM can't find or use it) is a design bead. Each bead cites `module`, `id` and `page`. Key and format questions go to 521-architect.
+- **Content, not layout.** Devon, 2026-12-17: we aren't making a PDF publishing tool. Faithful means the module's content is in EB and usable at the table, not that EB looks like the PDF. Layout, typography and page design are never scored.
 
 ## What faithful means
 
