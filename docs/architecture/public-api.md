@@ -30,8 +30,9 @@ Everything a user can do in an app, they can do through that app's API. API toke
 - New features ship API-first: the route exists and is in the spec before (or with) the UI.
 - Server-to-server routes are not public API. They are never in the public spec and never accept a user token:
   - EB `kill-reports`
-  - PT `releases` service path
   - lets-roll `eb_encounters` and `sessions/end`
+- **One route, two callers.** PT's `POST /parties/{id}/releases` is public for its user use: a GM adds treasure to a party (`pt.write`, GM only, idempotent on an opaque `client_ulid`). That is how PT works without EB. EB's SigV4 service call to the same route is the private part, and isn't documented.
+- **Compatibility routes are internal.** A route kept only during a migration, such as EB's `/campaigns/{game_id}/…` until `oxgu.2`, is left out of the spec. Publishing it would freeze it under the additive-only rule.
 
 | App | Public base | User scopes | Notes |
 |---|---|---|---|
