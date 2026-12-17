@@ -27,6 +27,10 @@ A token whose `sub` is the target does all of that with no app logic. EB, PT and
   - Workers may grant it in staging and in local seeds.
   - In prod, only Devon grants it.
 - **Nothing is migrated from lets-roll's `impersonator` user role.** The holders are re-granted by hand, and today that's Devon.
+- **lets-roll's admins get `admin` on auth-service** (`bd_521Studios-z5gz`). The target rule below checks only auth-service roles, and migrate doesn't copy lets-roll's `user_roles`. lets-roll has a single system role, `impersonator`, and its `admin?` is the same thing (`User#admin?` returns `can_impersonate?`). So:
+  - Every principal whose lets-roll user holds `impersonator` gets `admin` on auth-service (`bin/set-role <env> --sub <id> --add admin`): once now, and whenever that role is granted in lets-roll later. `admin` only protects the principal as a target; it doesn't let them impersonate.
+  - The list for prod comes from lets-roll's prod database, so it's Devon's to run or approve.
+  - Asking lets-roll at start time was rejected. It would make auth-service depend on lets-roll, for a role that leaves lets-roll at M5.
 
 ## The flow
 
