@@ -53,7 +53,7 @@ status: draft            # draft → checked (by 521-architect) → scored
 elements:
   - id: A                # stable; the book's key where it has one (A, A1, Event 1, hex D4)
     kind: area           # area | hex | encounter | creature | hazard | haunt | affliction |
-                         # treasure | table | map | gate | resolution | subsystem | scaling | award | object
+                         # treasure | table | map | gate | resolution | subsystem | scaling | award | object | clue
     page: 12
     name: <heading as printed>
     parent: <id>         # where it sits: encounter→area, treasure→encounter or area, and so on
@@ -72,11 +72,13 @@ elements:
       - {when: "subtier 3-4", creatures: [...]}
     bundles: 2           # PFS treasure bundles, where printed
     die: d20             # table
-    rows: [...]          # table: one entry per printed row
-    thresholds: [...]    # subsystem: the points per outcome, as printed
+    rows: {"1": ..., "2-3": ...}   # table: one entry per printed row; keys are quoted strings
+    thresholds: [{dc: 15, outcome: success, points: 1}]   # subsystem: as printed
     note: <a short label in your own words, only if a field can't say it>
 ```
 
+- **YAML 1.1 traps.** Never use a bare `on`, `off`, `yes`, `no` or a bare number as a key; quote it or rename it. Before every commit, the drafter loads each key with PyYAML and asserts that every key is a string.
+- **Clues** in an investigation are `kind: clue`, with `parent` set to the scene and `depends_on` set to whatever reveals them.
 - **Extra fields** are fine when their name says what they hold (`dc`, `skill_dc`, `missions`, `rounds`). Use the fields above wherever they apply. A hazard's or haunt's DCs can sit in `note`, because the full stat block is matched through pfsrd2.
 - **Creatures.** An encounter's `creatures` list is enough for a bestiary creature. A separate `kind: creature` element is only for a module-specific or customised one.
 - **Item level and price** go on the item wherever the book prints them, because scoring checks treasure against the per-level budget.
