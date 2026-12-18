@@ -288,7 +288,7 @@ Devon: "the die roller should manage the what it can of the pixel integration".
   - **Fallback.** If the forward definitely failed (no connection, or a 4xx), dice-service records the roll as for an unbound die. If the outcome is unknown (a timeout or a 5xx), it records nothing, because lets-roll may already have counted it. The app never gets a 5xx.
 
 **The shared client module: `@521studios/dice-pixels`**, a small JS package any app can embed.
-- It wraps `@systemic-games/pixels-web-connect` (MIT, as lets-roll uses now; its last npm release was 2024-11, so check upstream activity before building on it).
+- It wraps `@systemic-games/pixels-web-connect` (MIT, as lets-roll uses now). Checked 2026-12-18: the library is unmaintained. Its source repo (GameWithPixels/pixels-js) is gone, and the npm packages have been frozen since 2024-11-22. So it's pinned exactly (pixels-web-connect 1.3.1, pixels-core-connect 1.3.0, no `^`) and used only inside this module, behind the event interface below. If npm ever pulls it, vendor the published MIT dist into the module. lets-roll moves to this module rather than keeping its own `^1.3.1` (ej33.8).
 - It does three things only: pair (Web Bluetooth), keep the connection alive and report its state, and emit `{pixel_id, sides, face, battery}` events.
 - It holds no formulas, no game logic and no network calls. The host app decides where a face goes. A standalone page posts it straight to `/api/dice/roll` with `physical`.
 - Pairing UI stays in each app, because it's visual (rule 10).
