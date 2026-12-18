@@ -1,6 +1,6 @@
 # Entry ids: a stable UUID for every pfsrd2 entry (`quck`)
 
-Status: **PROPOSED** (2026-12-18). Owner: 521-architect. Design only: nothing is built until Devon accepts this doc.
+Status: **ACCEPTED** (Devon, 2026-12-18, #51). Owner: 521-architect. The build is deferred until Devon schedules it (bd_521Studios-quck.1–.8).
 Devon (2026-12-18): move every pfsrd2 entry to a stable UUID as its primary id, and keep the old content-addressed game_id resolving as an alias for now.
 
 ## Why
