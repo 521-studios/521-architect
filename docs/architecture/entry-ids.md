@@ -32,6 +32,7 @@ The game_id was built for cross-source reconciliation: any parser of the same bo
 - **A citation change keeps the id.** When an entry's game_id moves (the existing `game_id_aliases.json` reasons: `aon_id_changed`, `reprint_override`, `aon_typo`), the parser updates that row's `game-id` and keeps its `entry-id`. The old game_id is then an alias (§4).
 - **Rows are never deleted.** An entry that disappears from the data is marked `retired`, so its id is never reused and a stored ref to it gets a clear "gone", not some other entry.
 - **Schema versions.** Only `main` documents carry `entry-id`. Adding the field is additive, so there's no schema bump. The `schema1.x` branches are frozen and are not rewritten. The indexer gives their files ids by looking up `(type, game-id)` in main's map (§5). One entity therefore has one entry_id across every schema version.
+- **Build it after `PFSRD2-Parser-9ouk`, or absorb its alias list.** About 1,720 game_ids (conditions, skills, monster families and templates, most traits) don't match the md5 citation hash today. 9ouk changes them and ships an old→new alias list, before game_ids go into stat-block links (`5ynx`). The map is keyed on `(type, game-id)`, so minting it first would key those rows on ids that are about to change. Preferred: mint after 9ouk lands. If the map comes first, the 9ouk change is a citation change like any other: the parser updates each row's `game-id` and keeps its `entry-id`, and the old ids become `moved` aliases (§4). Either way, the frozen `schema1.x` files still carry the old ids, so the indexer's map join for them (§5) also looks up through the 9ouk alias list.
 - **Devon reviews it** like any pfsrd2-data change. The first commit is the backfill: about 21.7k rows, plus `entry-id` added to every main document.
 
 **Why not mint in the indexer:** the ids would then live in a rebuilt SQLite file, and a rebuild from scratch could change them. **Why not keep the map in the parser repo:** the data repo is where the documents and the existing alias list already live, and it's what Devon reviews.
@@ -108,7 +109,7 @@ Each step ships on its own and leaves the system working.
 | Step | Lane | What | Gate |
 |---|---|---|---|
 | 0 | 521-dice (now) | Indexer collision guard: warn and list collisions | Already held as a branch; independent of this doc |
-| 1 | pfsrd2 (pm-masterwork-tools) | Mint `entry_ids.json`, backfill every main entry, write `entry-id` into documents and links | Devon reviews the pfsrd2-data commit |
+| 1 | pfsrd2 (pm-masterwork-tools) | Mint `entry_ids.json`, backfill every main entry, write `entry-id` into documents and links | After `PFSRD2-Parser-9ouk` lands (§2); Devon reviews the pfsrd2-data commit |
 | 2 | pfsrd2-api | API reads both index shapes: the new columns when present, today's otherwise. It serves `entry_id`, aliases, 409 candidates and `/resolve`, and logs the alias metric | Deployed before step 3's DB is published |
 | 3 | pfsrd2-automation (no owner yet) | Index: `entry_id` primary, `entry_aliases`, entry_versions by entry_id (map join for frozen branches), alternates and equivalents. Publish to staging, then prod | Staging check: the 19 collisions all fetch, and Unseen Servant at 1.3 returns the spell |
 | 4 | encounter-builder, party-treasure | ContentRef wrapper accepts `entry_id` | Both landed before step 5 |
