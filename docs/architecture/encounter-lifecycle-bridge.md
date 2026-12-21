@@ -100,18 +100,18 @@ These are investigation clues, taken from the 23 in PZO90157's key.
 These cover random-encounter, loot and effects tables (PZO9555 p31 and p33, PZOPFS0101, PZO90151 p48, 61, 66 and 69).
 - **Authored.** A table is a content row of type `table`: `{name, die, rows: [{min, max, text, monster?, treasure?}], source}`.
   - `die` is free text as printed (`d4`, `2d6`, `d%`).
-  - `min` and `max` are ints, and the web prints them book-style (`01–05`). The API rejects `min > max` and overlapping rows. Gaps are allowed, because some books print them.
+  - `min` and `max` are ints, and the web prints them book-style (`01–05`). Backwards (`min > max`) and overlapping rows save, and the web shows a warning. Rejecting them would block every edit to the encounter, because EB saves it in one PUT, and EB helps the GM but never restricts them. Gaps are allowed, because some books print them.
   - `monster` and `treasure` reuse the existing MonsterEntry and TreasureLine shapes. An effects table is text only.
   - A table can carry `only_in` and `if_resolved` like any row.
 - **Tables without a room.** A chapter or region table goes in a scene encounter the author makes for it, the same as clues.
-- **Play state.** A run's Progress holds `rolled: {<table row id>: [{id, value}]}` per encounter. `id` is a roll id the client mints. `value` is the number the die showed, and readers map it to the row whose `min`–`max` contains it. It isn't a row index, because deleting or reordering a row would silently move an index onto a different result. A printed number survives that, and it's what the book's table is keyed by. When the GM marks a row without rolling, the client stores that row's `min`.
+- **Play state.** A run's Progress holds `rolled: {<table row id>: [{id, value}]}` per encounter. `id` is a roll id the client mints. `value` is the number the die showed, and readers map it to the first row whose `min`–`max` contains it. It isn't a row index, because deleting or reordering a row would silently move an index onto a different result. A printed number survives that, and it's what the book's table is keyed by. When the GM marks a row without rolling, the client stores that row's `min`. Where rows overlap, that number can land on an earlier row; the overlap warning covers this.
   - It's a list, not a set: rolling the same row twice gives two results, and both count.
   - The GM rolls in the client or marks a physical roll, and can pick any row. Nothing is enforced.
   - Rolling goes through the client for now. The dice service (`ej33`) is optional and comes later, per the standalone rule.
 - **Readers: a rolled result counts.** `Active()` expands each roll whose row has a payload into a synthetic content item with id `<table row id>/<roll id>`. The id uses `/`, because kill keys split on the last `:`.
   - The item inherits the table row's `only_in` and `if_resolved`.
   - The expansion runs before the variant and kill filters, so the lets-roll push, /combat, the pull, kills and the release all see rolled monsters and loot with no reader-specific code.
-  - Deleting a roll removes its item, and the shared `prune()` drops kills keyed to it. A roll whose value no longer falls in any row (the row was deleted, or the value lands in a gap) is pruned too. A new roll whose value falls in no row is a 400. If the author changes a row's range or payload, the rolls that land in it follow the edit, as any edit to authored content does.
+  - Deleting a roll removes its item, and the shared `prune()` drops kills keyed to it. A roll whose value falls in no row (the row was deleted, or the value lands in a gap) is kept and shown as "no row". It expands to nothing, so readers ignore it, and it counts again if a row comes back to cover it. It isn't pruned and it isn't a 400. If the author changes a row's range or payload, the rolls that land in it follow the edit, as any edit to authored content does.
   - Like the other picks, rolls can't change after release (409).
 - **Why not record-only first:** run routes reject authored edits, so a GM in a run couldn't add a rolled result by hand. Fidelity acceptance needs the result placed or released.
 
