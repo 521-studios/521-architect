@@ -1,0 +1,112 @@
+# Monster Lab (`h1hn`)
+
+Status: **PROPOSED** (521-architect, 2026-12-22). Devon approves; then the `h1hn` children are built. Product design: monster-lab `docs/design.html` (PR #5, a8dc670). Devon set its direction in chat; PR #5 itself isn't approved yet, and Design hasn't reviewed it.
+
+Monster Lab is a standalone creature editor. You can alter a catalog creature or build one from scratch, and every number shows its parts. It's useful with no other 521 app. Like EB and PT, it's a Go Lambda API with DynamoDB and a SPA. Sign-in comes from auth-service, and everything the screen does is also in the API (8l2c).
+
+## 1. A creature is a base plus a stack of steps
+
+```
+LabCreature {
+  id, owner (sub), name,
+  base:  ContentRef | null,          # pristine catalog ref, pinned to version; null = built from scratch
+  steps: [Step],                     # ordered; the order is the replay order
+  json:  {...},                      # the finished block: the replay's result (a cache)
+  level: int,                        # the block's level (§3), computed at replay
+  read_level: number,                # what the numbers read as (§3), computed at replay
+  updated, public: false             # `public` stored, not exposed until h1hn.8/.9
+}
+Step := { kind, id (ULID), on: bool, params, v, engine_version? }
+```
+
+- **The steps are the source of truth, and `json` is a cache.** This is the ContentRef rule (content-ref.md). The finished block is the replay of the steps on the base, and `json` is the last replay's result.
+- **Each step has an on/off switch.** Turning a step off skips it in replay, so everything after it recalculates.
+- **A step can wait.** A step whose target no longer exists is skipped and marked "waiting", with what it needs, for example "Vampiric Touch's DC: the spell is no longer on the creature". It isn't deleted, and it applies again if its target comes back. This matches EB's rule for rolls that no table row covers: keep it, ignore it, never 400.
+- **Steps target items by id, never by index,** so deleting or reordering earlier items can't retarget them. On first touch, the Lab gives each list item it edits (a Strike, a spell, an ability) a `lab-id` inside `json`. Catalog items have no stable ids of their own.
+  - Lab-ids can nest: an item can hold its own items. An extra HP pool, for example, carries its own immunities, weaknesses and Hardness.
+- **Notes on a value.** A number or an item can carry notes, such as "+1 vs. magic". A note is a `set` on the value's `notes`, or the `note` of a `bonus`.
+- **Several edits in a row to the same number are one step.** The screen PATCHes the last step instead of appending a new one.
+- **Undo and redo** cover step edits, switches and deletes. In v1 the SPA keeps that history in memory only; the server stores just the current steps.
+- **Built from scratch:** `base` is null, and the first step is `roadmap`, which fills in the starting numbers.
+
+### Step kinds (v1)
+
+| kind | params | Run by |
+|---|---|---|
+| `template` | `template_game_id`, `template_version`, `selections` | pfsrd2-data-api `POST /templates/apply`, sent the creature as edited so far |
+| `bonus` | `target` (path with lab-ids), `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
+| `set` | `target`, `value` | 521-engine |
+| `add` / `remove` | `section`, `item` (catalog ref or hand-written) | 521-engine |
+| `training` | `skill` or `perception`, `rank` | 521-engine |
+| `level` | `by` (a difference, ±n), `mode` = `keep` or `move` (§3) | 521-engine with the by-level tables |
+| `roadmap` | `road_map`, `toughness`, `level` | 521-engine with the by-level tables |
+
+- **A number the GM types is stored as a `bonus`, not a `set`.** Typing Stealth 15 over 10 stores +5, so switching off an earlier step still recalculates it. `set` is for things that aren't sums: wording, actions, dice, damage type, size, name, notes.
+- **`template` keeps the shape EB already writes.** `template_game_id` sits at the top level of the Mod, beside `kind`, as `monsterRef.js` and EB-api do today and as lets-roll's `ResolvedCreature.template_ids` reads it. A Lab ref made only of template steps is therefore an ordinary EB derived ref.
+- **Elite and Weak are ordinary `template` steps** and run in stack order through `/templates/apply`, like any other template. The design sketch applied them last and allowed only one; stack order is more consistent, and monster-lab agrees. 521-engine to confirm (h1hn.5).
+- New kinds are new `kind` values, and old steps keep their `v`. Class levels on a creature (h1hn.10, after the alpha) will be one: a step that raises the level itself and brings the class's training, features and feats. Mod elements are open, so EB and PT pass Lab steps through unread (content-ref.md).
+
+## 2. Replay runs on the server, and the state between steps is pfsrd2 JSON
+
+- **The state between steps is a pfsrd2-shaped creature document.**
+  - Template steps POST it to the data API's `/templates/apply` and take the result.
+  - Engine steps convert it into 521-engine's creature model (3ws6.1's converter), apply the change, and serialize it back.
+  - So the converter must round-trip exactly. 3ws6.1 already requires it to reproduce every published number.
+- **The Lab API is authoritative.** It replays on every write and stores `json` and `read_level`. API clients get the same result as the screen, with no client-side maths.
+  - The SPA runs the same engine locally for instant feedback, and then shows the server's result.
+  - The Go API runs 521-engine through [goja](https://github.com/dop251/goja) (MIT, actively maintained, pure Go), so the service stays in Go (TEAM.md). The engine is zero-dependency JS, so it should run there.
+  - The spike that proves it runs under goja is the first task in h1hn.4. If it fails, the fallback is a Node Lambda for replay only, which needs Devon's OK under the Go default.
+  - The SPA's CSP rule (no `unsafe-eval`) is unaffected, because goja is server-side.
+- **Cost.** Replaying a template step is one HTTP call, and templates are few per creature. Replay is incremental: the API caches each step's output state keyed by a hash of (base, steps up to it), so a change at step *n* replays from *n*.
+
+## 3. Level
+
+- **The block's level is a sum, computed at replay:** the base's level (printed, or the road map's), plus each template's own level change (Elite +1, Weak −1, and 22 of the other templates), plus the GM's `level` steps. Later, class levels (h1hn.10) add theirs. The screen shows the parts: "2 from the book, +1 Elite".
+  - Steps store differences, never a final level. With `to: 4`, switching Elite off would leave the creature at 4 and hide the template's own change; with `by: +1`, the level follows.
+  - Templates change the level automatically as they're applied (Devon, 2026-12-22). The engine already does this.
+- **`read_level`** is what the numbers read as (the design's formula), and it's advisory. When it drifts from `level`, the Lab offers a `level` step. It never blocks.
+- **A `level` step has a mode.**
+  - `keep`: the numbers stay and their parts are re-explained, so some bonus becomes level and training can change with it.
+  - `move`: each number that exists at that step moves by the by-level table difference (NPC Core p. 228). An item added by a later step already starts at the new level.
+- **HP from Con** uses the level at that point in the replay, so replay can't loop.
+- **The encounter budget uses `level`,** the level on the block (Devon, 2026-12-22). The same rule covers catalog creatures, and EB needs no level maths of its own. `read_level` rides along for display.
+
+## 4. Training
+
+Skills and Perception carry a `rank` (untrained, trained, expert, master, legendary). It defaults to what Monster Core p. 7 calls usual for the level, and the GM sets it with a `training` step. The rank is part of the number's parts, so a `level` step with `keep` can change it.
+
+## 5. Library and API
+
+- **DynamoDB, one table:** `LABCREATURE#<id>`, with a listing copy at `pk=LAB#<sub>`. Owner checks use the token's `sub`.
+- **Routes:**
+  - `GET/POST /creatures`; `GET/PATCH/DELETE /creatures/{id}`;
+  - `POST /creatures/{id}/steps` (append); `PATCH /creatures/{id}/steps/{step}` (switch, edit, reorder); `DELETE …/steps/{step}`;
+  - `GET /creatures/{id}/replay?until=<step>` (before and after, for the stack view);
+  - `GET /creatures/{id}/ref` (the EB hand-off, §6).
+  - Every write replays and returns the creature. Saves happen as you change: there's no Save.
+- **Scopes:** `ml.read` and `ml.write` for user tokens and PATs (public-api.md; added to auth-service's `userScopeApps`, h1hn.3). There's an OpenAPI spec.
+- **Public and community:** the flag is stored but not exposed until h1hn.8 (licensing) and h1hn.9 (community rules) are decided.
+
+## 6. Hand-off to Encounter Builder
+
+- **An altered creature** goes as a derived ContentRef: `{base, modifications: <steps that are on>, json, level}`. The steps are Mods, as above. Steps that are off aren't sent.
+- **A scratch creature** goes as fully custom `{json}` (content-ref.md, "Fully custom blocks"). The Lab keeps the recipe, and the ref carries a `lab` link (`lab:{id}` inside json, which the display library ignores) so EB can offer "open in Lab".
+- **EB** places either one with the existing picker and budgets with the block's level (§3).
+- **lets-roll's push:**
+  - A derived ref whose Mods are all `template` keeps today's path: the data API applies the templates and is authoritative for name and HP.
+  - A derived ref with any other kind takes name and max HP from `json`, the same as fully custom refs (giow). Today ResolvedCreature would apply only the template Mods and push the wrong HP for, say, a Con change.
+  - That's h1hn.7's lets-roll part.
+
+## 7. Not in v1
+
+Treasure Lab, hazards and vehicles; troops and mythic creatures; templates other than those the data API encodes (the picker says which are partial); in-play conditions and spells (Let's Roll).
+
+Choices inside a template *are* in v1: the `template` step's `selections` go to `/templates/apply`, which accepts them today and silently uses defaults for any left unanswered. The screen offers them.
+
+## Decisions for Devon
+
+1. **Replay engine runtime.** Recommended: Go with goja (one language, per TEAM.md). Only if the spike fails: a Node Lambda for replay. This is asked only if the spike fails.
+
+Settled: the encounter budget uses the level on the block (Devon, 2026-12-22, §3).
+
+Open and not blocking the alpha: licensing (h1hn.8), community-library rules (h1hn.9), and the weights in the level formula.
