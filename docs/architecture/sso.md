@@ -40,6 +40,12 @@ auth-service's `/login` GET (where `/authorize` lands) does this:
   - `sid` is new in ID tokens. zitadel doesn't set it, so the store adds it through `op.CanSetUserinfoFromRequest`.
   - `sid` is stored on `AUTHREQ` and `REFRESH`, and carried on rotation like `pw_version`.
 - **Fixation:** every successful password sign-in mints a new `sid` and secret and overwrites the cookie. A session id is never accepted from anywhere but the cookie, and never reused.
+- **Auth requests are bound to the browser that started them** (found in auth-service #26 review). Without this, an attacker could start an `/authorize` request, get a signed-in victim to open its `/login?authRequestID=` link, which completes silently with the victim's session, and then collect the code from zitadel's `/authorize/callback?id=`, which issues a code for any completed request.
+  - `/authorize` sets a `__Host-authreq` cookie: browser-session lifetime, `Lax`. `AUTHREQ` stores its sha256.
+  - `/login` and the callback refuse a request this browser didn't start.
+  - Set the cookie only when it's absent, and reuse its value for every request. Two apps signing in at once in two tabs then don't overwrite each other's binding.
+  - Apps don't change, because `/authorize` is still a top-level navigation.
+- **`max_age` is honoured** (OIDC Core requires it). A session older than `max_age` shows the form, and `max_age=0` behaves like `prompt=login`. With `prompt=none`, a session that's too old gets `login_required`.
 - **`prompt=none`:** `store.CreateAuthRequest` keeps `prompt` on `AUTHREQ`. With no valid session, `/login` calls `op.AuthRequestError` with `oidc.ErrLoginRequired()`, which redirects to the stored, already-validated `redirect_uri` with the error and `state`. `/login` is our handler, so a GET completes the request the same way the POST does today and redirects to `op.AuthCallbackURL`.
 
 ### 3. CSRF and framing
@@ -62,7 +68,11 @@ auth-service's `/login` GET (where `/authorize` lands) does this:
   - Refresh tokens from before this change have no `sid` and are unaffected.
   - Session *expiry* doesn't end refresh tokens. Only an explicit logout does. An app the user is active in stays signed in past day 30. It just can't silently sign in a *new* app after that.
 - **lets-roll** keeps its own Rails session, so a refresh check can't end it. The existing `/api/v1/sessions/end` (cy73.15) gains an optional `sid`. With `sid`, lets-roll ends only its sessions created from that sid, so it stores the sid from the ID token at callback. Without one, it ends every session for the user, as today. auth-service calls it on logout with the sid, using the same retries and alarm as reset.
-- **The confirm page.** Logout skips the confirm when the `id_token_hint` verifies and its `sid` equals the cookie session's `sid`. An expired hint is fine: ID tokens last 15 minutes, so most real sign-outs carry one, and zitadel still checks its signature. In every other case it shows a one-button confirm page, a POST checked by Origin: no hint, a hint from another session, or no session cookie. The protection is the sid match. zitadel accepts any validly signed ID token as the hint, including an attacker's own, but no third party holds a token whose `sid` is this browser's session. It fits through `TerminateSessionFromRequest`, which may return a different redirect.
+- **The confirm page.** Logout skips the confirm when the `id_token_hint` verifies and its `sid` equals the cookie session's `sid`. An expired hint is fine: ID tokens last 15 minutes, so most real sign-outs carry one, and zitadel still checks its signature. With a session cookie but no hint, or a hint from another session, it shows a one-button confirm page, a POST checked by Origin. The protection is the sid match. zitadel accepts any validly signed ID token as the hint, including an attacker's own, but no third party holds a token whose `sid` is this browser's session. It fits through `TerminateSessionFromRequest`, which may return a different redirect.
+- **With no session cookie** (it expired, or this browser never had one):
+  - **A verified hint:** logout ends the hint's `sid`, with no confirm. Without this, the other apps' refresh tokens under that session would keep working after the cookie expired. Only the user holds their own ID token.
+  - **No hint:** logout redirects straight to the target. There's nothing to end.
+- **If the end can't be stored,** the page says sign-out didn't finish. It doesn't clear the cookie and redirect as if it had.
 - **With no registered `post_logout_redirect_uri`,** zitadel uses `DefaultLogoutRedirectURI`. Set it to a signed-out page on the issuer.
 - **Sign out everywhere** (the account page) is unchanged: it bumps `pw_version`, which now also invalidates every `SSO#` session for that user on its next use.
 
