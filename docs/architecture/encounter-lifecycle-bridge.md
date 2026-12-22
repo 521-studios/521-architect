@@ -115,6 +115,19 @@ These cover random-encounter, loot and effects tables (PZO9555 p31 and p33, PZOP
   - Like the other picks, rolls can't change after release (409).
 - **Why not record-only first:** run routes reject authored edits, so a GM in a run couldn't add a rolled result by hand. Fidelity acceptance needs the result placed or released.
 
+### Subsystems (`gql1.6`, agreed 2026-12-22)
+
+These cover chases, victory points, influence, research, infiltration and each AP's own (PZO9555 p14, PFS 1-01, the PZO90151 circus). EB records them and doesn't run them (fidelity doc: "Running them is out of scope").
+- **Authored.** A subsystem is a content row of type `subsystem`: `{kind, name, text, degrees?, obstacles: [{name, text, checks: [{skill, dc}], points?}], thresholds: [{points, text}], source}`.
+  - `kind` is free text, and the web suggests the common ones. Every AP invents its own.
+  - `degrees` is the points a check earns by degree, as printed: `{critical_success?, success?, failure?, critical_failure?}`, as ints that can be negative. It's set once per subsystem, since the books print it once. Add a per-obstacle override only when a key needs one.
+  - `points` on an obstacle is what clears it (chase points). Thresholds are stored as typed and sorted for display, and duplicates or unsorted ones are never a 400.
+  - Influence is one subsystem row per NPC. A row can carry `only_in` and `if_resolved`.
+  - Validation is data-only: the checks pass the skill check, and `points` on an obstacle is at least 0.
+- **Rewards have one path.** A threshold has no `xp` field. A printed award is an `xp_award` or treasure row with `if_resolved` on a resolution the author adds ("Reached 6 VP"), so it's counted once, like every other reward (`n4ol`). Threshold text can still quote the award.
+- **Play state.** A run's Progress holds `points: {<subsystem row id>: n}` per encounter, as any int. It's a tally shown against the thresholds, and it awards nothing by itself, so it's a record, not running the subsystem. The GM ticks the resolution that pays out. A tally for a subsystem row that's gone is pruned, and the tally is locked after release (409).
+- **Readers.** Subsystems never reach lets-roll or the release. Only their `if_resolved` rewards do.
+
 ## Integration
 
 Both directions are server-to-server, like the existing release push (SigV4; see [service-dependencies.md](service-dependencies.md)).
