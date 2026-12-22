@@ -4,7 +4,7 @@ Status: **PROPOSED** (521-architect, 2026-12-22). Devon approves; 521-auth build
 
 ## Why
 
-Devon, 2026-12-22: "I want the icon to move to the auth service so it can be consistent everywhere." The icon is the account avatar, the picture beside the email in each app's brand band. Character portraits (lets-roll's `avatars` table and `characters.avatar_url`) are game content and stay in Let's Roll.
+Devon, 2026-12-22: "I want the icon to move to the auth service so it can be consistent everywhere." The icon is the account avatar, the picture beside the email in each app's brand band. Character portraits (lets-roll's `avatars` table and `characters.avatar_url`) are game content and stay in Let's Roll. Devon: "right now we have no shared place for the character icon, so leave it as let's roll owned". They move when a campaign service is pulled out (`6gju`).
 
 ## What exists today
 
@@ -81,8 +81,6 @@ The two are independent, and either can ship first.
 - Animated images: the re-encode keeps only the first frame.
 - Cropping in the browser. The server's centre crop is enough for an avatar. Add a crop UI if users ask.
 
-## Decisions for Devon
+## Decided by Devon
 
-1. **Default picture: Gravatar or none.** Recommended: Gravatar. It keeps what Let's Roll shows today, and every app shows the same picture. The alternative is a blank silhouette unless the user uploads one. That sends nothing to Gravatar, but everyone's current Let's Roll avatar disappears.
-
-If Devon does nothing, nothing changes: Let's Roll keeps its Gravatar, and the other apps show no picture.
+1. **Default picture: Gravatar** (Devon, 2026-12-22). A user with no upload shows their Gravatar (§3). That keeps what Let's Roll shows today, and every app shows the same picture.
