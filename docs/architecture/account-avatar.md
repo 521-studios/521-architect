@@ -25,8 +25,8 @@ So there's nothing to copy. A user's current avatar is whatever Gravatar has for
   - Encode it as PNG.
   - Re-encoding strips EXIF (GPS included), and it means a polyglot or malformed file is never served as uploaded.
   - Refuse images over 4096×4096 px *before* decoding, using `image.DecodeConfig`. This guards against decompression bombs.
-- **The object** goes in a private S3 bucket at `avatars/<random id>.png`. The id is 128-bit random, not the `sub`, so a picture URL doesn't reveal who it belongs to and can't be enumerated. A new upload gets a new id, and the old object is deleted.
-- **The principal** gains `picture` (the object id). Per auth-service's rule, the write is conditional on the `pw_version` it read, so it can't clobber a racing reset.
+- **The object** goes in a private S3 bucket at `avatars/<random id>.png`. The id is 128-bit random, not the `sub`, so a picture URL doesn't reveal who it belongs to and can't be enumerated. A new upload gets a new id. The steps run in this order: put the new object; write the principal (if that fails, delete the new object); then delete the old object. A crash between steps leaves an orphan object. That's accepted: its id is unguessable and nothing references it, so there's no sweep.
+- **The principal** gains `picture` (the object id). Per auth-service's rule, the write is conditional on the `pw_version` it read, so it can't clobber a racing reset. That's `Backend.Set` matching `pw_version`, the same pattern as `bump`. A racing reset wins, and the upload fails with "try again". Remove works the same way.
 
 ### 2. Serving: a public, immutable URL on the auth host
 
@@ -36,20 +36,21 @@ So there's nothing to copy. A user's current avatar is whatever Gravatar has for
 
 ### 3. How apps get it: the `picture` claim
 
-- **ID tokens and `/userinfo`** carry `picture`, the absolute URL. Like `email`, it's sent whatever the scope, because every registered client is first-party. PAT tokens still get no userinfo.
+- **ID tokens and `/userinfo`** carry `picture`, the absolute URL. It's the standard `UserInfoProfile.Picture`, set in `SetUserinfoFromScopes` and `SetUserinfoFromToken`, so no new hook is needed. Like `email`, it's sent whatever the scope, because every registered client is first-party. PAT tokens still get no userinfo.
 - **With no upload,** `picture` is the user's Gravatar: `https://gravatar.com/avatar/<sha256(lowercased, trimmed email)>?d=mp&s=256`.
   - That's what Let's Roll shows today. Gravatar accepts SHA-256 hashes, and that's better than md5.
   - `d=mp` gives the plain silhouette, not Gravatar's logo, when there's no Gravatar either.
   - Every app shows the same picture, which is what makes it consistent everywhere.
 - **Freshness.** Apps read `picture` from the ID token they already get. After a change, an app shows the new picture at its next token refresh, within 15 minutes, or at once after a reload that refreshes. No push or webhook is needed.
-- **Impersonation.** An exchanged token carries the target's `picture`, so the brand band shows who you're acting as, next to the impersonation banner.
+- **Impersonation.** The token exchange issues only an access token, with no ID token and no profile claims, so the target's picture doesn't arrive in a token. The SPA calls `/userinfo` with the exchanged token. That already answers as the target, so it returns the target's email and now their `picture`, and the brand band shows who you're acting as beside the impersonation banner. The exchange itself needs no change.
+- **Two different `sid`s.** After SSO, an ID token's `sid` is the SSO session ([sso.md](sso.md)). An impersonation access token's `sid` is the impersonation id. They're different tokens, so nothing collides, but an app that reads both must not treat them as the same thing.
 
 ### 4. Setting it on /account
 
 - **A "Picture" row** shows the current image, with an upload control and Remove. Remove clears `picture`, so the Gravatar fallback shows again, and deletes the object.
-- **It's a multipart POST** on the account page. It carries the session's CSRF token and passes `sameOriginForm` ([sso.md](sso.md) §3). It doesn't ask for the password again, because it doesn't grant access.
-- **CSP:** `img-src 'self' https://gravatar.com`.
-- **Throttle:** 10 uploads per principal per hour, using the existing `THROTTLE#` counters.
+- **It has its own path, `POST /account/picture`.** Every other page goes through `pages()`, which caps the body at 16 KB and doesn't parse multipart. This path caps the body at 2 MB plus form overhead, calls `ParseMultipartForm`, and takes the session's CSRF token from the multipart form. `sameOriginForm` wraps it, as it does `/account` ([sso.md](sso.md) §3). The transport fits: a Function URL takes up to 6 MB, a 2 MB file arrives base64 at about 2.7 MB, and a 4096² decode is about 64 MB of the Lambda's 512 MB. It doesn't ask for the password again, because it doesn't grant access.
+- **CSP:** the account page's CSP is `default-src 'none'` today. This adds `img-src 'self' https://gravatar.com` to it.
+- **Throttle:** 3 uploads per principal per 15 minutes, using the existing `THROTTLE#` counters and their fixed 15-minute window.
 - **521-design signs off** on the row, because it's visual (TEAM.md rule 10).
 
 ### 5. Each app
