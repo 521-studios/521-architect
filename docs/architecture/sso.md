@@ -1,6 +1,6 @@
 # Single sign-on across 521 apps (`jqg8`)
 
-Status: **PROPOSED** (521-architect, 2026-12-22). Devon approves; 521-auth builds. Extends [auth-service.md](auth-service.md).
+Status: **ACCEPTED** (Devon, 2026-12-22, #59) with all three recommendations: logout signs out of every app in the browser, the session lasts 30 days absolute, and the account page shares the session with a password step-up. 521-auth builds. Extends [auth-service.md](auth-service.md).
 
 ## Why
 
