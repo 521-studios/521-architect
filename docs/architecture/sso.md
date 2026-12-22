@@ -13,11 +13,14 @@ During the Party Treasure prod smoke test (2026-12-22), Devon was signed in to L
 - **Cookie** `__Host-sso`: host-only on `auth.<env domain>`, `Path=/`, `HttpOnly`, `Secure`, `SameSite=Lax`.
   - The `__Host-` prefix means the browser refuses a `Domain` attribute, and refuses the cookie unless it came from the auth host itself over https. So a sibling subdomain (for example `lets-roll.521studios.com`) can't plant or overwrite it. That closes session fixation from subdomains.
   - `Lax` is enough: `/authorize` is a top-level GET navigation, so the cookie is sent on it, and it isn't sent on cross-site POSTs.
-- **Item** `SSO#sha256(id)`: `{sub, pw_version, auth_time, created, ended?, ttl}`. The id is 256-bit random, and only its hash is stored, like `SESSION#` today.
+- **Value and item.** The cookie value is `<sid>.<secret>`. `sid` is a ULID, and `secret` is 256-bit random. The item `SSO#<sid>` holds `{sub, pw_version, auth_time, secret_sha256, csrf, ended?, ttl}`. The secret is compared in constant time, as PATs are. Keying the item by `sid` lets refresh and logout reach a session with one GetItem from the `sid` alone.
 - **Lifetime:** 30 days absolute from sign-in, with no sliding. That matches the refresh token's 30-day idle TTL, so a user who's active somewhere signs in with a password at most once a month on that browser.
 - **It replaces the account page's session.** The account page's own sign-in becomes this sign-in. The `account` cookie and the 30-minute `SESSION#` item are retired, so there's one session to reason about, not two.
   - **The account page keeps its step-up.** Anything that creates a credential or changes who you are asks for the password again, under sign-in's throttle: minting a PAT, starting impersonation, changing the password, changing the email. Revoking a PAT and "sign out everywhere" don't, because they only take access away.
   - The account page keeps its CSRF token, which is now stored on the `SSO#` item.
+  - **A password change mints a new session.** The change bumps `pw_version`, which kills the current session, so the change issues a fresh `sid`, secret and cookie. Today it re-issues the account cookie, which is the same idea.
+  - The account page goes from a fixed 30 minutes to the 30-day session. On a shared computer, the PAT list, Revoke, End impersonation and Sign out everywhere stay reachable for those 30 days. That's the reason behind decision 1's recommendation.
+  - Live `SESSION#` sessions just end at deploy, at most 30 minutes later. No migration is needed.
 
 ### 2. How sign-in uses it
 
@@ -31,18 +34,19 @@ auth-service's `/login` GET (where `/authorize` lands) does this:
 | none or invalid | `none` | Redirect to `redirect_uri` with `error=login_required&state=…`. No page. |
 
 - **A session is valid** when the item exists, isn't `ended`, hasn't passed its ttl, and its `pw_version` equals the principal's current one. One principal read per use. An invalid session's cookie is cleared.
-- **The auth request** copies the session's `sub` and `pw_version`, as sign-in does today, so refresh's pw_version check is unchanged.
-- **ID tokens gain claims:**
-  - `auth_time` is the session's sign-in time, not the time of the redirect.
-  - `sid` is the session id, a ULID that isn't the cookie secret: store it on the item.
-  - Refresh tokens issued under a session store the `sid`.
-- **Fixation:** every successful password sign-in mints a new session id and overwrites the cookie. A session id is never accepted from anywhere but the cookie, and never reused.
-- **`prompt=none` is the fix 521-auth already noted:** `store.CreateAuthRequest` keeps `prompt` on the auth request, and `/login` reads it.
+- **The auth request** copies the session's `sub` and `pw_version`, as sign-in does today, so refresh's pw_version check is unchanged. A done auth request still never binds another principal: if the session's `sub` differs from the one the request is already bound to, `/login` shows the form.
+- **Tokens:**
+  - `auth_time` is already in ID tokens. Only its source changes: it becomes the session's sign-in time, not the time of the redirect.
+  - `sid` is new in ID tokens. zitadel doesn't set it, so the store adds it through `op.CanSetUserinfoFromRequest`.
+  - `sid` is stored on `AUTHREQ` and `REFRESH`, and carried on rotation like `pw_version`.
+- **Fixation:** every successful password sign-in mints a new `sid` and secret and overwrites the cookie. A session id is never accepted from anywhere but the cookie, and never reused.
+- **`prompt=none`:** `store.CreateAuthRequest` keeps `prompt` on `AUTHREQ`. With no valid session, `/login` calls `op.AuthRequestError` with `oidc.ErrLoginRequired()`, which redirects to the stored, already-validated `redirect_uri` with the error and `state`. `/login` is our handler, so a GET completes the request the same way the POST does today and redirects to `op.AuthCallbackURL`.
 
 ### 3. CSRF and framing
 
 - **Login CSRF matters now.** Today a forged sign-in POST only yields a code for an auth request the victim's app didn't start, and the app's `state` check rejects it. With a session, a forged POST would leave the victim's browser signed in as the attacker in every app.
-- **Fix:** every POST on the auth host checks `Origin`. That covers `/login`, `/logout`, `/account`, `/signup` and `/reset`. A POST whose `Origin` isn't the issuer's origin is a 403. A POST with no `Origin` is a 403 too, because every browser we support sends it on POST. Do this once in middleware next to origin-verify, not in each handler.
+- **Fix:** our HTML form POSTs check `Origin`: `/login`, `/reset`, `/reset/confirm`, `/signup`, `/signup/confirm`, `/account` and the logout confirm. A POST whose `Origin` isn't the issuer's origin is a 403. A POST with no `Origin` is a 403 too, because every browser we support sends it on a form POST. It's one wrapper on those mux entries (`sameOriginForm`; `requireOrigin` is already the X-Origin-Verify gate).
+- **Not on zitadel's endpoints.** `/oauth/token`, `/revoke`, `/oauth/introspect`, `/userinfo` and `end_session` are excluded. The SPAs call token and revoke from their own origin, servers send no `Origin`, and those endpoints don't use the cookie.
 - The existing `X-Frame-Options: DENY` and `frame-ancestors 'none'` stay on every page. There's no `check_session_iframe` and no silent iframe auth: browsers block the third-party cookie, and the frame headers forbid it anyway. Silent sign-in is always a top-level redirect.
 
 ### 4. Logout
@@ -51,14 +55,15 @@ auth-service's `/login` GET (where `/authorize` lands) does this:
 
 - **Apps.** An app's sign-out clears its own tokens, then redirects to `end_session_endpoint` with `client_id`, `id_token_hint` and `post_logout_redirect_uri`. The URI must be registered: `PostLogoutRedirectURIs` returns nil today, so `register-client` gains `--post-logout`.
 - **auth-service on logout:**
-  - marks the `SSO#` item `ended` and sets its ttl to 30 days, so the marker outlives every refresh token issued under it;
+  - marks the `SSO#<sid>` item `ended` and sets its ttl to now + 30 days, so the marker outlives every refresh token issued under it;
   - clears the cookie;
-  - redirects.
-- **Refresh tokens carrying a `sid`** check that their session isn't `ended`. That's one more GetItem per refresh, about every 15 minutes per app. So the other SPAs in this browser drop out at their next refresh, within 15 minutes, with no back-channel calls.
+  - redirects at once. It doesn't wait on lets-roll: the `sessions/end` call runs with a short timeout, and a failure logs `END_SESSIONS_FAILED`, which raises the existing alarm.
+- **Refresh tokens carrying a `sid`** check that their session isn't `ended`. A missing `SSO#<sid>` passes, because that's natural expiry. Only `ended` rejects. That's one more GetItem per refresh, about every 15 minutes per app. So the other SPAs in this browser drop out at their next refresh, within 15 minutes, with no back-channel calls.
   - Refresh tokens from before this change have no `sid` and are unaffected.
   - Session *expiry* doesn't end refresh tokens. Only an explicit logout does. An app the user is active in stays signed in past day 30. It just can't silently sign in a *new* app after that.
 - **lets-roll** keeps its own Rails session, so a refresh check can't end it. The existing `/api/v1/sessions/end` (cy73.15) gains an optional `sid`. With `sid`, lets-roll ends only its sessions created from that sid, so it stores the sid from the ID token at callback. Without one, it ends every session for the user, as today. auth-service calls it on logout with the sid, using the same retries and alarm as reset.
-- **GET logout without `id_token_hint`** shows a one-button confirm page, a POST checked by Origin. A third-party page can't sign you out by linking to it.
+- **The confirm page.** Logout skips the confirm only when the `id_token_hint`'s `sid` equals the cookie session's `sid`. In every other case it shows a one-button confirm page, a POST checked by Origin: no hint, an expired hint, or a hint from another session. zitadel accepts any valid or expired ID token as the hint, including an attacker's own, so without this a third-party page could sign the victim out. It fits through `TerminateSessionFromRequest`, which may return a different redirect.
+- **With no registered `post_logout_redirect_uri`,** zitadel uses `DefaultLogoutRedirectURI`. Set it to a signed-out page on the issuer.
 - **Sign out everywhere** (the account page) is unchanged: it bumps `pw_version`, which now also invalidates every `SSO#` session for that user on its next use.
 
 ### 5. Let's Roll's hosts
@@ -77,7 +82,7 @@ It's unaffected. The SSO session is the impersonator's own, and impersonation st
 
 | Repo | Change |
 |---|---|
-| auth-service | `SSO#` item and the `__Host-sso` cookie. Session check in `/login` GET, honouring `prompt`. `sid` and `auth_time` in ID tokens, and `sid` on refresh tokens. The refresh check rejects an ended sid. Origin middleware on every POST. `end_session` with a confirm page and the sessions/end call. `--post-logout` in register-client. The account page moves to the SSO session, and the `account` cookie and `SESSION#` are retired. CLAUDE.md "No server-side sessions" is rewritten. |
+| auth-service | `SSO#<sid>` item and the `__Host-sso` cookie (`<sid>.<secret>`). Session check in `/login` GET, honouring `prompt`. `sid` and `auth_time` in ID tokens, and `sid` on refresh tokens. The refresh check rejects an ended sid. `sameOriginForm` on the HTML form paths. `TerminateSessionFromRequest` with the sid-matched confirm, a signed-out page, and the sessions/end call. `--post-logout` in register-client. The account page moves to the SSO session, and the `account` cookie and `SESSION#` are retired. CLAUDE.md "No server-side sessions" is rewritten. |
 | lets-roll | Store `sid` at callback. `sessions/end` accepts an optional `sid`. Sign-out redirects to end_session. |
 | encounter-builder-web, party-treasure-web | Sign-out redirects to end_session. Register `post_logout_redirect_uri`. |
 
