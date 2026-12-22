@@ -67,6 +67,19 @@ element survive every round trip.
   ([data-pipeline.md](../pipeline/data-pipeline.md)), so pinned JSON must stay
   in S3. Do not publish a DB built with `--skip-reconcile`.
 
+## Fully custom blocks (`gql1.7`, agreed 2026-12-22)
+
+A GM-written stat block is the `{ json }` variant. Its `json` is a pfsrd2-shaped document, so the display library and the budget read it the same way as catalog data.
+- **`game-obj` and `type` as the catalog uses them:** `Monsters`/`creature`, `Hazards`/`hazard`, and `Afflictions` (or `Curses`, `Diseases`)/`affliction`.
+- **`schema_version`** is the pfsrd2 schema the editor writes, so a later migration knows the shape. `edition` is set only when the GM picks one.
+- **No `game-id`, no `entry-id`, no `aonid`,** and `sources: []`. game_id is a published citation, and a hand-made block has none.
+- **No `custom` marker.** "Fully custom" is the wrapper having `json` with neither `game_id` nor `base`. A second flag could disagree with that.
+- Fields the editor doesn't know survive every save.
+- **Consumers:**
+  - lets-roll's EB push takes name and max HP from `json` for a fully custom creature, with `data_source` `custom` (`giow`). Server-authoritative name and HP guard catalog entries. A custom block has no server source, so the GM's text is the source. Until `giow` lands, EB's push leaves custom creatures out and tells the GM, so one custom creature doesn't fail the whole push.
+  - Hazards and afflictions aren't pushed.
+  - party-treasure receives treasure lines only, so it's unaffected.
+
 ## Ordering
 
 Elements apply in array order, and the order is semantic. Numeric bonus
