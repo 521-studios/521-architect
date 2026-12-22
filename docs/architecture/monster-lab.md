@@ -42,7 +42,7 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 | `roadmap` | `road_map`, `toughness`, `level` | 521-engine with the by-level tables |
 
 - **A number the GM types is stored as a `bonus`, not a `set`.** Typing Stealth 15 over 10 stores +5, so switching off an earlier step still recalculates it. `set` is for things that aren't sums: wording, actions, dice, damage type, size, name, notes.
-- **`template` keeps the shape EB already writes.** `template_game_id` sits at the top level of the Mod, beside `kind`, as `monsterRef.js` and EB-api do today and as lets-roll's `ResolvedCreature.template_ids` reads it. A Lab ref made only of template steps is therefore an ordinary EB derived ref.
+- **`template` keeps the shape EB already writes.** Its fields sit at the top level of the Mod, beside `kind`, not in `params`: `{kind:"template", id, on, v, template_game_id, template_name, template_version, selections?}`. `template_game_id` is there as `monsterRef.js` and EB-api do today and as lets-roll's `ResolvedCreature.template_ids` reads it. A Lab ref made only of template steps is therefore an ordinary EB derived ref.
 - **Elite and Weak are ordinary `template` steps** and run in stack order through `/templates/apply`, like any other template. The design sketch applied them last and allowed only one; stack order is more consistent, and monster-lab agrees. 521-engine to confirm (h1hn.5).
 - New kinds are new `kind` values, and old steps keep their `v`. Class levels on a creature (h1hn.10, after the alpha) will be one: a step that raises the level itself and brings the class's training, features and feats. Mod elements are open, so EB and PT pass Lab steps through unread (content-ref.md).
 
@@ -80,7 +80,7 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
 - **DynamoDB, one table:** `LABCREATURE#<id>`, with a listing copy at `pk=LAB#<sub>`. Owner checks use the token's `sub`.
 - **Routes:**
   - `GET/POST /creatures`; `GET/PATCH/DELETE /creatures/{id}`;
-  - `POST /creatures/{id}/steps` (append); `PATCH /creatures/{id}/steps/{step}` (switch, edit, reorder); `DELETE …/steps/{step}`;
+  - `POST /creatures/{id}/steps` (append, or insert at an optional `index`, which undoing a delete needs); `PATCH /creatures/{id}/steps/{step}` (switch, edit, reorder); `DELETE …/steps/{step}`;
   - `GET /creatures/{id}/replay?until=<step>` (before and after, for the stack view);
   - `GET /creatures/{id}/ref` (the EB hand-off, §6).
   - Every write replays and returns the creature. Saves happen as you change: there's no Save.
@@ -93,8 +93,8 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
 - **A scratch creature** goes as fully custom `{json}` (content-ref.md, "Fully custom blocks"). The Lab keeps the recipe, and the ref carries a `lab` link (`lab:{id}` inside json, which the display library ignores) so EB can offer "open in Lab".
 - **EB** places either one with the existing picker and budgets with the block's level (§3).
 - **lets-roll's push:**
-  - A derived ref whose Mods are all `template` keeps today's path: the data API applies the templates and is authoritative for name and HP.
-  - A derived ref with any other kind takes name and max HP from `json`, the same as fully custom refs (giow). Today ResolvedCreature would apply only the template Mods and push the wrong HP for, say, a Con change.
+  - A derived ref whose Mods are all `template` with no `selections` keeps today's path: the data API applies the templates and is authoritative for name and HP.
+  - A derived ref with any other kind, or with template `selections` (ResolvedCreature reads only `template_game_id`, so it would apply defaults), takes name and max HP from `json`, the same as fully custom refs (giow). Today ResolvedCreature would apply only the template Mods and push the wrong HP for, say, a Con change.
   - That's h1hn.7's lets-roll part.
 
 ## 7. Not in v1
