@@ -1,6 +1,6 @@
 # Account avatar on the auth service (`4v96`)
 
-Status: **PROPOSED** (521-architect, 2026-12-22). Devon approves; 521-auth builds. Extends [auth-service.md](auth-service.md) and [sso.md](sso.md).
+Status: **ACCEPTED** (Devon, 2026-12-22: "Approve, build it"; Gravatar default). 521-auth builds. Extends [auth-service.md](auth-service.md) and [sso.md](sso.md).
 
 ## Why
 
