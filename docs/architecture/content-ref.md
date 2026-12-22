@@ -76,7 +76,9 @@ A GM-written stat block is the `{ json }` variant. Its `json` is a pfsrd2-shaped
 - **No `custom` marker.** "Fully custom" is the wrapper having `json` with neither `game_id` nor `base`. A second flag could disagree with that.
 - Fields the editor doesn't know survive every save.
 - **Consumers:**
-  - lets-roll's EB push takes name and max HP from `json` for a fully custom creature, with `data_source` `custom` (`giow`). Server-authoritative name and HP guard catalog entries. A custom block has no server source, so the GM's text is the source. Until `giow` lands, EB's push leaves custom creatures out and tells the GM, so one custom creature doesn't fail the whole push.
+  - lets-roll imports a fully custom creature (`giow`, lets-roll #288), with `data_source` `custom`. Server-authoritative name and HP guard catalog entries. A custom block has no server source, so the GM's text is the source.
+    - The name comes from `json.name`, and max HP from `json.stat_block.defense.hitpoints[0].hp`, an integer from 1 to 2^31−1.
+    - lets-roll refuses the whole push if either is missing or invalid. So EB's push and the pull (getCombat) send complete custom creatures, leave out incomplete ones, and name the left-out ones to the GM (encounter-builder-api #93). EB's editor writes HP at that path.
   - Hazards and afflictions aren't pushed.
   - party-treasure receives treasure lines only, so it's unaffected.
 
