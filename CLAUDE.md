@@ -32,6 +32,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── modules-and-parties.md         # Who owns a campaign: module/run/party options (32oq, oxgu)
     │   ├── dice-service.md                # Dice service: rolling out of lets-roll (ej33)
     │   ├── impersonation.md               # Impersonation across apps via token exchange (cy73.10)
+    │   ├── sso.md                         # Single sign-on: auth-host session, prompt=none, logout (jqg8)
     │   ├── entry-ids.md                   # pfsrd2 entry UUIDs; game_id becomes a secondary key (quck)
     │   ├── extraction-roadmap.md          # Monolith decomposition plan and principles
     │   └── external-docs-index.md         # Architecture docs in other repos
