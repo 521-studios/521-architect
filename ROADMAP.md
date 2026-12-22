@@ -107,7 +107,7 @@ These apply to every app. The full text lives in TEAM.md rule 8 and in the PM's 
 
 ## Later
 
-- Decomposing lets-roll, in the order set out in [auth-service.md](docs/architecture/auth-service.md) (M5). This includes moving games, members and characters out of lets-roll, behind either a shared service any app can use, or DynamoDB (`gonf`).
+- Decomposing lets-roll, in the order set out in [auth-service.md](docs/architecture/auth-service.md) (M5). This includes moving games, members and characters out of lets-roll, behind either a shared service any app can use, or DynamoDB (`gonf`). The campaign service (`6gju`, Devon 2026-12-22): "right now we have no shared place for the character icon, so leave it as let's roll owned, and we'll eventually have to pull a campaign service out of this for everyone to share". It would hold games, members, characters and their portraits for every app. It's not scheduled.
 - 521-engine: conditions and templates.
 - Monster Lab and Treasure Lab.
 - The dice service (`ej33`): die rolling moves out of lets-roll into a shared service any app can use. Design: [dice-service.md](docs/architecture/dice-service.md).
