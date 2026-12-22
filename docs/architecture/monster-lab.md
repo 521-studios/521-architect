@@ -1,6 +1,6 @@
 # Monster Lab (`h1hn`)
 
-Status: **PROPOSED** (521-architect, 2026-12-22). Devon approves; then the `h1hn` children are built. Product design: monster-lab `docs/design.html` (PR #5, 0e5e592), approved by Devon as the alpha direction with decisions not binding.
+Status: **PROPOSED** (521-architect, 2026-12-22). Devon approves; then the `h1hn` children are built. Product design: monster-lab `docs/design.html` (PR #5, a8dc670). Devon set its direction in chat; PR #5 itself isn't approved yet, and Design hasn't reviewed it.
 
 Monster Lab is a standalone creature editor. You can alter a catalog creature or build one from scratch, and every number shows its parts. It's useful with no other 521 app. Like EB and PT, it's a Go Lambda API with DynamoDB and a SPA. Sign-in comes from auth-service, and everything the screen does is also in the API (8l2c).
 
@@ -11,8 +11,8 @@ LabCreature {
   id, owner (sub), name,
   base:  ContentRef | null,          # pristine catalog ref, pinned to version; null = built from scratch
   steps: [Step],                     # ordered; the order is the replay order
-  level: int,                        # the level the GM accepted (§3)
   json:  {...},                      # the finished block: the replay's result (a cache)
+  level: int,                        # the block's level (§3), computed at replay
   read_level: number,                # what the numbers read as (§3), computed at replay
   updated, public: false             # `public` stored, not exposed until h1hn.8/.9
 }
@@ -23,6 +23,10 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 - **Each step has an on/off switch.** Turning a step off skips it in replay, so everything after it recalculates.
 - **A step can wait.** A step whose target no longer exists is skipped and marked "waiting", with what it needs, for example "Vampiric Touch's DC: the spell is no longer on the creature". It isn't deleted, and it applies again if its target comes back. This matches EB's rule for rolls that no table row covers: keep it, ignore it, never 400.
 - **Steps target items by id, never by index,** so deleting or reordering earlier items can't retarget them. On first touch, the Lab gives each list item it edits (a Strike, a spell, an ability) a `lab-id` inside `json`. Catalog items have no stable ids of their own.
+  - Lab-ids can nest: an item can hold its own items. An extra HP pool, for example, carries its own immunities, weaknesses and Hardness.
+- **Notes on a value.** A number or an item can carry notes, such as "+1 vs. magic". A note is a `set` on the value's `notes`, or the `note` of a `bonus`.
+- **Several edits in a row to the same number are one step.** The screen PATCHes the last step instead of appending a new one.
+- **Undo and redo** cover step edits, switches and deletes. In v1 the SPA keeps that history in memory only; the server stores just the current steps.
 - **Built from scratch:** `base` is null, and the first step is `roadmap`, which fills in the starting numbers.
 
 ### Step kinds (v1)
@@ -30,15 +34,17 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 | kind | params | Run by |
 |---|---|---|
 | `template` | `template_game_id`, `template_version`, `selections` | pfsrd2-data-api `POST /templates/apply`, sent the creature as edited so far |
-| `set` | `target` (path with lab-ids), `value` | 521-engine |
-| `bonus` | `target`, `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
+| `bonus` | `target` (path with lab-ids), `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
+| `set` | `target`, `value` | 521-engine |
 | `add` / `remove` | `section`, `item` (catalog ref or hand-written) | 521-engine |
 | `training` | `skill` or `perception`, `rank` | 521-engine |
-| `level` | `to`, `mode` = `keep` or `move` (§3) | 521-engine with the by-level tables |
+| `level` | `by` (a difference, ±n), `mode` = `keep` or `move` (§3) | 521-engine with the by-level tables |
 | `roadmap` | `road_map`, `toughness`, `level` | 521-engine with the by-level tables |
 
+- **A number the GM types is stored as a `bonus`, not a `set`.** Typing Stealth 15 over 10 stores +5, so switching off an earlier step still recalculates it. `set` is for things that aren't sums: wording, actions, dice, damage type, size, name, notes.
 - **`template` keeps the shape EB already writes.** `template_game_id` sits at the top level of the Mod, beside `kind`, as `monsterRef.js` and EB-api do today and as lets-roll's `ResolvedCreature.template_ids` reads it. A Lab ref made only of template steps is therefore an ordinary EB derived ref.
-- New kinds are new `kind` values, and old steps keep their `v`. Mod elements are open, so EB and PT pass Lab steps through unread (content-ref.md).
+- **Elite and Weak are ordinary `template` steps** and run in stack order through `/templates/apply`, like any other template. The design sketch applied them last and allowed only one; stack order is more consistent, and monster-lab agrees. 521-engine to confirm (h1hn.5).
+- New kinds are new `kind` values, and old steps keep their `v`. Class levels on a creature (h1hn.10, after the alpha) will be one: a step that raises the level itself and brings the class's training, features and feats. Mod elements are open, so EB and PT pass Lab steps through unread (content-ref.md).
 
 ## 2. Replay runs on the server, and the state between steps is pfsrd2 JSON
 
@@ -55,15 +61,15 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 
 ## 3. Level
 
-- **Two levels:**
-  - `level` is the level the GM accepts and the one on the stat block. A catalog creature starts at its printed level, and a scratch creature at its road map's level.
-  - `read_level` is what the numbers read as (the design's formula), and it's advisory.
-  - When they drift apart, the Lab offers to change `level`. It never blocks.
-- **Changing level is a `level` step with a mode.**
+- **The block's level is a sum, computed at replay:** the base's level (printed, or the road map's), plus each template's own level change (Elite +1, Weak −1, and 22 of the other templates), plus the GM's `level` steps. Later, class levels (h1hn.10) add theirs. The screen shows the parts: "2 from the book, +1 Elite".
+  - Steps store differences, never a final level. With `to: 4`, switching Elite off would leave the creature at 4 and hide the template's own change; with `by: +1`, the level follows.
+  - Templates change the level automatically as they're applied (Devon, 2026-12-22). The engine already does this.
+- **`read_level`** is what the numbers read as (the design's formula), and it's advisory. When it drifts from `level`, the Lab offers a `level` step. It never blocks.
+- **A `level` step has a mode.**
   - `keep`: the numbers stay and their parts are re-explained, so some bonus becomes level and training can change with it.
-  - `move`: each number moves by the by-level table difference (NPC Core p. 228).
-- **HP from Con** uses `level` at the point of that step plus elite's increase, so replay can't loop.
-- **The encounter budget uses `level`.** Recommended; it's a decision for Devon, and the design marks it still to settle. That's the level the GM accepted and the one printed on the block. The same rule covers catalog creatures (printed level ± elite/weak), and EB needs no level maths of its own. `read_level` rides along for display.
+  - `move`: each number that exists at that step moves by the by-level table difference (NPC Core p. 228). An item added by a later step already starts at the new level.
+- **HP from Con** uses the level at that point in the replay, so replay can't loop.
+- **The encounter budget uses `level`,** the level on the block (Devon, 2026-12-22). The same rule covers catalog creatures, and EB needs no level maths of its own. `read_level` rides along for display.
 
 ## 4. Training
 
@@ -93,11 +99,14 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
 
 ## 7. Not in v1
 
-Treasure Lab, hazards and vehicles; troops and mythic creatures; templates other than those the data API encodes (the picker says which are partial); in-play conditions and spells (Let's Roll); choices inside a template are shown, not offered (the engine already accepts them).
+Treasure Lab, hazards and vehicles; troops and mythic creatures; templates other than those the data API encodes (the picker says which are partial); in-play conditions and spells (Let's Roll).
+
+Choices inside a template *are* in v1: the `template` step's `selections` go to `/templates/apply`, which accepts them today and silently uses defaults for any left unanswered. The screen offers them.
 
 ## Decisions for Devon
 
-1. **Encounter budget level.** Recommended: the GM's accepted level, the one on the block. Alternative: the level the numbers read as. That's more automatic, but the budget then changes as you type, and it can disagree with the printed level on the block.
-2. **Replay engine runtime.** Recommended: Go with goja (one language, per TEAM.md). Only if the spike fails: a Node Lambda for replay. This is asked only if the spike fails.
+1. **Replay engine runtime.** Recommended: Go with goja (one language, per TEAM.md). Only if the spike fails: a Node Lambda for replay. This is asked only if the spike fails.
+
+Settled: the encounter budget uses the level on the block (Devon, 2026-12-22, §3).
 
 Open and not blocking the alpha: licensing (h1hn.8), community-library rules (h1hn.9), and the weights in the level formula.
