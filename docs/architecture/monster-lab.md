@@ -22,7 +22,12 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 - **The steps are the source of truth, and `json` is a cache.** This is the ContentRef rule (content-ref.md). The finished block is the replay of the steps on the base, and `json` is the last replay's result.
 - **Each step has an on/off switch.** Turning a step off skips it in replay, so everything after it recalculates.
 - **A step can wait.** A step whose target no longer exists is skipped and marked "waiting", with what it needs, for example "Vampiric Touch's DC: the spell is no longer on the creature". It isn't deleted, and it applies again if its target comes back. This matches EB's rule for rolls that no table row covers: keep it, ignore it, never 400.
-- **Steps target items by id, never by index,** so deleting or reordering earlier items can't retarget them. On first touch, the Lab gives each list item it edits (a Strike, a spell, an ability) a `lab-id` inside `json`. Catalog items have no stable ids of their own.
+- **Steps target items by id, never by index,** so deleting or reordering earlier items can't retarget them. Catalog items have no stable ids of their own, so every list item (a Strike, a spell, an ability) gets a `lab-id` inside `json` from where it came from:
+  - The base's items are tagged when replay starts. The base is pinned to a version, so their ids are the same on every replay.
+  - Items a step adds, including a template's, are tagged with that step's id.
+  - So no step depends on another step having touched an item first. A step on an item that a switched-off template added waits until the template is back on.
+  - Targets are JSON Pointers, with list items written as `@<lab-id>`, for example `/stat_block/offense/offensive_actions/@<lab-id>/attack`. 521-engine suggested the form.
+  - Lab-ids are stripped from the `json` the Lab hands out (§6). Anything that replays the steps tags the items again the same way.
   - Lab-ids can nest: an item can hold its own items. An extra HP pool, for example, carries its own immunities, weaknesses and Hardness.
 - **Notes on a value.** A number or an item can carry notes, such as "+1 vs. magic". A note is a `set` on the value's `notes`, or the `note` of a `bonus`.
 - **Several edits in a row to the same number are one step.** The screen PATCHes the last step instead of appending a new one.
@@ -34,7 +39,7 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 | kind | params | Run by |
 |---|---|---|
 | `template` | `game_id`, `version`, `name`, `selections?` | pfsrd2-data-api `POST /templates/apply`, sent the creature as edited so far |
-| `bonus` | `target` (path with lab-ids), `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
+| `bonus` | `target` (JSON Pointer, list items as `@<lab-id>`), `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
 | `set` | `target`, `value` | 521-engine |
 | `add` / `remove` | `section`, `item` (catalog ref or hand-written) | 521-engine |
 | `training` | `skill` or `perception`, `rank` | 521-engine |
