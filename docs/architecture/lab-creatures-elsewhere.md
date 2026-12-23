@@ -10,7 +10,7 @@ Three apps show Lab creatures: the rules reference (pfsrd2-display's site), Let'
 
 - **The stat block is `/ref`'s `json`** (monster-lab.md §6). It's pfsrd2-shaped, so pfsrd2-display's stat block renders it unchanged. Lab-ids are already stripped. Nothing re-runs the Lab's steps outside the Lab.
 - **New Lab read routes** (monster-lab builds them; same OpenAPI spec):
-  - `GET /search?q=&scope=mine|community&level_min=&level_max=` returns summaries: `{id, name, level, traits, size, author_name, updated}`, paged. `mine` needs a token. `community` needs no token (§5).
+  - `GET /search?q=&scope=mine|community&level_min=&level_max=` returns `{creatures: [{id, name, base, level, traits, size, updated, author_name?}], total}`, paged with `limit` (default 50, at most 100) and `offset`. `author_name` appears only in `community` results. `mine` needs a token. `community` needs no token (§5).
   - `GET /creatures/{id}/ref`, already planned. It's readable by the owner, and by anyone when the creature is shared (§5).
   - A pending creature returns 503 (monster-lab.md §2). Callers show "being rebuilt, try again", not an error page. A creature with no finished block returns 409 with a reason, and isn't offered in search.
 - **Read only.** No other app writes to the Lab. "Edit in Monster Lab" is a link to the Lab app (`lab:{id}`), not an API call.
@@ -23,6 +23,9 @@ Three apps show Lab creatures: the rules reference (pfsrd2-display's site), Let'
   - **Let's Roll:** a *Monster Lab* tab in MonsterSearch. A pick adds the creature to the encounter.
   - **Encounter Builder:** a *Monster Lab* tab in the creature picker. A pick adds a monster row.
 - **Signed out**, *My creatures* shows "Sign in to see your Monster Lab creatures", and nothing else changes.
+
+- **The author's name is one the author types when sharing** (the "Credit as" field), stored on the creature. auth-service holds no display name, only email, and an email is never shown publicly. The Lab prefills the field from the author's last share.
+- **The other apps reach the Lab on their own origin.** infra-frontend adds an `/api/ml/*` behaviour, pointing at the Lab API, to the CloudFront distributions of the rules reference, Let's Roll and Encounter Builder. That's the same pattern as `/api/pfsrd2` on every app. No CORS is needed, and the Lab doesn't change.
 
 ## 3. Signing in, and which token the Lab accepts
 
@@ -48,5 +51,6 @@ Three apps show Lab creatures: the rules reference (pfsrd2-display's site), Let'
 
 - monster-lab: `GET /search`, `/ref` readable by other apps' SPA clients and anonymously when shared, the share switch, licence and credits in `json`, Report, admin hide, and withdraw.
 - auth-service: a public PKCE client for the rules reference.
+- 521-infra (infra-frontend): an `/api/ml/*` behaviour on the rules reference, Let's Roll and EB distributions, staging then prod.
 - encounter-builder: pfsrd2-display's `LabCreatureSearch`, the rules reference's sign-in and Monster Lab page, and EB's picker tab.
 - lets-roll: a MonsterSearch tab and storing `content_ref` from `/ref`, after its auth-service cut-over.
