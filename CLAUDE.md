@@ -36,6 +36,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── account-avatar.md              # Account avatar on auth-service: upload, picture claim (4v96)
     │   ├── monster-lab.md                 # Monster Lab: step stack, server replay, level, EB hand-off (h1hn)
     │   ├── entry-ids.md                   # pfsrd2 entry UUIDs; game_id becomes a secondary key (quck)
+    │   ├── lab-creatures-elsewhere.md     # Lab creatures in the rules reference, Let's Roll, EB (h1hn.20)
     │   ├── extraction-roadmap.md          # Monolith decomposition plan and principles
     │   └── external-docs-index.md         # Architecture docs in other repos
     ├── design/encounter-builder-v2.md     # Encounter Builder v2 design of record
