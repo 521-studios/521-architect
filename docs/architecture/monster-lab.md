@@ -22,9 +22,16 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 - **The steps are the source of truth, and `json` is a cache.** This is the ContentRef rule (content-ref.md). The finished block is the replay of the steps on the base, and `json` is the last replay's result.
 - **Each step has an on/off switch.** Turning a step off skips it in replay, so everything after it recalculates.
 - **A step can wait.** A step whose target no longer exists is skipped and marked "waiting", with what it needs, for example "Vampiric Touch's DC: the spell is no longer on the creature". It isn't deleted, and it applies again if its target comes back. This matches EB's rule for rolls that no table row covers: keep it, ignore it, never 400.
-- **Steps target items by id, never by index,** so deleting or reordering earlier items can't retarget them. On first touch, the Lab gives each list item it edits (a Strike, a spell, an ability) a `lab-id` inside `json`. Catalog items have no stable ids of their own.
+- **Steps target items by id, never by index,** so deleting or reordering earlier items can't retarget them. Catalog items have no stable ids of their own, so every list item (a Strike, a spell, an ability) gets a `lab-id` inside `json` from where it came from:
+  - The base's items are tagged when replay starts. The base is pinned to a version, so their ids are the same on every replay.
+  - Items a step adds, including a template's, are tagged with that step's id.
+  - So no step depends on another step having touched an item first. A step on an item that a switched-off template added waits until the template is back on.
+  - Targets are JSON Pointers, with list items written as `@<lab-id>`, for example `/stat_block/offense/offensive_actions/@<lab-id>/attack`. 521-engine suggested the form.
+  - Every array of objects is an item list. Arrays of plain values are addressed by number.
+  - An id is `<origin>.<slug>.<nth>`, unique within its own list.
+  - Lab-ids are stripped from the stored `json` and from `/ref` (§6). Anything that replays the steps tags the items again the same way. Only `GET /creatures/{id}/replay` keeps them, because its before and after creatures are for editing: the SPA needs an item's id to write a step that targets it.
   - Lab-ids can nest: an item can hold its own items. An extra HP pool, for example, carries its own immunities, weaknesses and Hardness.
-- **Notes on a value.** A number or an item can carry notes, such as "+1 vs. magic". A note is a `set` on the value's `notes`, or the `note` of a `bonus`.
+- **Notes on a value.** A number or an item can carry notes, such as "+1 vs. magic". A standing note is a `set` on the value's `notes`. A `bonus` with `on: roll` puts its `note` in the value's `modifiers`, where stat blocks already show "+2 vs. …".
 - **Several edits in a row to the same number are one step.** The screen PATCHes the last step instead of appending a new one.
 - **Undo and redo** cover step edits, switches and deletes. In v1 the SPA keeps that history in memory only; the server stores just the current steps.
 - **Built from scratch:** `base` is null, and the first step is `roadmap`, which fills in the starting numbers.
@@ -34,7 +41,7 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 | kind | params | Run by |
 |---|---|---|
 | `template` | `game_id`, `version`, `name`, `selections?` | pfsrd2-data-api `POST /templates/apply`, sent the creature as edited so far |
-| `bonus` | `target` (path with lab-ids), `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
+| `bonus` | `target` (JSON Pointer, list items as `@<lab-id>`), `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
 | `set` | `target`, `value` | 521-engine |
 | `add` / `remove` | `section`, `item` (catalog ref or hand-written) | 521-engine |
 | `training` | `skill` or `perception`, `rank` | 521-engine |
@@ -57,6 +64,11 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
   - The Go API runs 521-engine through [goja](https://github.com/dop251/goja) (MIT, actively maintained, pure Go), so the service stays in Go (TEAM.md). The engine is zero-dependency JS, so it should run there.
   - The spike that proves it runs under goja is the first task in h1hn.4. If it fails, the fallback is a Node Lambda for replay only, which needs Devon's OK under the Go default.
   - The SPA's CSP rule (no `unsafe-eval`) is unaffected, because goja is server-side.
+- **Calling the data API.** The Lab API calls `/templates/apply` on the public route (`https://<lab host>/api/pfsrd2`), as lets-roll does with `PFSRD2_API_URL`. That needs no IAM or runtime-boundary change.
+- **One engine step is `applyStep(doc, step)` in 521-engine's `pf2e/` layer.** It takes a creature document and a step and returns the new document, adds lab-ids, finds the target, and tells "waiting" from "failed". The SPA and the Go API (under goja) both call it, so they can't disagree. 521-engine writes it, and monster-lab gives the cases as tests.
+- **When replay can't finish:**
+  - The rules API answers for itself that a template can't be applied: a 4xx, or a 500 with its own JSON error body (one template can break its engine). That step is marked failed with the reason, the rest still replay, and `json` is the result without it. That's the same as a waiting step: keep it, report it, never refuse the write. A failed step is tried again on each read, in case the problem has passed. A 500 here is a data API bug, so report it to pfsrd2-api.
+  - The rules API is down (a timeout, any other 5xx, or a reply that isn't the rules API's): the step is saved anyway (the GM's edit is never lost), and the write returns 200. `json` and `level` stay at the last complete replay, the creature is marked `replay: "pending"`, and each step's status says which one couldn't run and why. The next read or write tries again. `/ref` refuses a pending creature with 503, so EB never receives a block that doesn't match its steps.
 - **Cost.** Replaying a template step is one HTTP call, and templates are few per creature. Replay is incremental: the API caches each step's output state keyed by a hash of (base, steps up to it), so a change at step *n* replays from *n*.
 
 ## 3. Level
@@ -89,7 +101,7 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
 
 ## 6. Hand-off to Encounter Builder
 
-- **An altered creature** goes as a derived ContentRef: `{base, modifications: <steps that are on>, json, level}`. The steps are Mods, as above. Steps that are off aren't sent.
+- **An altered creature** goes as a derived ContentRef: `{base, modifications: <steps that are on>, json, level}`. The steps are Mods, as above. Steps that are off, waiting or failed aren't sent, so the Mods always match `json`.
 - **A scratch creature** goes as fully custom `{json}` (content-ref.md, "Fully custom blocks"). The Lab keeps the recipe, and the ref carries a `lab` link (`lab:{id}` inside json, which the display library ignores) so EB can offer "open in Lab".
 - **EB** places either one with the existing picker and budgets with the block's level (§3).
 - **lets-roll's push:**
