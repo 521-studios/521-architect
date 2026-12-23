@@ -27,9 +27,11 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
   - Items a step adds, including a template's, are tagged with that step's id.
   - So no step depends on another step having touched an item first. A step on an item that a switched-off template added waits until the template is back on.
   - Targets are JSON Pointers, with list items written as `@<lab-id>`, for example `/stat_block/offense/offensive_actions/@<lab-id>/attack`. 521-engine suggested the form.
-  - Lab-ids are stripped from the `json` the Lab hands out (§6). Anything that replays the steps tags the items again the same way.
+  - Every array of objects is an item list. Arrays of plain values are addressed by number.
+  - An id is `<origin>.<slug>.<nth>`, unique within its own list.
+  - Lab-ids are stripped from the stored `json` and from `/ref` (§6). Anything that replays the steps tags the items again the same way. Only `GET /creatures/{id}/replay` keeps them, because its before and after creatures are for editing: the SPA needs an item's id to write a step that targets it.
   - Lab-ids can nest: an item can hold its own items. An extra HP pool, for example, carries its own immunities, weaknesses and Hardness.
-- **Notes on a value.** A number or an item can carry notes, such as "+1 vs. magic". A note is a `set` on the value's `notes`, or the `note` of a `bonus`.
+- **Notes on a value.** A number or an item can carry notes, such as "+1 vs. magic". A standing note is a `set` on the value's `notes`. A `bonus` with `on: roll` puts its `note` in the value's `modifiers`, where stat blocks already show "+2 vs. …".
 - **Several edits in a row to the same number are one step.** The screen PATCHes the last step instead of appending a new one.
 - **Undo and redo** cover step edits, switches and deletes. In v1 the SPA keeps that history in memory only; the server stores just the current steps.
 - **Built from scratch:** `base` is null, and the first step is `roadmap`, which fills in the starting numbers.
