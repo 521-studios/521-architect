@@ -102,7 +102,10 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
 
 ## 6. Hand-off to Encounter Builder
 
-- **An altered creature** goes as a derived ContentRef: `{base, modifications: <steps that are on>, json, level}`. The steps are Mods, as above. Steps that are off, waiting or failed aren't sent, so the Mods always match `json`.
+- **An altered creature** goes as a derived ContentRef: `{base, modifications: <applied steps>, json}`. The steps are Mods, as above. Steps that are off, waiting or failed aren't sent. The ContentRef wrapper is closed (content-ref.md), so there's no `level` field: the level is `json.stat_block.creature_type.level`, which the budget already reads.
+  - **The GM's name for the creature** isn't a step. When it differs from the base's, `/ref` adds a last Mod, `{kind:"set", id:<creature id>, v:1, params:{target:"/name", value:<name>}}`. That way the Mods reproduce `json`, and lets-roll's rule (any non-template kind takes name and HP from `json`) keeps the name without a special case.
+  - A creature with the base's name and no applied steps goes as the pristine ref `{game_id, version}`.
+  - **No finished block** (a scratch creature before its road map applies, or a base no longer published): `/ref` answers 409 with the reason. 503 is kept for a pending replay (§2).
 - **A scratch creature** goes as fully custom `{json}` (content-ref.md, "Fully custom blocks"). The Lab keeps the recipe, and the ref carries a `lab` link (`lab:{id}` inside json, which the display library ignores) so EB can offer "open in Lab".
 - **EB** places either one with the existing picker and budgets with the block's level (§3).
 - **lets-roll's push:**
