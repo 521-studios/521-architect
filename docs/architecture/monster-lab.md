@@ -57,6 +57,11 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
   - The Go API runs 521-engine through [goja](https://github.com/dop251/goja) (MIT, actively maintained, pure Go), so the service stays in Go (TEAM.md). The engine is zero-dependency JS, so it should run there.
   - The spike that proves it runs under goja is the first task in h1hn.4. If it fails, the fallback is a Node Lambda for replay only, which needs Devon's OK under the Go default.
   - The SPA's CSP rule (no `unsafe-eval`) is unaffected, because goja is server-side.
+- **Calling the data API.** The Lab API calls `/templates/apply` on the public route (`https://<lab host>/api/pfsrd2`), as lets-roll does with `PFSRD2_API_URL`. That needs no IAM or runtime-boundary change.
+- **One engine step is `applyStep(doc, step)` in 521-engine's `pf2e/` layer.** It takes a creature document and a step and returns the new document, adds lab-ids, finds the target, and tells "waiting" from "failed". The SPA and the Go API (under goja) both call it, so they can't disagree. 521-engine writes it, and monster-lab gives the cases as tests.
+- **When replay can't finish:**
+  - The rules API refuses a template (4xx): that step is marked failed with the reason, the rest still replay, and `json` is the result without it. That's the same as a waiting step: keep it, report it, never refuse the write.
+  - The rules API is down (timeout or 5xx): the step is saved anyway (the GM's edit is never lost), and the write returns 200. `json` and `level` stay at the last complete replay, the creature is marked `replay: "pending"`, and each step's status says which one couldn't run and why. The next read or write tries again. `/ref` refuses a pending creature with 503, so EB never receives a block that doesn't match its steps.
 - **Cost.** Replaying a template step is one HTTP call, and templates are few per creature. Replay is incremental: the API caches each step's output state keyed by a hash of (base, steps up to it), so a change at step *n* replays from *n*.
 
 ## 3. Level
