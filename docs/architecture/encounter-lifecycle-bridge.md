@@ -56,6 +56,17 @@ HP, damage and conditions never flow back to EB.
   Gear of a creature that wasn't killed stays behind by default (`Encounter.Moving`), and the GM can override that too.
 - **party-treasure needs no change.** Gear arrives in the release as ordinary items, and intake never merges or rejects lines that share a ref. Pricing and sale class work as for any other item. A release holds at most 99 item lines (party-treasure's `MaxReleaseItems`, which keeps one DynamoDB transaction), and past that the whole release is a 400. So EB merges lines that are identical apart from quantity before it sends: same `ref`, `variant`, `name`, masking, identify DC and `sale_class`, sent as one line with the quantities summed. Three goblins' shortswords go as one line of 3. Provenance ("looted from Goblin 2") is not sent.
 
+### Gear in the stat block (`o3q0`, 521-engine)
+
+The loadout also changes the stat block: a swapped weapon changes its Strike, and removed armor changes AC, Dex cap, check penalty and speed.
+
+- **The loadout stays the source of truth.** EB doesn't store the cascade. At render time it diffs the printed gear against the loadout, turns the difference into `equip`/`unequip` steps, and runs them through 521-engine's `applyStep` after the templates. Steps carry item refs. The caller resolves them and passes the item documents in, so `applyStep` stays pure (no I/O). Nothing goes into the ref's `modifications`, and `json` stays the templated block, so lets-roll's push (name and HP) is unaffected.
+- **Order: equips first, then unequips.** A new weapon's Strike takes its bonus from the creature's best printed Strike of the same kind, so a swap made as "remove X, add Y" still bases Y on X. That way a loadout needs no `replaces` field. Monster Lab's explicit `equip … replaces` stays for the Lab.
+- **Linking.** A stat block's gear entries link to the catalog through their AoN links (`game-obj`, `aonid`), which the data API resolves (CLAUDE.md, 2026-12-18), so names aren't matched for that. A gear entry pairs with its Strike by normalised name and the Strike's `weapon` field. Anything that doesn't pair stays as printed and is flagged "not linked to the catalog". Never guess.
+- **Approximate, shown, never blocking.** The printed AC and attack can't be split into parts (521-engine doc 08), so the cascade adjusts by differences (old item's bonus and potency out, new in, Dex re-capped). explain() says what moved and marks approximations, and EB highlights changes (show-don't-block).
+- **Where it runs: encounter-builder-web first**, importing 521-engine as the Lab SPA does. The cascade is display only, and an agent (M2) writes the loadout, not the stat block, so the API needs no copy yet. Add it under goja, as the Lab API does, only if an API reader needs the cascaded numbers.
+- The steps are general, not creature-only, so a PC's equipment uses the same steps later (521-engine doc 10, point 8).
+
 ### Encounter variants (`gql1.4`, agreed 2026-12-17)
 
 Scaling (PFS subtiers, party size, printed conditions such as "travel 8h") filters one content list. Variants are not copies of the encounter.

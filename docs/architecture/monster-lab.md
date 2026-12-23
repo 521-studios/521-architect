@@ -44,6 +44,7 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 | `bonus` | `target` (JSON Pointer, list items as `@<lab-id>`), `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
 | `set` | `target`, `value` | 521-engine |
 | `add` / `remove` | `section`, `item` (catalog ref or hand-written) | 521-engine |
+| `equip` / `unequip` | `item` (catalog or composed ref), `replaces?` (a Strike's lab-id) / `target` (a gear entry's lab-id) | 521-engine; cascades to Strikes, AC, speed (`o3q0`, encounter-lifecycle-bridge.md) |
 | `training` | `skill` or `perception`, `rank` | 521-engine |
 | `level` | `by` (a difference, ±n), `mode` = `keep` or `move` (§3) | 521-engine with the by-level tables |
 | `roadmap` | `road_map`, `toughness`, `level` | 521-engine with the by-level tables |
