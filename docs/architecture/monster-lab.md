@@ -67,8 +67,8 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 - **Calling the data API.** The Lab API calls `/templates/apply` on the public route (`https://<lab host>/api/pfsrd2`), as lets-roll does with `PFSRD2_API_URL`. That needs no IAM or runtime-boundary change.
 - **One engine step is `applyStep(doc, step)` in 521-engine's `pf2e/` layer.** It takes a creature document and a step and returns the new document, adds lab-ids, finds the target, and tells "waiting" from "failed". The SPA and the Go API (under goja) both call it, so they can't disagree. 521-engine writes it, and monster-lab gives the cases as tests.
 - **When replay can't finish:**
-  - The rules API refuses a template (4xx): that step is marked failed with the reason, the rest still replay, and `json` is the result without it. That's the same as a waiting step: keep it, report it, never refuse the write.
-  - The rules API is down (timeout or 5xx): the step is saved anyway (the GM's edit is never lost), and the write returns 200. `json` and `level` stay at the last complete replay, the creature is marked `replay: "pending"`, and each step's status says which one couldn't run and why. The next read or write tries again. `/ref` refuses a pending creature with 503, so EB never receives a block that doesn't match its steps.
+  - The rules API answers for itself that a template can't be applied: a 4xx, or a 500 with its own JSON error body (one template can break its engine). That step is marked failed with the reason, the rest still replay, and `json` is the result without it. That's the same as a waiting step: keep it, report it, never refuse the write. A failed step is tried again on each read, in case the problem has passed. A 500 here is a data API bug, so report it to pfsrd2-api.
+  - The rules API is down (a timeout, any other 5xx, or a reply that isn't the rules API's): the step is saved anyway (the GM's edit is never lost), and the write returns 200. `json` and `level` stay at the last complete replay, the creature is marked `replay: "pending"`, and each step's status says which one couldn't run and why. The next read or write tries again. `/ref` refuses a pending creature with 503, so EB never receives a block that doesn't match its steps.
 - **Cost.** Replaying a template step is one HTTP call, and templates are few per creature. Replay is incremental: the API caches each step's output state keyed by a hash of (base, steps up to it), so a change at step *n* replays from *n*.
 
 ## 3. Level
@@ -101,7 +101,7 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
 
 ## 6. Hand-off to Encounter Builder
 
-- **An altered creature** goes as a derived ContentRef: `{base, modifications: <steps that are on>, json, level}`. The steps are Mods, as above. Steps that are off aren't sent.
+- **An altered creature** goes as a derived ContentRef: `{base, modifications: <steps that are on>, json, level}`. The steps are Mods, as above. Steps that are off, waiting or failed aren't sent, so the Mods always match `json`.
 - **A scratch creature** goes as fully custom `{json}` (content-ref.md, "Fully custom blocks"). The Lab keeps the recipe, and the ref carries a `lab` link (`lab:{id}` inside json, which the display library ignores) so EB can offer "open in Lab".
 - **EB** places either one with the existing picker and budgets with the block's level (§3).
 - **lets-roll's push:**
