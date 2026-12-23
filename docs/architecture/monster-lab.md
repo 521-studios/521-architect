@@ -33,7 +33,7 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 
 | kind | params | Run by |
 |---|---|---|
-| `template` | `template_game_id`, `template_version`, `selections` | pfsrd2-data-api `POST /templates/apply`, sent the creature as edited so far |
+| `template` | `game_id`, `version`, `name`, `selections?` | pfsrd2-data-api `POST /templates/apply`, sent the creature as edited so far |
 | `bonus` | `target` (path with lab-ids), `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
 | `set` | `target`, `value` | 521-engine |
 | `add` / `remove` | `section`, `item` (catalog ref or hand-written) | 521-engine |
@@ -42,7 +42,7 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 | `roadmap` | `road_map`, `toughness`, `level` | 521-engine with the by-level tables |
 
 - **A number the GM types is stored as a `bonus`, not a `set`.** Typing Stealth 15 over 10 stores +5, so switching off an earlier step still recalculates it. `set` is for things that aren't sums: wording, actions, dice, damage type, size, name, notes.
-- **`template` keeps the shape EB already writes.** Its fields sit at the top level of the Mod, beside `kind`, not in `params`: `{kind:"template", id, on, v, template_game_id, template_name, template_version, selections?}`. `template_game_id` is there as `monsterRef.js` and EB-api do today and as lets-roll's `ResolvedCreature.template_ids` reads it. A Lab ref made only of template steps is therefore an ordinary EB derived ref.
+- **`template` uses the ContentRef spec shape** (content-ref.md, Kinds): `{kind:"template", id, on, v:1, params:{game_id, version, name, selections?}}`. EB still writes the legacy `{template_game_id, template_name}`, and lets-roll's `ResolvedCreature` reads only that today. Teaching it the spec form is h1hn.7's lets-roll part, and it must ship before the Lab hands any ref to EB.
 - **Elite and Weak are ordinary `template` steps** and run in stack order through `/templates/apply`, like any other template. The design sketch applied them last and allowed only one; stack order is more consistent, and monster-lab agrees. 521-engine to confirm (h1hn.5).
 - New kinds are new `kind` values, and old steps keep their `v`. Class levels on a creature (h1hn.10, after the alpha) will be one: a step that raises the level itself and brings the class's training, features and feats. Mod elements are open, so EB and PT pass Lab steps through unread (content-ref.md).
 
@@ -94,7 +94,7 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
 - **EB** places either one with the existing picker and budgets with the block's level (§3).
 - **lets-roll's push:**
   - A derived ref whose Mods are all `template` with no `selections` keeps today's path: the data API applies the templates and is authoritative for name and HP.
-  - A derived ref with any other kind, or with template `selections` (ResolvedCreature reads only `template_game_id`, so it would apply defaults), takes name and max HP from `json`, the same as fully custom refs (giow). Today ResolvedCreature would apply only the template Mods and push the wrong HP for, say, a Con change.
+  - A derived ref with any other kind, or with template `selections` (ResolvedCreature passes no selections, so it would apply defaults), takes name and max HP from `json`, the same as fully custom refs (giow). Today ResolvedCreature would apply only the template Mods and push the wrong HP for, say, a Con change.
   - That's h1hn.7's lets-roll part.
 
 ## 7. Not in v1

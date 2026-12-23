@@ -133,7 +133,7 @@ in that repo.
 
 | `kind` | Status | Notes |
 |---|---|---|
-| `template` | **Shipped, pre-spec shape** | Legacy elements are `{template_game_id, template_name}`, with no `kind`, `id`, `v` or pin (`encounter-builder-web/src/monsterRef.js`). Writers move to `{kind:"template", id, params:{game_id, version}, v:1}`. |
+| `template` | **Shipped, pre-spec shape** | Legacy elements are `{template_game_id, template_name}`, with no `kind`, `id`, `v` or pin (`encounter-builder-web/src/monsterRef.js`). Writers move to `{kind:"template", id, params:{game_id, version, name?, selections?}, v:1}`. Readers (lets-roll `ResolvedCreature`, EB, the Lab) must read both forms before any writer emits the new one. |
 | `item_effect` | **Shipped, pre-spec shape** | Legacy elements are `{effect_game_id, effect_name, grade, price_mode:'add'\|'set'}`, where a missing `price_mode` means `'add'` (`encounter-builder-web/src/itemRef.js`). Writers move to `{kind:"item_effect", id, params:{game_id, version, grade, price_cp, price_mode}, v:1}`. |
 | GM override | Planned (hzg8/kdv8) | Declarative effect. Replaces the proposed per-instance overrides field on MonsterEntry. |
 | Item construction (runes, spell in scroll) | Planned | Owned by pfsrd2-data-api itemapply. |
@@ -143,11 +143,16 @@ in that repo.
 keys: `template_game_id` means a legacy `template`, and `effect_game_id`
 means a legacy `item_effect`. Anything else is an error.
 
-**`MonsterEntry.adjustment`** (`none|elite|weak`) is a legacy field on
+**`MonsterEntry.adjustment`** (`none|elite|weak`) is a field on
 encounter-builder's monster line, outside the ContentRef. Readers honour it
 only on pristine refs, and a derived ref's template Mods take precedence (as
-`encounter-builder-web/src/budget.js` already does). New writes express
-elite/weak as `template` Mods, matching lets-roll's `content_ref`.
+`encounter-builder-web/src/budget.js` already does). It stays a supported API
+input, because writing a template Mod otherwise means calling
+`/templates/apply` yourself. EB's push to lets-roll turns it into a `template`
+Mod on the ref (the Elite or Weak template's game_id, legacy shape until
+lets-roll reads the spec form), and lets-roll resolves name and HP from that,
+so no `json` is needed. The web may still upgrade it to a template Mod when a
+GM opens the row, for the stat block (syys, 2026-12-23).
 
 ## Open
 
