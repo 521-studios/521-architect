@@ -88,6 +88,11 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 
 Skills and Perception carry a `rank` (untrained, trained, expert, master, legendary). It defaults to what Monster Core p. 7 calls usual for the level, and the GM sets it with a `training` step. The rank is part of the number's parts, so a `level` step with `keep` can change it.
 
+- **A `training` step moves the number.** It stores `rank` on the entry, and the number changes by the proficiency difference between the old rank and the new one. The old rank is the stored one, or else the p. 7 default at the creature's level. The default is computed and never stored.
+  - Between trained and above it's 2 a step (trained +2, expert +4, master +6, legendary +8, each plus level). Untrained adds neither level nor proficiency, so untrained to trained moves the number by level + 2, not 2.
+- **Naming a skill the creature doesn't list adds it** as attribute modifier + level + proficiency, or the attribute modifier alone when untrained. Lore uses Int. If that attribute isn't there yet, the step waits (§2).
+- **On a `level` step with `keep`,** a stored rank stays as it is. Only the default follows the new level, and the number's remainder absorbs any change.
+
 ## 5. Library and API
 
 - **DynamoDB, one table:** `LABCREATURE#<id>`, with a listing copy at `pk=LAB#<sub>`. Owner checks use the token's `sub`.
