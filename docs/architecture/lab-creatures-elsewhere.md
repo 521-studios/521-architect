@@ -25,13 +25,13 @@ Three apps show Lab creatures: the rules reference (pfsrd2-display's site), Let'
 - **Signed out**, *My creatures* shows "Sign in to see your Monster Lab creatures", and nothing else changes.
 
 - **The author's name is one the author types when sharing** (the "Credit as" field), stored on the creature. auth-service holds no display name, only email, and an email is never shown publicly. The Lab prefills the field from the author's last share.
-- **The other apps reach the Lab on their own origin.** infra-frontend adds an `/api/ml/*` behaviour, pointing at the Lab API, to the CloudFront distributions of the rules reference, Let's Roll and Encounter Builder. That's the same pattern as `/api/pfsrd2` on every app. No CORS is needed, and the Lab doesn't change.
+- **The other apps reach the Lab on their own origin.** infra-frontend adds an `/api/ml/*` behaviour, pointing at the Lab API, to the CloudFront distributions of the rules reference and Encounter Builder. That's the same pattern as `/api/pfsrd2` on every app. No CORS is needed, and the Lab doesn't change.
 
 ## 3. Signing in, and which token the Lab accepts
 
 - **The rules reference stays public.** It gets an optional *Sign in* (the account menu from TEAM.md's common patterns) and its own public PKCE client in auth-service. Per sso.md, a visitor is never sent to the auth host just to check whether they're signed in. With an SSO session, clicking *Sign in* returns without a form.
-- **The Lab API accepts the other apps' SPA tokens on its read routes.** On `GET /search` and `GET /creatures/{id}/ref` only, its audience allowlist adds the SPA client ids of the rules reference, Let's Roll and EB. The owner check still uses `sub`, and writes still need the Lab's own client or `ml.write`. This follows public-api.md's decision 3 (SPA tokens aren't scope-checked) without adding a token exchange. A third-party client uses a PAT with `ml.read`, as before.
-- **Let's Roll** can call the Lab only with a token from auth-service. Until Let's Roll signs in through auth-service (the M4 cut-over), its tab stays off in that environment.
+- **The Lab API accepts the other apps' SPA tokens on its read routes.** On `GET /search` and `GET /creatures/{id}/ref` only, its audience allowlist adds the SPA client ids of the rules reference and EB. The owner check still uses `sub`, and writes still need the Lab's own client or `ml.write`. This follows public-api.md's decision 3 (SPA tokens aren't scope-checked) without adding a token exchange. A third-party client uses a PAT with `ml.read`, as before.
+- **Let's Roll goes through its own server.** Its browser holds a Rails session, not a bearer token (it signs in as a confidential client and keeps no access token). Two LR routes proxy `/search` and `/ref`. LR's server calls the Lab with its service token (`aud = monster-lab-<env>-svc`, scope `ml:read`) and `on_behalf_of: <sub>`, the dice service's pattern (dice-service.md). The Lab trusts `on_behalf_of` only with that scope, and only on these two read routes, where it stands in for the token's `sub` in the owner check. auth-service grants `ml:read` to LR's service client. LR needs no `/api/ml/*` route.
 
 ## 4. Adding one to an encounter
 
@@ -51,6 +51,7 @@ Three apps show Lab creatures: the rules reference (pfsrd2-display's site), Let'
 
 - monster-lab: `GET /search`, `/ref` readable by other apps' SPA clients and anonymously when shared, the share switch, licence and credits in `json`, Report, admin hide, and withdraw.
 - auth-service: a public PKCE client for the rules reference.
-- 521-infra (infra-frontend): an `/api/ml/*` behaviour on the rules reference, Let's Roll and EB distributions, staging then prod.
+- 521-infra (infra-frontend): an `/api/ml/*` behaviour on the rules reference and EB distributions, staging then prod.
+- monster-lab and 521-auth: the `monster-lab-<env>-svc` audience, `ml:read` granted to lets-roll's service client, and `on_behalf_of` on `/search` and `/ref`.
 - encounter-builder: pfsrd2-display's `LabCreatureSearch`, the rules reference's sign-in and Monster Lab page, and EB's picker tab.
-- lets-roll: a MonsterSearch tab and storing `content_ref` from `/ref`, after its auth-service cut-over.
+- lets-roll: two proxy routes, a MonsterSearch tab, and storing `content_ref` from `/ref`.
