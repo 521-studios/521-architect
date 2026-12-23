@@ -80,7 +80,7 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 - **`read_level`** is what the numbers read as (the design's formula), and it's advisory. When it drifts from `level`, the Lab offers a `level` step. It never blocks.
 - **A `level` step has a mode.**
   - `keep`: the numbers stay and their parts are re-explained, so some bonus becomes level and training can change with it.
-  - `move`: each number that exists at that step moves by the by-level table difference (NPC Core p. 228). An item added by a later step already starts at the new level.
+  - `move`: each number that exists at that step moves by the by-level table difference. NPC Core p. 228 (AoN 3412) gives the rule, and the tables are GM Core's creature-building tables: find the column (extreme, high, moderate, low…) the number is nearest at the old level, and add that column's difference between the two levels. An item added by a later step already starts at the new level.
 - **HP from Con** uses the level at that point in the replay, so replay can't loop.
 - **The encounter budget uses `level`,** the level on the block (Devon, 2026-12-22). The same rule covers catalog creatures, and EB needs no level maths of its own. `read_level` rides along for display.
 
