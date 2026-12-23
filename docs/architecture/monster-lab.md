@@ -14,7 +14,7 @@ LabCreature {
   json:  {...},                      # the finished block: the replay's result (a cache)
   level: int,                        # the block's level (§3), computed at replay
   read_level: number,                # what the numbers read as (§3), computed at replay
-  updated, public: false             # `public` stored, not exposed until h1hn.8/.9
+  updated, public: false             # shared to the community (§5)
 }
 Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 ```
@@ -98,7 +98,7 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
   - `GET /creatures/{id}/ref` (the EB hand-off, §6).
   - Every write replays and returns the creature. Saves happen as you change: there's no Save.
 - **Scopes:** `ml.read` and `ml.write` for user tokens and PATs (public-api.md; added to auth-service's `userScopeApps`, h1hn.3). There's an OpenAPI spec.
-- **Public and community:** the flag is stored but not exposed until h1hn.8 (licensing) and h1hn.9 (community rules) are decided.
+- **Public and community:** decided by Devon on 2026-12-23 (h1hn.8, h1hn.9). Any creature can be shared, carrying its base's licence. A shared creature is listed and readable by anyone. There's a Report button, Devon can hide a creature, and its author can withdraw it. Placed copies stay as they are. See lab-creatures-elsewhere.md §5.
 
 ## 6. Hand-off to Encounter Builder
 
@@ -125,4 +125,4 @@ Choices inside a template *are* in v1: the `template` step's `selections` go to 
 
 Settled: the encounter budget uses the level on the block (Devon, 2026-12-22, §3).
 
-Open and not blocking the alpha: licensing (h1hn.8), community-library rules (h1hn.9), and the weights in the level formula.
+Open and not blocking the alpha: the weights in the level formula.
