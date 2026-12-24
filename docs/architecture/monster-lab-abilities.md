@@ -39,7 +39,7 @@ The engine still resolves only numbers. An aura's effect on other creatures is p
 
 - **A reskinned ability is still the publisher's mechanics.** It keeps its credit: the base's credit for a base ability, or its `from` entry's credit for a copied one. The GM's new name and flavour are the owner's work, and they're covered by the owner's copyright line (monster-lab #30).
 - **A copied ability (`add … from`) credits its book,** and its `license` counts towards mixed (monster-lab.md §5, h1hn.44). A legacy ability copied onto a remastered creature makes the creature mixed, so it stays private.
-- **A condition** credits its entry's book. It uses the creature's edition's version of the condition, following `alternate_link`: Player Core's for remastered, the Core Rulebook's for legacy. That way adding Off-Guard to a legacy creature doesn't make it mixed.
+- **A condition** credits its entry's book. It uses the creature's edition's version of the condition: Player Core's for remastered, the Core Rulebook's for legacy, so adding Off-Guard to a legacy creature doesn't make it mixed. The version is found through `alternate_link`, as for other content (h1hn.47). pfsrd2-data's conditions carry no `alternate_link` yet (0 of 98), so that gap is filed with the pfsrd2 lane, and this step waits on it.
 - **An authored ability** has no published source and adds no credit. It never makes a creature mixed.
 
 ## 4. Level impact: the GM's scale, calibrated from the data
