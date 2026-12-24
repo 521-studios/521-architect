@@ -1,6 +1,6 @@
 # Monster Lab: reskinned, authored and condition abilities (`h1hn.45`, `h1hn.46`)
 
-**Status: DRAFT, for Devon. Not scheduled, and nothing is built.** Devon, 2026-12-24: abilities should be reskinnable (a troglodyte's Stench becomes a Nano Swarm Field with the same mechanics), their values adjustable (DC, range, damage, duration, penalty), and GMs should be able to author new ones. Level impact can't be computed exactly, so the GM gets a scale from strongly negative to strongly positive, with published examples at each step.
+**Status: ACCEPTED (Devon, 2026-12-24). Not scheduled, and nothing is built.** Devon, 2026-12-24: abilities should be reskinnable (a troglodyte's Stench becomes a Nano Swarm Field with the same mechanics), their values adjustable (DC, range, damage, duration, penalty), and GMs should be able to author new ones. Level impact can't be computed exactly, so the GM gets a scale from strongly negative to strongly positive, with published examples at each step.
 
 Devon added (h1hn.46): a creature can carry conditions as part of its design ("sickened from the smoke"), with their effect on level. Conditions are just very structured abilities, so both share one model and one impact scale. This is design time only, separate from in-play conditions, which belong to Let's Roll (content-ref.md, monster-lab.md §7).
 
@@ -12,7 +12,7 @@ An ability is the object pfsrd2 already prints, such as `stat_block.interaction_
 
 Two fields are added, both kept inside the ability, so the ContentRef wrapper is untouched (content-ref.md):
 - **`from`:** `{game_id, version, name}`, the published ability an ability came from. It's either a standalone monster ability (`monster_abilities/`, e.g. Aura) or a named ability on a published creature. It has the same shape as h1hn.43's `add … from`.
-- **`impact`:** the GM's rating, from −2 to +2 (§4).
+- **`impact`:** the GM's rating, from −3 to +3 (§4), with the calibrated rating kept beside it when there is one.
 
 ## 2. Steps: mostly existing kinds
 
@@ -46,9 +46,10 @@ The engine still resolves only numbers. An aura's effect on other creatures is p
 
 `level` stays the GM's accepted value (monster-lab.md §3). The scale feeds only the advisory `read_level` and the editor's hint.
 
-- **The scale** has five steps: strongly negative, negative, neutral, positive and strongly positive (−2 to +2). It's set per added, changed or authored ability, and it's neutral until the GM picks.
+- **The scale has seven steps** (Devon, 2026-12-24: finer than five): −3 to +3, from strongly negative through neutral to strongly positive. It drops to five only if the fit can't separate seven; the engine's PR says which, with the counts per step. It's set per added, changed or authored ability, and it's neutral until the GM picks.
+- **The GM may override a calibrated rating** (Devon). The calibrated rating stays visible beside the GM's choice ("calibrated: negative; you: strongly negative"), and the GM's choice is the one used.
 - **Where the examples come from:** a fit over the corpus, in the same 521-engine tool that fitted `LEVEL_WEIGHTS`. For every creature, the residual is printed level − `calculatedLevel` (what its numbers read as). Regress the residuals on which named abilities a creature has (abilities with ≥ N occurrences, standalone `monster_abilities/` by game_id, others by normalised name). Ridge regression is used because abilities co-occur. An ability's coefficient is the level its presence is worth beyond the numbers.
-  - The coefficients are cut into the five steps, with thresholds from their distribution (the engine picks them and reports them in its PR). Each step's examples are its most common abilities, so a GM sees familiar ones (Grab, Frightful Presence, Regeneration…).
+  - The coefficients are cut into the steps, with thresholds from their distribution (the engine picks them and reports them in its PR). Each step's examples are its most common abilities, so a GM sees familiar ones (Grab, Frightful Presence, Regeneration…).
   - The template abilities with a known level change (the 22 templates in §3) are a check on the fit, not an input to it.
   - The output is a checked-in table, like `LEVEL_WEIGHTS`, re-fitted when the data changes. Nobody picks the examples by hand.
 - **Conditions are calibrated from published modules, not from the regression.** Scenarios scale encounters by applying conditions where they'd otherwise apply the weak adjustment or remove a creature. For example, "To accommodate a group of four PCs, the agents have the sickened condition", and Challenge Points sidebars do the same. A first grep of the committed corpus finds about 56 such scaling lines that name a condition or the weak adjustment.
@@ -56,14 +57,15 @@ The engine still resolves only numbers. An aura's effect on other creatures is p
   - **Who mines it:** the corpus is private and the `corpus` lane owns it. That lane drafts the case list beside the corpus (fidelity-key rules: names and numbers only, never book prose), and 521-architect checks it. 521-engine fits the per-condition values and checks in only the numbers and citations (book code and page).
   - The engine already sees part of a condition's effect in `calculatedLevel`, because the numbers changed. A condition's scale step is the calibrated total minus that part, so it isn't counted twice.
   - A condition with too few cases borrows from the conditions it's built from (sfc6's carried effects). The editor says when a value is borrowed.
-- **Effect on `read_level`:** each rated ability adds its step's median coefficient. The editor shows "+0.4 level from Nano Swarm Field (you rated it positive)", and the usual `level` step is offered when `read_level` drifts. It never blocks.
+- **Effect on `read_level`** (Devon: impact feeds the advisory `read_level`; it adjusts the level Monster Lab shows and never restricts): each rated ability adds its step's median coefficient. The editor shows "+0.4 level from Nano Swarm Field (you rated it positive)", and the usual `level` step is offered when `read_level` drifts. It never blocks.
 - **A changed value on a published ability** (Stench DC 30 → 32) is rated the same way. The DC's own effect is already in `calculatedLevel` when it's a structured field, so the scale covers only what the numbers can't see.
 
-## 5. Open questions for Devon
+## 5. Decisions (Devon, 2026-12-24)
 
-1. Should the GM's impact rating feed `read_level` (as above), or only be shown as a hint? A condition's value is calibrated, so should the GM still be able to override its rating?
-2. Five steps (−2…+2), or more?
-3. Should authored abilities be shareable once sharing is open? They're the GM's own text, so they don't affect the licence, but they're visible to everyone when shared.
+1. Impact feeds the advisory `read_level`. It adjusts the level Monster Lab shows and never restricts.
+2. The GM may override a calibrated rating, and the calibrated one stays visible.
+3. Authored abilities may be shared once community sharing is open, under the same licence and mixing rules (§3, monster-lab.md §5).
+4. The scale is finer than five steps: seven, if the data supports it (§4).
 
 ## 6. Build order (when scheduled)
 
