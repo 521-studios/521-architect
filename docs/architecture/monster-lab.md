@@ -43,13 +43,14 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 | `template` | `game_id`, `version`, `name`, `selections?` | pfsrd2-data-api `POST /templates/apply`, sent the creature as edited so far |
 | `bonus` | `target` (JSON Pointer, list items as `@<lab-id>`), `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
 | `set` | `target`, `value` | 521-engine |
-| `add` / `remove` | `section`, `item` (catalog ref or hand-written) | 521-engine |
+| `add` / `remove` | `section`, `item` (hand-written) / `target` (`@<lab-id>`, as for `bonus`) | 521-engine (`hfw3`) |
 | `equip` / `unequip` | `item` (catalog or composed ref), `replaces?` (a Strike's lab-id) / `target` (a gear entry's lab-id) | 521-engine; cascades to Strikes, AC, speed (`o3q0`, encounter-lifecycle-bridge.md) |
 | `training` | `skill` or `perception`, `rank` | 521-engine |
 | `level` | `by` (a difference, ±n), `mode` = `keep` or `move` (§3) | 521-engine with the by-level tables |
 | `roadmap` | `road_map`, `toughness`, `level` | 521-engine with the by-level tables |
 
 - **A number the GM types is stored as a `bonus`, not a `set`.** Typing Stealth 15 over 10 stores +5, so switching off an earlier step still recalculates it. `set` is for things that aren't sums: wording, actions, dice, damage type, size, name, notes.
+- **`add` and `remove`** (hfw3, agreed by monster-lab and 521-engine 2026-12-24). `add` appends a hand-written item to the end of its section's list, and applyStep tags it with the step's id as origin (§2), so replays give it the same lab-ids. A skill is added with `training` instead, which keeps the skill list alphabetical (§4). `remove` takes the item's `@<lab-id>` pointer. A missing item makes either step wait; a target that isn't a list item fails it. Adding a catalog item isn't in this slice: Strikes come through `equip`.
 - **`template` uses the ContentRef spec shape** (content-ref.md, Kinds): `{kind:"template", id, on, v:1, params:{game_id, version, name, selections?}}`. EB still writes the legacy `{template_game_id, template_name}`, and lets-roll's `ResolvedCreature` reads only that today. Teaching it the spec form is h1hn.7's lets-roll part, and it must ship before the Lab hands any ref to EB.
 - **Elite and Weak are ordinary `template` steps** and run in stack order through `/templates/apply`, like any other template. The design sketch applied them last and allowed only one; stack order is more consistent, and monster-lab agrees. 521-engine to confirm (h1hn.5).
 - New kinds are new `kind` values, and old steps keep their `v`. Class levels on a creature (h1hn.10, after the alpha) will be one: a step that raises the level itself and brings the class's training, features and feats. Mod elements are open, so EB and PT pass Lab steps through unread (content-ref.md).
