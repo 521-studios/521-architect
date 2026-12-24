@@ -70,7 +70,7 @@ elements:
     items:               # treasure
       - {name: minor healing potion, qty: 2, level: 1, hidden_dc: 18, value_gp: 4, subtier: 1-2}
     coin: {pp: 0, gp: 5, sp: 0, cp: 0}
-    exits: [{to: A2, kind: door}]   # area or hex: secret | locked | one-way | stairs | door | open
+    exits: [{to: A2, kind: locked, secret: true}]   # area or hex. kind as the EB API's Exit (vwum): locked | stuck | one_way | stairs | teleport; omit for an ordinary open way or door. secret: true where hidden (dc where printed)
     gate: {kind: precondition, depends_on: E1}   # precondition | state | repeat | wandering. Not `on`: YAML 1.1 reads a bare `on` as true
     variants:            # scaling: one entry per subtier or party-strength step
       - {when: "subtier 3-4", creatures: [...]}
@@ -113,7 +113,7 @@ elements:
 | **Affliction** | A stat entity with its type, save, onset and stages (`agle`), reachable from the creature, hazard or item that carries it. |
 | **Treasure** | Each item is in the encounter or room where the book places it, with its quantity and any hidden or identify DC. Coin amounts match. The module's total stays within the book's per-level budget, and EB reports any difference. |
 | **Treasure table or random loot** | A table the GM rolls on (a d% or d20 loot table, a random-encounter table) is stored as a table, and a rolled result can be placed or released. |
-| **Map** | The chapter map with keyed areas. Each encounter's crop shows its area (`muz0`). Exits follow the book's connections, including secret, locked and one-way ones (`vwum`). A hex map has one node per keyed hex. |
+| **Map** | The chapter map with keyed areas. Each encounter's crop shows its area (`muz0`). Exits follow the book's connections, including secret, locked and one-way ones, carried in the Exit's `kind` and `secret` fields, not only its label (`vwum`, encounter-builder-api #102). A hex map has one node per keyed hex. |
 | **Gates and repeats** | Preconditions ("only after X"), state gates ("if the alarm was raised") and repeatable or wandering encounters are modelled as such, not split into copies (`d886`). |
 | **Alternative resolution** | Fight or social branches, surrender and morale outcomes are each recorded, with their XP (`n4ol`). |
 | **Subsystems** | Victory points, influence, chases, research and similar are recorded with their thresholds and awards. Running them is out of scope; EB gives a page reference and the XP. |
