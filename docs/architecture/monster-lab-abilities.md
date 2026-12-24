@@ -21,7 +21,7 @@ Two fields are added, both kept inside the ability, so the ContentRef wrapper is
 | **Reskin** (rename, re-flavour, swap flavour traits) | `set …/@<id>/name`, `edit_text` on the flavour, `add`/`remove` on `traits`, all sharing a `group` | `edit_text` and `group` |
 | **Change a structured value** (DC, range, damage dice) | `bonus` or `set` on the field. The printed text follows (h1hn.21, proseSpan) | no |
 | **Change a number that's only in the prose** (Stench's −2 circumstance, "1 minute") | `edit_text` | yes |
-| **Copy a published ability** from another creature or `monster_abilities/` | `add` with `from` (hfw3, h1hn.43) | no |
+| **Copy a published ability** from another creature or `monster_abilities/` | `add` with `from` (hfw3, h1hn.43). From a creature, its numbers move to the open creature's level (monster-lab.md §1, h1hn.11) | no |
 | **Author a new ability** | `add` with a hand-written ability. The editor offers the structured fields, so later steps can target them | no |
 | **Give the creature a condition** (Sickened 1, Fatigued) | `condition {key, value?}`. 521-engine's Phase 4 `condition()` changes the numbers, and the step adds an ability entry naming it (below) | yes |
 
