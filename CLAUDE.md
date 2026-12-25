@@ -36,6 +36,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── account-avatar.md              # Account avatar on auth-service: upload, picture claim (4v96)
     │   ├── monster-lab.md                 # Monster Lab: step stack, server replay, level, EB hand-off (h1hn)
     │   ├── monster-lab-abilities.md       # Reskinned/authored abilities, design-time conditions, impact scale (h1hn.45/.46)
+    │   ├── labs.md                        # Shared Lab model: choices, .js records, embedding, export standard, Character Lab (fc82)
     │   ├── entry-ids.md                   # pfsrd2 entry UUIDs; game_id becomes a secondary key (quck)
     │   ├── lab-creatures-elsewhere.md     # Lab creatures in the rules reference, Let's Roll, EB (h1hn.20)
     │   ├── extraction-roadmap.md          # Monolith decomposition plan and principles

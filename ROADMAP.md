@@ -108,8 +108,12 @@ These apply to every app. The full text lives in TEAM.md rule 8 and in the PM's 
 ## Later
 
 - Decomposing lets-roll, in the order set out in [auth-service.md](docs/architecture/auth-service.md) (M5). This includes moving games, members and characters out of lets-roll, behind either a shared service any app can use, or DynamoDB (`gonf`). The campaign service (`6gju`, Devon 2026-12-22): "right now we have no shared place for the character icon, so leave it as let's roll owned, and we'll eventually have to pull a campaign service out of this for everyone to share". It would hold games, members, characters and their portraits for every app. It's not scheduled.
-- 521-engine: conditions and templates.
-- Monster Lab and Treasure Lab.
+- 521-engine: conditions are built, and templates match the Go engine. Phase 6 is next (Devon approved it, 2026-12-24): the JS engine runs inside pfsrd2-data-api behind a `go|js` switch.
+- **The Labs** (`fc82`, Devon 2026-12-25): every kind of game object gets a Lab, built on one shared platform. Each is useful alone and can be embedded in the other apps, and each edits the object on its own stat block. Design: [labs.md](docs/architecture/labs.md) (521-architect). 521-engine knows it's coming and has no work on it yet.
+  - **Monster Lab** (`h1hn`): in alpha, and the testbed for the rest.
+  - **Character Lab:** build a player character and level it up. Finished choices use a published JSON standard that can be imported and exported.
+  - **Item Lab** (Treasure Lab): put runes, materials and spells on an item, or write one. It builds on `yyt3`.
+  - **Spell Lab, Feat Lab and Hazard Lab:** alter or write one of each. Ideas so far.
 - The dice service (`ej33`): die rolling moves out of lets-roll into a shared service any app can use. Design: [dice-service.md](docs/architecture/dice-service.md).
 - The 521 viewer (`mchw`, Devon 2026-12-17: "eventually"). The lets-roll player viewer is remade as a standalone table display, and the GM can push art to it (`mchw.1`, `mchw.2`). The viewer works on its own and shows whatever is pushed to it. Rolls, party and art are each opt-in sources, and a GM who never pushes art never sees the controls. Encounter Builder gains chapter-level art and handouts, plus an opt-in "push to viewer" (`mchw.3`). Encounters already hold inline images and map crops. It needs image upload and storage (EB's presigned-upload pattern), a push channel, viewer and GM tokens from auth-service, and an API-first push endpoint (`8l2c`).
 - Open-sourcing pfsrd2-data-api and pfsrd2-display.

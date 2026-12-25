@@ -1,0 +1,317 @@
+# The Labs: one model for building anything (`fc82`)
+
+Status: **PROPOSED** (521-architect, 2026-12-25). Devon decides the points in §12. Nothing here is scheduled. 521-engine knows this is coming and has no work on it yet.
+
+Devon (2026-12-25): the engine must get ready for a character creator, called **Character Lab**. The data should look much like our other JSON, but it can hold slots where the player makes a choice, and data files can be `.js` so a record can carry its own rules. The finalized state of any set of choices gets a published JSON standard that can be imported and exported. And "we also need to be ready for item lab and spell lab and feat lab and....". Two more points from the same day shape everything below: "monster lab is really a prototype for an embeddable application that can be used in other apps to make game objects", and "my goal with all of these is stat block first editing so it always feels idiomatic".
+
+So this describes one model that every Lab shares. A Lab is a component that edits one game object on its own stat block. It runs inside other apps, and its own site is one more host. A new Lab should be mostly data. Monster Lab (`h1hn`) is the evidence and the testbed, so expect this to change as Devon and outside testers use it.
+
+## 1. The Labs
+
+Each Lab is useful with no other 521 app (TEAM.md). What it makes can also be used by the others, and that's opt-in.
+
+| Lab | On its own, it lets you | State |
+|---|---|---|
+| **Monster Lab** (`h1hn`) | alter a published creature or build one, and see where every number comes from | Alpha |
+| **Character Lab** (`fc82`) | build a player character, level it up, and take it away as a file | This doc prepares it |
+| **Item Lab** | put runes, materials and spells on an item, or write a new one | Applying is mostly built (`yyt3`, §7) |
+| **Spell Lab** | alter a published spell or write one | Idea |
+| **Feat Lab** | write a feat, including one that offers choices | Idea |
+| **Hazard Lab** | alter or write a hazard, haunt or affliction | Idea. Encounter Builder has an editor for these (`gql1.7`) |
+
+Classes, ancestries, backgrounds and templates could each get a Lab later. The model has to allow them, but nothing else here depends on them.
+
+## 2. What every Lab shares
+
+```
+LabRecord {
+  id, owner (sub), type,             # "creature", "character", "item", "spell", "feat"…
+  name,
+  base:  ref | null,                 # the published record it starts from; null = from scratch
+  steps: [Step],                     # the truth, in order
+  json:  {...},                      # the finished record, replayed from the steps (a cache)
+  public
+}
+Step := { kind, id (ULID), on, group?, params, v, engine_version? }
+```
+
+This is Monster Lab's model (monster-lab.md §1) with `type` added. These parts carry over unchanged:
+
+- The steps are the truth and `json` is a cache. Replay runs on the server, and the screen runs the same engine for instant feedback.
+- A step can be switched off. A step that can't apply waits with its reason, and is never deleted or refused.
+- Items inside a record are targeted by lab-id, never by position.
+- `group` makes several steps one entry in the history. `from` credits published content. `edit_text`, `set`, `bonus`, `add` and `remove` work on any record.
+- ORC and OGL content may mix, and a mixed record can't be shared (monster-lab.md §5). Mixed is computed at replay from the licence of each piece.
+- Sharing, Community search, Report, hide and withdraw (lab-creatures-elsewhere.md §5).
+
+**What a new Lab adds** is one type definition and a stat block to edit:
+
+| Part | Monster Lab's answer | Character Lab's |
+|---|---|---|
+| Document shape | pfsrd2 creature | the same calculated blocks, plus the build (§7) |
+| Starting point from scratch | `roadmap` step | the character record's own choices (§5) |
+| Step kinds allowed | template, training, level… | `choice`, equip, plus the general ones |
+| What tapping each part does (§3) | number, line, list item, trait, Strike… | the same, plus feats, boosts and class features |
+| Advisory check | `read_level` | choices left open, prerequisites not met |
+| Rules it needs | by-level tables, templates | class, ancestry, background and feat records |
+
+## 3. Editing happens on the stat block
+
+Every Lab shows the object as the books print it, and you change it by tapping the part you want: a number, a word, a line, a trait. Forms, wizards and side panels support that and never replace it. This holds when a Lab is embedded too.
+
+**Two parts share the work, as Monster Lab does today:**
+
+- **pfsrd2-display draws the block and knows where each part is.** Its creature block already wraps parts in `Editable` with their path in the JSON, asks the host `editLabel(path)` whether a part can be changed, and calls `onEdit(path)` on a tap. `editSpan`, `editNote` and `editing` cover text spans, marks and the open editor. It never learns about steps.
+- **The Lab's type definition says what a tap does.** It maps a kind of path to an editor and the step it writes: a number to `bonus`, a word to `set`, prose to `edit_text`, a list to `add` and `remove`.
+
+**What has to be added:**
+
+- Only the creature block has these hooks. The item, spell and hazard blocks need the same ones, and a feat block and a character block don't exist yet. A new Lab's first job is its block.
+- **Choices show on the block where their result goes.** An open choice is a blank line in the right place: "Fighter feat 2nd: choose". Tapping it lists the options, and tapping an answered one changes it. So a choice says where it belongs (`at`, §5), and the block draws open ones there.
+- Building a character is filling in the blanks on a character sheet. A guided path can walk you from blank to blank, on the same block.
+
+## 4. A Lab inside another app
+
+Encounter Builder edits a creature in its row. Let's Roll opens one at the table. Character Lab opens an Item Lab on a sword. All of them use the same component.
+
+### The contract
+
+```jsx
+<Lab
+  type="creature"
+  value={{ name, base, steps }}      // or null to start from scratch
+  allow={{ steps, choices }}         // optional: what this host permits
+  getToken={fn}                      // optional: the host's token, asked for when needed
+  onChange={(record) => …}           // after every completed replay
+  onClose={() => …}
+/>
+```
+
+- **In:** the record's base and steps. **Out:** the same record with its steps, the finished object (`json`), the choices still open, `mixed` and the licence. It's the shape of §7's file, so a host stores, exports or passes on one thing.
+- **The host owns the record.** The Lab holds nothing a host can't see, and undo works while it's open. There's no Save button, because every change is reported as it completes.
+- **`onChange` never delivers a half-finished object.** While a replay can't finish, the steps are reported as pending, without `json`.
+- **A Lab inside a Lab** is the same contract. The sword's whole edit comes back as one `equip` step on the character, holding the sword's own record. One undo in the character removes it.
+
+### Storage and sign-in
+
+- **By default the result is stored by the host**, in the row it was opened from. Customising one goblin in one encounter doesn't put it in anyone's library.
+- **"Save to my library"** is a separate action that writes to the Labs service, for reusing or sharing the thing.
+- **The numbers are still checked on a server.** The Labs service gets a stateless replay route: base and steps in, finished object out, nothing stored. monster-lab.md §6 already plans one for Encounter Builder. A host's server uses it if it must trust the numbers. It reads only published data, so it needs no sign-in, only a rate limit.
+- **The Lab never signs anyone in** and keeps no token. It asks the host for one, and only for the library. Signed out, it edits normally and the library is hidden, so Encounter Builder's no-sign-in mode keeps working.
+- **What must change for the library:** other apps' tokens are accepted only for reading today (lab-creatures-elsewhere.md §3). Saving from inside another app means accepting them for writes, or a token exchange. 521-Auth should weigh in when it's scheduled. Let's Roll's browser holds no token, so its server passes the call on, as it does for reads.
+
+### Packaging
+
+**Recommended: a React package**, pinned by commit like pfsrd2-display. Every app that would host a Lab uses React 18 and pfsrd2-display already.
+
+| | For | Against |
+|---|---|---|
+| **React package** | sits in the page: same stat block, fonts, focus and undo; no second sign-in | each host updates its pin, and carries the engine (loaded only when a Lab opens) |
+| **iframe** | always current; works on any site | a separate page inside the page: sizing, focus and keyboard break, which is what stat-block-first editing can't afford; sign-in inside a frame is fragile |
+| **Web component** | works outside React | still ships React inside for us, for no gain today |
+
+An iframe or a web component could wrap the package later, if someone outside 521 wants a Lab.
+
+**Standalone, the Lab's own site is one more host:** the component, plus a library, Community search, sharing and export. If the site needs something the contract doesn't offer, the contract is wrong. That keeps both uses honest.
+
+**This revises one rule for Encounter Builder.** It may not change a Lab creature's numbers itself (monster-lab.md §6), and that stays. But "made in the Lab" will mean the Lab opened in the row, not a trip to another site.
+
+## 5. Choices
+
+### In the data
+
+A record may have `choices`. (The name `slots` is taken: 521-engine doc 02 uses it for open attachment points in the graph.)
+
+```js
+choices: [
+  { id: 'key-attribute', name: 'Key attribute', level: 1, at: '/character/boosts',
+    options: ['str', 'dex'],
+    effects: [{ target: 'attributes.{pick}.boosts', value: 1 }] },
+
+  { id: 'fighter-feat-2', name: 'Fighter feat', level: 2, at: '/character/feats',
+    from: { type: 'feat', traits: ['fighter'], level: { max: 2 } } },
+
+  { id: 'skills', name: 'Trained skills', level: 1, at: '/stat_block/skills',
+    count: { node: 'attributes.int', plus: 3, min: 0 },
+    from: { list: 'skills' },
+    effects: [{ target: 'skills.{pick}.rank', value: 1, bonus_type: 'rank' }] },
+]
+```
+
+- **`id`** is unique in its record and never changes, because saved answers name it.
+- **`level`** is when the choice opens.
+- **`at`** is where on the block the choice is shown and tapped (§3).
+- **`options`** is a fixed list. **`from`** is a declarative filter over published records, or a named list. A record uses one of the two.
+- **`count`** is how many picks, 1 if omitted. It can follow a number on the character.
+- **Picking a record** (a feat) loads that record, and its own `choices` open in turn. **Picking a value** (a skill) runs the choice's `effects`, with `{pick}` filled in.
+- It's all declarative, so user-written records may have choices too.
+
+**Everything about a character is a choice.** A built-in `pf2e:rules:character` record offers ancestry, heritage, background, class, attribute boosts and level. A new character is that record with nothing answered.
+
+### The answers
+
+One step answers one pick:
+
+```json
+{ "kind": "choice", "id": "01JF…", "v": 1,
+  "params": { "slot": "01JE…/fighter-feat-2",
+              "pick": { "game_id": "…", "version": "1.0", "name": "Intimidating Strike" } } }
+```
+
+- **`slot`** is `<the step that brought the record>/<choice id>`, or `root/<choice id>` for the character record. The same feat taken twice is two steps, so their inner choices can't be confused.
+- **`pick`** is a published ref, `{ "value": "athletics" }`, or a user-written record (§8).
+- **Order doesn't matter.** The engine's replay retries waiting answers, in their stored order, until a pass applies none. A fourth trained skill applies once Intelligence allows it, wherever its step sits. This lives in the engine and not in its callers, so the browser and the server agree.
+- **Changing an early choice** makes the answers under it wait. Going from fighter to wizard keeps the fighter feats, marked waiting, and going back restores them.
+
+### The player is never blocked
+
+A pick outside the list, or one whose prerequisites aren't met, is allowed and marked. This is the GM-freedom rule (521-engine docs 09 and 10). In pfsrd2-data 4,717 of 7,838 feats have a prerequisite, and it's prose ("expert in *Athletics*"), so at first the screen shows the text and checks nothing.
+
+## 6. Data files that carry rules
+
+### What PSRD-Engine does
+
+Each record there is ordinary pfsrd JSON plus an `apply` block of variables, modifiers, list and set changes, and conditions, along with `dependencies`. The rules are strings such as `"$.floor($.getVariable(renderable, this, '$.inquisitor.level') / 3) + 1"`, compiled at run time with `Function(...)`. Rules can take parameters from a query string on the record's URL.
+
+- **Keep:** the record and its rules sit side by side; most rules are data (many formulas are plain numbers); a rule can carry one small formula of its own; a record can be loaded with parameters, which is what a choice answer is.
+- **Don't keep:** compiling strings at run time. 521-engine doc 06 rules it out (Devon, 2026-11-10), and the sites' security policy forbids it.
+- **It has no choice model.** That part of this design leans on what Devon has described of PCGen's CDOM. PCGen's source wasn't to hand, so Devon should correct anything here that CDOM did better.
+
+### The proposal: `.js` is what we write, JSON is what we serve
+
+```js
+// pf2e/records/classes/fighter.js
+export default {
+  id: 'pf2e:class:fighter',
+  source: { game_id: '…', version: '1.0' },
+  choices: [ /* §5 */ ],
+  effects: [
+    { target: 'hp.max', compute: ({ graph }) => 10 * graph.resolve('level') },
+  ],
+};
+```
+
+- **The build** takes each function out, gives it a `cmp:<hash>` id in the engine bundle, and writes the record as plain JSON naming that id. This is the existing rule for vetted compute, with a nicer way to write it.
+- **Everything downstream sees only JSON** plus the reviewed bundle: storage, the API, saved records, the browser, and Go through goja.
+- **Functions stay pure** (doc 06): no dates, randomness or I/O.
+- **The id has to change when any code the function uses changes.** Today it hashes one function's own source, which misses a changed helper. The build will hash the function with its helpers included (521-engine agrees).
+- **Records live in 521-engine, as overlays on pfsrd2 records.** An overlay holds the mechanics and names the record it belongs to. The text, traits and licence stay in pfsrd2-data. The parser regenerates pfsrd2-data and validates it against JSON schemas, so hand-written code there would be overwritten or rejected. It also means a record can never name a function the bundle doesn't have.
+
+### What the data gives us already
+
+| Records | Structured now | Still prose |
+|---|---|---|
+| 43 classes | HP, key attribute options, proficiency ranks, an advancement table with regular names ("skill feat", "fighter feat") | "your choice of Acrobatics or Athletics"; what a feature changes; subclasses, which have no records yet (`PFSRD2-Parser-fzry`) |
+| 66 ancestries, 421 heritages | boosts, HP, size, speed, senses, languages with a `choices` list | what a heritage changes |
+| 550 backgrounds | boosts, and skills and feats already as `choices` lists | a few conditions |
+| 7,838 feats | level, traits, archetype | prerequisites, effects |
+
+A tool can draft many of the choices from this: the advancement tables, boosts, background training and languages. People then write the rest, class by class. **A record with no overlay still works:** it shows its text and changes no numbers, so Character Lab can ship before every feat is encoded, and says which ones aren't.
+
+## 7. The published standard
+
+One file format for every Lab, for exporting, importing, and other people's tools.
+
+```json
+{
+  "format": "521-lab-record",
+  "format_version": "0.1",
+  "type": "character",
+  "system": "pf2e",
+  "name": "Valeros",
+  "base": null,
+  "steps": [ { "kind": "choice", "id": "…", "v": 1, "params": { } } ],
+  "json": { },
+  "open": []
+}
+```
+
+- **It holds the choices and the result.** A tool that only wants the numbers reads `json` and never needs our engine. A tool that wants to change the build edits `steps`.
+- **`open`** lists the choices still unanswered. It's empty in a finished build. An unfinished one can be exported too, and says so.
+- **Only applied steps are exported.** Steps that are switched off or waiting stay in the Lab, as with Monster Lab's `/ref`.
+- **Any set of choices fits.** With `base` naming a record that offers choices, the file is that record's answers, not a whole character.
+- **References work without our database.** Each carries `name`, book and page as well as `game_id`. A `game_id` is a hash of the published citation, so anyone can compute it.
+- **`json` for a character** uses the same blocks as a pfsrd2 creature for everything calculated: AC, saves, HP, skills, Strikes. The stat block display, Encounter Builder and Let's Roll can then read a character with little new work. What a character adds (feats by level, boosts, class features) goes in its own section. The exact schema is the first piece of build work.
+- **No code, ever.** The file is plain JSON, and an overlay's `cmp:` ids don't appear in it.
+- **Documented for outsiders:** a public page with a JSON Schema and worked examples, checked in CI against real exports.
+- **Versions.** It stays at 0.x and may break until Character Lab's 1.0 (TEAM.md). From 1.0, a new minor version only adds, and an importer refuses a newer major version with a clear message.
+
+**Importing is untrusted input.** The server checks size, depth and shape, applies §8, and replays the steps. If the result differs from the file's `json`, the replay wins and the screen says what changed. Unknown step kinds are kept and wait. Unknown top-level fields are ignored. Text is rendered through the display library's sanitised Markdown, never as raw HTML.
+
+**Monster Lab should use this too.** Its saved creature is already `base`, `steps` and `json`, so exporting one means adding the header. It would also close a gap: ContentRef can't carry steps without a base, so a creature built from scratch leaves the Lab today as `json` only, and its recipe stays behind.
+
+**ContentRef needs one change.** It stays how our services hold a creature or an item, and `/ref` converts between the two. But a host that opened a Lab from scratch has to keep the steps, so ContentRef must allow `{modifications, json}` without a `base`. Encounter Builder, Party Treasure and Let's Roll would each have to accept it. It's agreed in content-ref.md before the first host is built.
+
+## 8. Content that users write
+
+- **It never carries executable code** (Devon, 2026-12-25). Only records reviewed and built into the engine can.
+- **The server enforces it** on every write and import, so the screen isn't what we rely on. An effect in a user's record may have only `target`, `where`, `op`, `value`, `from` and `bonus_type`. `compute` and an effect's `condition` are refused, including ones naming an existing `cmp:` id. The check applies to effects and not to every key with that name, because pfsrd2 records use `condition` for other things.
+- **A user who wants more than that** picks a reviewed record that already does it (521-engine doc 09).
+- **A user's record can be used in another Lab:** a Feat Lab feat on a character, an Item Lab sword on a monster. The step holds a full copy, `{ json, lab: { type, id } }`, licence included, taken when it was picked. Later edits don't reach the copy unless its holder asks, which is the rule placed creatures follow today.
+- **Licences carry through.** The copy's licence counts towards mixed. A character with a user's OGL feat and remastered content is mixed, works normally, and can't be shared.
+
+## 9. Item Lab and `yyt3`
+
+`yyt3` is seven-ninths done. pfsrd2-data-api can already say which runes, materials and spells fit an item and apply them, and pfsrd2-display has the picker. **Item Lab must not build a second one.** It adds what `yyt3` doesn't have: saving the result, a history you can switch and undo, items written from scratch, sharing, and export.
+
+Applying a rune becomes a step that calls the existing route, the way a `template` step calls `/templates/apply`. The remaining `yyt3` work stands as it is. The same applied item is what Monster Lab's `equip` takes and what Party Treasure receives, as a ContentRef.
+
+## 10. What's Monster-only today
+
+Nothing here needs changing now. Monster Lab is before 1.0, so stored data and routes can change freely when the second Lab starts (TEAM.md).
+
+| In Monster Lab | For every Lab |
+|---|---|
+| `LabCreature`, `/creatures`, `LABCREATURE#`, `ml.*` scopes | a `type` on the record, the routes and the scopes |
+| `applyStep` turns the document into a creature first | choose the converter by type |
+| `level`, `read_level`, and `level` steps that move numbers by the creature tables | belongs to the creature type. A character's level is a choice that opens others |
+| `training`'s default rank comes from Monster Core | creature only. A character's ranks come only from its records |
+| `roadmap` is the only way to start from scratch | each type names its own starting point |
+| A template's unanswered `selections` silently use defaults | an unanswered choice is `open` and shown |
+| `from` accepts published records only (#83) | also a Lab copy, with its own licence (§8) |
+| The −3 to +3 impact scale is fitted to creature levels (#80) | creature only. Items would compare price and level. Feats and spells have no measure yet |
+| `check` lists the numbers the level move left for the GM to look at (#83) | the list is general; each type says what goes in it |
+| `LabCreatureSearch` in pfsrd2-display | one search component that takes a type |
+| Edit hooks on the creature block only | on every block (§3) |
+| The editor is a page: `Creature.jsx` loads by id, saves to the Lab API and owns the undo history | a component that is given a record and reports changes (§4) |
+
+`group`, `from`, waiting steps, mixed licences, the same-edition offer, sharing and reports are already general.
+
+**One service.** Monster Lab's Go service (sign-in, storage, replay, licences, sharing, reports) would be the same code in every Lab. The proposal is that it becomes the one Labs API, with a type definition per Lab, and each Lab keeps its own site and name. The editor package (§4) works the same way: one package, a type per Lab. Separate services would mean copying it, or a shared library with a deploy per Lab.
+
+## 11. What 521-engine must not rule out
+
+For 521-engine to keep in mind. None of this is a work order. It answered questions on points 2, 4 and 8 and on answer order (2026-12-25), and those answers are included.
+
+1. **`choices` on any record**, and records that open more choices.
+2. **One record applied several times** with different answers. Modifiers are keyed by the record's id today, so two copies of a feat collide. Each application gets its own id, such as `<record id>#<choice path>`, and any node a record adds takes its name from that.
+3. **`{pick}` in an effect's target.**
+4. **Ranks that only go up:** "you become an expert" must not lower a master. The existing highest-wins stacking does this, with `rank` as its own type. For characters, rank becomes a number that records contribute to, not a field a `training` step writes.
+5. **Conditional effects.** `condition` is designed, and `load` refuses it today.
+6. **Text and list operations** on any record, not only through templates.
+7. **No creature-only core** (doc 10, point 8, already agreed). `level` is an ordinary number.
+8. **Compute ids that cover helpers** (§6).
+9. **Size.** A level 20 character is perhaps a hundred records. It has to resolve fast enough for each click, in the browser and under goja. Measure it before building.
+
+`h1hn.10` (class levels on a creature) should read the same class records and choices, so it's the first real test of this design.
+
+## 12. Decisions for Devon
+
+1. **`.js` records are what we write, and the build turns them into JSON plus the reviewed bundle** (§6). Recommended. The alternative is serving and running `.js` data files directly, which the security rules of 2026-11-10 forbid.
+2. **The `.js` records live in 521-engine as overlays on pfsrd2 records** (§6). Recommended. The alternative is putting them in pfsrd2-data beside the parsed JSON.
+3. **One Labs service behind every Lab** (§10). Recommended. The alternative is a service per Lab.
+4. **May an owner export a mixed ORC and OGL record to a file?** Recommended: yes, with both licences in the file and a note that it mixes them. We still refuse to share or list it. The alternative is refusing the export too.
+5. **Labs are embedded as a React package** (§4). Recommended. The alternatives are an iframe or a web component.
+6. **An embedded Lab's result is stored by the host app**, and saving to your Lab library is a separate action (§4). Recommended. The alternative is that everything made in any app also lands in the library.
+7. **Is "Treasure Lab" on the roadmap the same thing as Item Lab?** This doc assumes it is.
+
+## 13. Order, when it's scheduled
+
+1. This doc, and Devon's decisions.
+2. **Monster Lab's editor becomes the component, with its own site as the first host and Encounter Builder as the second.** It needs no character work, and it tests the contract on something people already use.
+3. The character `json` schema and format 0.1, with hand-made examples: one fighter at levels 1 and 5, and one creature from Monster Lab.
+4. The engine pieces in §11, tested with that fighter.
+5. The tool that drafts choices from the data, and the first classes.
+6. Character Lab: its block, then its site. Item Lab can come before or after, since `yyt3` has most of its rules.
+
+`PFSRD2-Parser-fzry` (subclass records) is needed before most classes can be finished.
