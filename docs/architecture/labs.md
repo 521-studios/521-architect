@@ -1,6 +1,6 @@
 # The Labs: one model for building anything (`fc82`)
 
-Status: **DIRECTION DECIDED** (521-architect, 2026-12-25). Devon took the recommendation on all seven points in §12. Still open: his check of §5 against PCGen's CDOM (§6). Nothing here is scheduled. 521-engine knows this is coming and has no work on it yet.
+Status: **DIRECTION DECIDED** (521-architect, 2026-12-25). Devon took the recommendation on all seven points in §12. Still open: his check of §5 against PCGen's CDOM (§6). The first build step is approved (Devon, 2026-12-25): Monster Lab embedded in Encounter Builder (`h1hn.55`). Nothing else is scheduled. 521-engine knows this is coming and has no work on it yet.
 
 Devon (2026-12-25): the engine must get ready for a character creator, called **Character Lab**. The data should look much like our other JSON, but it can hold slots where the player makes a choice, and data files can be `.js` so a record can carry its own rules. The finalized state of any set of choices gets a published JSON standard that can be imported and exported. And "we also need to be ready for item lab and spell lab and feat lab and....". Two more points from the same day shape everything below: "monster lab is really a prototype for an embeddable application that can be used in other apps to make game objects", and "my goal with all of these is stat block first editing so it always feels idiomatic".
 
@@ -87,14 +87,19 @@ Encounter Builder edits a creature in its row. Let's Roll opens one at the table
 />
 ```
 
-- **In:** the record's base and steps. **Out:** the same record with its steps, the finished object (`json`), the choices still open, `mixed` and the licence. It's the shape of §7's file, so a host stores, exports or passes on one thing.
+- **In:** the record's base and steps. **Out:** the same record with every step, including those switched off or waiting, and their `group`s, plus the finished object (`json`), the choices still open, `mixed` and the licence. A host stores that whole record, because it's what reopens the Lab. Exporting (§7) and handing off as a ContentRef each make a smaller copy with the applied steps only.
 - **The host owns the record.** The Lab holds nothing a host can't see, and undo works while it's open. There's no Save button, because every change is reported as it completes.
 - **`onChange` never delivers a half-finished object.** While a replay can't finish, the steps are reported as pending, without `json`.
+- **The `json` it delivers is the server's.** The browser replays each step for instant feedback, but only the server adds the licence credits, so a host that stored the browser's block would drop them. The stateless route below is therefore needed before the first outside host.
+- **Inside, the editor works through a small store** (add, group, edit, remove, rename). A host passes only `value` and `onChange`, and the package supplies an in-memory store. The Lab's own site passes one backed by its API, because each change there is saved on its own. Both stores must pass the same tests, so the site can't come to rely on something a host doesn't get.
 - **A Lab inside a Lab** is the same contract. The sword's whole edit comes back as one `equip` step on the character, holding the sword's own record. One undo in the character removes it.
 
 ### Storage and sign-in
 
 - **By default the result is stored by the host**, in the row it was opened from. Customising one goblin in one encounter doesn't put it in anyone's library.
+- **The host keeps the record beside its ContentRef, not inside it.** In Encounter Builder that's a new field on the monster row, next to `ref`. `ref` stays what it is today (`{base, modifications, json}` with the applied steps, or `{json}` from scratch), and everything else keeps reading only that. A switched-off step must never be in `modifications`, because every reader treats what's there as applied.
+  - The record is the truth and `ref` is made from it. They're written together. A write that changes `ref` without the record drops the record, so reopening never brings back old steps.
+  - The record is the GM's working copy. It isn't sent to players, Let's Roll or Party Treasure.
 - **"Save to my library"** is a separate action that writes to the Labs service, for reusing or sharing the thing.
 - **The numbers are still checked on a server.** The Labs service gets a stateless replay route: base and steps in, finished object out, nothing stored. monster-lab.md §6 already plans one for Encounter Builder. A host's server uses it if it must trust the numbers. It reads only published data, so it needs no sign-in, only a rate limit.
 - **The Lab never signs anyone in** and keeps no token. It asks the host for one, and only for the library. Signed out, it edits normally and the library is hidden, so Encounter Builder's no-sign-in mode keeps working.
@@ -228,7 +233,7 @@ One file format for every Lab, for exporting, importing, and other people's tool
 
 - **It holds the choices and the result.** A tool that only wants the numbers reads `json` and never needs our engine. A tool that wants to change the build edits `steps`.
 - **`open`** lists the choices still unanswered. It's empty in a finished build. An unfinished one can be exported too, and says so.
-- **Only applied steps are exported.** Steps that are switched off or waiting stay in the Lab, as with Monster Lab's `/ref`.
+- **Only applied steps are exported.** Steps that are switched off or waiting stay in the record its host stores (§4), as with Monster Lab's `/ref`.
 - **Any set of choices fits.** With `base` naming a record that offers choices, the file is that record's answers, not a whole character.
 - **References work without our database.** Each carries `name`, book and page as well as `game_id`. A `game_id` is a hash of the published citation, so anyone can compute it.
 - **`json` for a character** uses the same blocks as a pfsrd2 creature for everything calculated: AC, saves, HP, skills, Strikes. The stat block display, Encounter Builder and Let's Roll can then read a character with little new work. What a character adds (feats by level, boosts, class features) goes in its own section. The exact schema is the first piece of build work.
@@ -238,9 +243,9 @@ One file format for every Lab, for exporting, importing, and other people's tool
 
 **Importing is untrusted input.** The server checks size, depth and shape, applies §8, and replays the steps. If the result differs from the file's `json`, the replay wins and the screen says what changed. Unknown step kinds are kept and wait. Unknown top-level fields are ignored. Text is rendered through the display library's sanitised Markdown, never as raw HTML.
 
-**Monster Lab should use this too.** Its saved creature is already `base`, `steps` and `json`, so exporting one means adding the header. It would also close a gap: ContentRef can't carry steps without a base, so a creature built from scratch leaves the Lab today as `json` only, and its recipe stays behind.
+**Monster Lab should use this too.** Its saved creature is already `base`, `steps` and `json`, so exporting one means adding the header. It also carries the recipe of a creature built from scratch, which leaves the Lab today as `json` only.
 
-**ContentRef needs one change.** It stays how our services hold a creature or an item, and `/ref` converts between the two. But a host that opened a Lab from scratch has to keep the steps, so ContentRef must allow `{modifications, json}` without a `base`. Encounter Builder, Party Treasure and Let's Roll would each have to accept it. It's agreed in content-ref.md before the first host is built.
+**ContentRef doesn't change.** It stays how our services hold a creature or an item. An earlier version of this doc wanted it to allow `{modifications, json}` without a `base`, so a host could keep the steps of something built from scratch. The host's record (§4) keeps them instead, so Party Treasure and Let's Roll have nothing to change.
 
 ## 8. Content that users write
 
