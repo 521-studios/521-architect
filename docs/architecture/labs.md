@@ -81,6 +81,7 @@ Encounter Builder edits a creature in its row. Let's Roll opens one at the table
   type="creature"
   value={{ name, base, steps }}      // or null to start from scratch
   allow={{ steps, choices }}         // optional: what this host permits
+  gear={{ steps, onOpen }}           // optional: the host keeps the equipment (below)
   getToken={fn}                      // optional: the host's token, asked for when needed
   onChange={(record) => …}           // after every completed replay
   onClose={() => …}
@@ -106,6 +107,15 @@ Encounter Builder edits a creature in its row. Let's Roll opens one at the table
 - **The numbers are still checked on a server.** The Labs service gets a stateless replay route: base and steps in, finished object out, nothing stored. monster-lab.md §6 already plans one for Encounter Builder. A host's server uses it if it must trust the numbers. Encounter Builder's won't at first, since a GM only changes their own encounter. It reads only published data, so it needs no sign-in, only a rate limit.
 - **The Lab never signs anyone in** and keeps no token. It asks the host for one, and only for the library. Signed out, it edits normally and the library is hidden, so Encounter Builder's no-sign-in mode keeps working.
 - **What must change for the library:** other apps' tokens are accepted only for reading today (lab-creatures-elsewhere.md §3). Saving from inside another app means accepting them for writes, or a token exchange. 521-Auth should weigh in when it's scheduled. Let's Roll's browser holds no token, so its server passes the call on, as it does for reads.
+
+### Equipment belongs to the host, if it keeps any
+
+Encounter Builder keeps a creature's gear in the row's `loadout`, which becomes the party's treasure (encounter-lifecycle-bridge.md, "Gear in the stat block"). One creature can't have two lists of gear, so a host that keeps one passes `gear`, and the Lab stops editing items. The Lab's own site doesn't pass it and keeps item editing.
+
+- **Item editing is off as a whole, not by step kind.** Leaving `equip` and `unequip` out of `allow.steps` isn't enough: the Lab also uses `remove` for weapon Strikes and gear lines, and `add` for plain items. The host's list covers gear lines, worn armor and shields, and which weapons there are. Natural attacks stay in the Lab, and so do number changes on a weapon's Strike.
+- **`onOpen(entry)`** is called when the GM taps a gear line, or asks to add, swap or remove an item. The host opens its own equipment list there, so the tap still works on the stat block.
+- **`steps` are the host's gear changes**, the `equip` and `unequip` steps it already works out from its list. The Lab draws them last, over the record's own steps. Otherwise the GM would swap a sword for an axe in the row, open the editor, and see the sword again. They're for display only: never in the record, its `json`, its history or `onChange`. A Strike they add can't be changed in the Lab, so tapping it calls `onOpen` too.
+- **A record that already has equip steps keeps them.** They can be switched off or undone, but not added to. The host compares its list with the finished block, so an item in both is applied once.
 
 ### Packaging
 
