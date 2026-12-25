@@ -1,6 +1,6 @@
 # The Labs: one model for building anything (`fc82`)
 
-Status: **PROPOSED** (521-architect, 2026-12-25). Devon decides the points in §12. Nothing here is scheduled. 521-engine knows this is coming and has no work on it yet.
+Status: **DIRECTION DECIDED** (521-architect, 2026-12-25). Devon took the recommendation on all seven points in §12. Still open: his check of §5 against PCGen's CDOM (§6). Nothing here is scheduled. 521-engine knows this is coming and has no work on it yet.
 
 Devon (2026-12-25): the engine must get ready for a character creator, called **Character Lab**. The data should look much like our other JSON, but it can hold slots where the player makes a choice, and data files can be `.js` so a record can carry its own rules. The finalized state of any set of choices gets a published JSON standard that can be imported and exported. And "we also need to be ready for item lab and spell lab and feat lab and....". Two more points from the same day shape everything below: "monster lab is really a prototype for an embeddable application that can be used in other apps to make game objects", and "my goal with all of these is stat block first editing so it always feels idiomatic".
 
@@ -14,7 +14,7 @@ Each Lab is useful with no other 521 app (TEAM.md). What it makes can also be us
 |---|---|---|
 | **Monster Lab** (`h1hn`) | alter a published creature or build one, and see where every number comes from | Alpha |
 | **Character Lab** (`fc82`) | build a player character, level it up, and take it away as a file | This doc prepares it |
-| **Item Lab** | put runes, materials and spells on an item, or write a new one | Applying is mostly built (`yyt3`, §7) |
+| **Treasure Lab** | put runes, materials and spells on an item, or write a new one | Applying is mostly built (`yyt3`, §9) |
 | **Spell Lab** | alter a published spell or write one | Idea |
 | **Feat Lab** | write a feat, including one that offers choices | Idea |
 | **Hazard Lab** | alter or write a hazard, haunt or affliction | Idea. Encounter Builder has an editor for these (`gql1.7`) |
@@ -72,7 +72,7 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 
 ## 4. A Lab inside another app
 
-Encounter Builder edits a creature in its row. Let's Roll opens one at the table. Character Lab opens an Item Lab on a sword. All of them use the same component.
+Encounter Builder edits a creature in its row. Let's Roll opens one at the table. Character Lab opens a Treasure Lab on a sword. All of them use the same component.
 
 ### The contract
 
@@ -102,7 +102,7 @@ Encounter Builder edits a creature in its row. Let's Roll opens one at the table
 
 ### Packaging
 
-**Recommended: a React package**, pinned by commit like pfsrd2-display. Every app that would host a Lab uses React 18 and pfsrd2-display already.
+**A React package** (decided, §12), pinned by commit like pfsrd2-display. Every app that would host a Lab uses React 18 and pfsrd2-display already.
 
 | | For | Against |
 |---|---|---|
@@ -177,7 +177,7 @@ Each record there is ordinary pfsrd JSON plus an `apply` block of variables, mod
 - **Don't keep:** compiling strings at run time. 521-engine doc 06 rules it out (Devon, 2026-11-10), and the sites' security policy forbids it.
 - **It has no choice model.** That part of this design leans on what Devon has described of PCGen's CDOM. PCGen's source wasn't to hand, so Devon should correct anything here that CDOM did better.
 
-### The proposal: `.js` is what we write, JSON is what we serve
+### `.js` is what we write, JSON is what we serve
 
 ```js
 // pf2e/records/classes/fighter.js
@@ -247,12 +247,13 @@ One file format for every Lab, for exporting, importing, and other people's tool
 - **It never carries executable code** (Devon, 2026-12-25). Only records reviewed and built into the engine can.
 - **The server enforces it** on every write and import, so the screen isn't what we rely on. An effect in a user's record may have only `target`, `where`, `op`, `value`, `from` and `bonus_type`. `compute` and an effect's `condition` are refused, including ones naming an existing `cmp:` id. The check applies to effects and not to every key with that name, because pfsrd2 records use `condition` for other things.
 - **A user who wants more than that** picks a reviewed record that already does it (521-engine doc 09).
-- **A user's record can be used in another Lab:** a Feat Lab feat on a character, an Item Lab sword on a monster. The step holds a full copy, `{ json, lab: { type, id } }`, licence included, taken when it was picked. Later edits don't reach the copy unless its holder asks, which is the rule placed creatures follow today.
+- **A user's record can be used in another Lab:** a Feat Lab feat on a character, a Treasure Lab sword on a monster. The step holds a full copy, `{ json, lab: { type, id } }`, licence included, taken when it was picked. Later edits don't reach the copy unless its holder asks, which is the rule placed creatures follow today.
 - **Licences carry through.** The copy's licence counts towards mixed. A character with a user's OGL feat and remastered content is mixed, works normally, and can't be shared.
+- **Its owner may export a mixed record to a file** (Devon, 2026-12-25). The file carries both licences and a note that it mixes them. Sharing and listing it stay refused.
 
-## 9. Item Lab and `yyt3`
+## 9. Treasure Lab and `yyt3`
 
-`yyt3` is seven-ninths done. pfsrd2-data-api can already say which runes, materials and spells fit an item and apply them, and pfsrd2-display has the picker. **Item Lab must not build a second one.** It adds what `yyt3` doesn't have: saving the result, a history you can switch and undo, items written from scratch, sharing, and export.
+`yyt3` is seven-ninths done. pfsrd2-data-api can already say which runes, materials and spells fit an item and apply them, and pfsrd2-display has the picker. **Treasure Lab must not build a second one.** It adds what `yyt3` doesn't have: saving the result, a history you can switch and undo, items written from scratch, sharing, and export.
 
 Applying a rune becomes a step that calls the existing route, the way a `template` step calls `/templates/apply`. The remaining `yyt3` work stands as it is. The same applied item is what Monster Lab's `equip` takes and what Party Treasure receives, as a ContentRef.
 
@@ -277,7 +278,7 @@ Nothing here needs changing now. Monster Lab is before 1.0, so stored data and r
 
 `group`, `from`, waiting steps, mixed licences, the same-edition offer, sharing and reports are already general.
 
-**One service.** Monster Lab's Go service (sign-in, storage, replay, licences, sharing, reports) would be the same code in every Lab. The proposal is that it becomes the one Labs API, with a type definition per Lab, and each Lab keeps its own site and name. The editor package (§4) works the same way: one package, a type per Lab. Separate services would mean copying it, or a shared library with a deploy per Lab.
+**One service.** Monster Lab's Go service (sign-in, storage, replay, licences, sharing, reports) would be the same code in every Lab. It becomes the one Labs API (decided, §12), with a type definition per Lab, and each Lab keeps its own site and name. The editor package (§4) works the same way: one package, a type per Lab. Separate services would mean copying it, or a shared library with a deploy per Lab.
 
 ## 11. What 521-engine must not rule out
 
@@ -295,23 +296,25 @@ For 521-engine to keep in mind. None of this is a work order. It answered questi
 
 `h1hn.10` (class levels on a creature) should read the same class records and choices, so it's the first real test of this design.
 
-## 12. Decisions for Devon
+## 12. Decisions (Devon, 2026-12-25)
 
-1. **`.js` records are what we write, and the build turns them into JSON plus the reviewed bundle** (§6). Recommended. The alternative is serving and running `.js` data files directly, which the security rules of 2026-11-10 forbid.
-2. **The `.js` records live in 521-engine as overlays on pfsrd2 records** (§6). Recommended. The alternative is putting them in pfsrd2-data beside the parsed JSON.
-3. **One Labs service behind every Lab** (§10). Recommended. The alternative is a service per Lab.
-4. **May an owner export a mixed ORC and OGL record to a file?** Recommended: yes, with both licences in the file and a note that it mixes them. We still refuse to share or list it. The alternative is refusing the export too.
-5. **Labs are embedded as a React package** (§4). Recommended. The alternatives are an iframe or a web component.
-6. **An embedded Lab's result is stored by the host app**, and saving to your Lab library is a separate action (§4). Recommended. The alternative is that everything made in any app also lands in the library.
-7. **Is "Treasure Lab" on the roadmap the same thing as Item Lab?** This doc assumes it is.
+He took the recommendation on every point.
+
+1. **`.js` records are what we write, and the build turns them into JSON plus the reviewed bundle** (§6). We don't serve or run `.js` data files directly, which the security rules of 2026-11-10 forbid.
+2. **The `.js` records live in 521-engine as overlays on pfsrd2 records** (§6), not in pfsrd2-data beside the parsed JSON.
+3. **One Labs service behind every Lab** (§10), not a service per Lab.
+4. **An owner may export a mixed ORC and OGL record to a file** that carries both licences (§8). Sharing it stays refused.
+5. **Labs are embedded as a React package** (§4), not an iframe or a web component.
+6. **An embedded Lab's result is stored by the host app**, and saving to your Lab library is a separate action (§4).
+7. **Items and treasure share one Lab, called Treasure Lab** ("treasure lab is a better name"). Earlier notes call it Item Lab.
 
 ## 13. Order, when it's scheduled
 
-1. This doc, and Devon's decisions.
+1. This doc, and Devon's decisions (done, §12).
 2. **Monster Lab's editor becomes the component, with its own site as the first host and Encounter Builder as the second.** It needs no character work, and it tests the contract on something people already use.
 3. The character `json` schema and format 0.1, with hand-made examples: one fighter at levels 1 and 5, and one creature from Monster Lab.
 4. The engine pieces in §11, tested with that fighter.
 5. The tool that drafts choices from the data, and the first classes.
-6. Character Lab: its block, then its site. Item Lab can come before or after, since `yyt3` has most of its rules.
+6. Character Lab: its block, then its site. Treasure Lab can come before or after, since `yyt3` has most of its rules.
 
 `PFSRD2-Parser-fzry` (subclass records) is needed before most classes can be finished.
