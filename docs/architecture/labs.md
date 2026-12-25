@@ -87,7 +87,7 @@ Encounter Builder edits a creature in its row. Let's Roll opens one at the table
 />
 ```
 
-- **In:** the record's base and steps. **Out:** the same record with every step, including those switched off or waiting, and their `group`s, plus the finished object (`json`), the choices still open, `mixed` and the licence. A host stores that whole record, because it's what reopens the Lab. Exporting (§7) and handing off as a ContentRef each make a smaller copy with the applied steps only.
+- **In:** the record's base and steps. **Out:** the same record with every step, including those switched off or waiting, and their `group`s, plus the finished object (`json`), the choices still open, `mixed` and the licence. A host stores the record (name, base and steps), because it's what reopens the Lab, and keeps `json` once, in its ContentRef. Exporting (§7) and handing off as a ContentRef each make a smaller copy with the applied steps only.
 - **The host owns the record.** The Lab holds nothing a host can't see, and undo works while it's open. There's no Save button, because every change is reported as it completes.
 - **`onChange` never delivers a half-finished object.** While a replay can't finish, the steps are reported as pending, without `json`.
 - **The `json` it delivers is the server's.** The browser replays each step for instant feedback, but only the server adds the licence credits, so a host that stored the browser's block would drop them. The stateless route below is therefore needed before the first outside host.
@@ -97,11 +97,13 @@ Encounter Builder edits a creature in its row. Let's Roll opens one at the table
 ### Storage and sign-in
 
 - **By default the result is stored by the host**, in the row it was opened from. Customising one goblin in one encounter doesn't put it in anyone's library.
-- **The host keeps the record beside its ContentRef, not inside it.** In Encounter Builder that's a new field on the monster row, next to `ref`. `ref` stays what it is today (`{base, modifications, json}` with the applied steps, or `{json}` from scratch), and everything else keeps reading only that. A switched-off step must never be in `modifications`, because every reader treats what's there as applied.
+- **The host keeps the record beside its ContentRef, not inside it.** In Encounter Builder that's `lab_record` on the monster row, next to `ref`. `ref` stays what it is today (`{base, modifications, json}` with the applied steps, or `{json}` from scratch), and everything else keeps reading only that. A switched-off step must never be in `modifications`, because every reader treats what's there as applied.
   - The record is the truth and `ref` is made from it. They're written together. A write that changes `ref` without the record drops the record, so reopening never brings back old steps.
+  - **The record is stored without `json`,** because `ref` already has it. Encounter Builder keeps a whole encounter in one DynamoDB item, capped at 400 KB, and a creature's `json` is about 35 KB (the biggest is 143 KB). Reopening replays the steps.
+  - In Encounter Builder the record is authored content: it's edited in the module, and a run shows the result read-only.
   - The record is the GM's working copy. It isn't sent to players, Let's Roll or Party Treasure.
 - **"Save to my library"** is a separate action that writes to the Labs service, for reusing or sharing the thing.
-- **The numbers are still checked on a server.** The Labs service gets a stateless replay route: base and steps in, finished object out, nothing stored. monster-lab.md §6 already plans one for Encounter Builder. A host's server uses it if it must trust the numbers. It reads only published data, so it needs no sign-in, only a rate limit.
+- **The numbers are still checked on a server.** The Labs service gets a stateless replay route: base and steps in, finished object out, nothing stored. monster-lab.md §6 already plans one for Encounter Builder. A host's server uses it if it must trust the numbers. Encounter Builder's won't at first, since a GM only changes their own encounter. It reads only published data, so it needs no sign-in, only a rate limit.
 - **The Lab never signs anyone in** and keeps no token. It asks the host for one, and only for the library. Signed out, it edits normally and the library is hidden, so Encounter Builder's no-sign-in mode keeps working.
 - **What must change for the library:** other apps' tokens are accepted only for reading today (lab-creatures-elsewhere.md §3). Saving from inside another app means accepting them for writes, or a token exchange. 521-Auth should weigh in when it's scheduled. Let's Roll's browser holds no token, so its server passes the call on, as it does for reads.
 
