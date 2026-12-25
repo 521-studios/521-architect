@@ -181,7 +181,7 @@ Also at the cut-over, the GM token on the push moves from `Authorization: Bearer
 - User access tokens are 15 minutes, so a session lasts at most 15 minutes past the start of an outage.
   - If that's too short for a game night, raise the access TTL.
   - Don't make verification depend on the auth service.
-- Key rotation: issuers publish a new key in the JWKS at least 15 minutes before signing with it, since EB caches the JWKS for at least 15 minutes. Keep the old key published until every token it signed has expired.
+- Key rotation: issuers publish a new key in the JWKS at least 20 minutes before signing with it. EB caches the JWKS for at least 15 minutes, and CloudFront may hold it for another 5 (`3orq`). Keep the old key published until every token it signed has expired.
 
 ## Where it sits
 
