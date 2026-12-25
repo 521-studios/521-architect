@@ -1,6 +1,6 @@
 # Entry ids: a stable UUID for every pfsrd2 entry (`quck`)
 
-Status: **ACCEPTED** (Devon, 2026-12-18, #51). Owner: 521-architect. Devon confirmed it on 2026-12-25 as the fix for every shared game_id (`PFSRD2-Parser-0fa0`, `quck`, `q1s4`). No game_id changes for the colliding pairs. Step 1 is `PFSRD2-Parser-vm96`, and it now goes before `PFSRD2-Parser-9ouk` (2026-12-25, see §9). The 521 steps (`quck.2`–`.7`) stay deferred until Devon sets timing.
+Status: **ACCEPTED** (Devon, 2026-12-18, #51). Owner: 521-architect. Devon confirmed it on 2026-12-25 as the fix for every shared game_id (`PFSRD2-Parser-0fa0`, `quck`, `q1s4`). No game_id changes for the colliding pairs. Step 1 is `PFSRD2-Parser-vm96`, and it now goes before `PFSRD2-Parser-9ouk` (2026-12-25, see §9). Devon set the timing on 2026-12-25: the API and the index (`quck.2`, `quck.3`) start once the id map is merged (vm96 step 2), both with pfsrd2-data-api. `quck.4`–`.6` stay deferred.
 Devon (2026-12-18): move every pfsrd2 entry to a stable UUID as its primary id, and keep the old content-addressed game_id resolving as an alias for now.
 
 ## Why
@@ -143,7 +143,7 @@ Each step ships on its own and leaves the system working.
 | 0 | 521-dice (now) | Indexer collision guard: warn and list collisions | Already held as a branch; independent of this doc |
 | 1 | pfsrd2 (`PFSRD2-Parser-vm96`) | Mint `entry_ids.json`, backfill every main entry, write `entry-id` into documents and links | Not after 9ouk (§9); Devon reviews the pfsrd2-data commits |
 | 2 | pfsrd2-api | API reads both index shapes: the new columns when present, today's otherwise. It serves `entry_id`, aliases, `?type=` and `/resolve`, keeps today's answer for a shared id with no type (§4), and logs the alias metric | Deployed before step 3's DB is published |
-| 3 | pfsrd2-automation (no owner yet) | Index: `entry_id` primary, `entry_aliases`, entry_versions by entry_id (map join for frozen branches), alternates and equivalents. Publish to staging, then prod | Staging check: all 29 collisions fetch as both types, a shared id with no type still gives today's record, and Unseen Servant at 1.3 returns the spell |
+| 3 | pfsrd2-api (in pfsrd2-automation) | Index: `entry_id` primary, `entry_aliases`, entry_versions by entry_id (map join for frozen branches), alternates and equivalents. Publish to staging, then prod | Staging check: all 29 collisions fetch as both types, a shared id with no type still gives today's record, and Unseen Servant at 1.3 returns the spell |
 | 4 | encounter-builder, party-treasure | ContentRef wrapper accepts `entry_id` | Both landed before step 5 |
 | 5 | encounter-builder, party-treasure, lets-roll, monster-lab, pfsrd2-display, 521-engine | Writers send both ids, readers prefer `entry_id`, display links use it | |
 | 6 | encounter-builder, party-treasure, lets-roll, monster-lab | Backfill stored refs through `/resolve`. Then pfsrd2-api turns on the 409 | Ambiguous refs listed, not guessed |
