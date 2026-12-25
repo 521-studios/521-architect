@@ -53,6 +53,10 @@ Everything a user can do in an app, they can do through that app's API. API toke
 - A breaking change gets a new prefix (`/api/app/v2/...`) beside the old one. The old one stays until no known client uses it. With this audience, that means asking.
 - No version headers.
 
+**Large answers need gzip.** Lambda caps a response at 6 MB, so Encounter Builder gzips its JSON for any client that sends `Accept-Encoding: gzip` (`hm8b`). Measured on staging, 2026-12-25: a module list of 8.7 MB came back as 1.4 MB, and the same request with `Accept-Encoding: identity` got a 502.
+- API clients, agents and scripts included, should send `Accept-Encoding: gzip`. Browsers already do; `curl` needs `--compressed`.
+- Encounter Builder's `openapi.yaml` says so on its list routes. Another app whose lists can near 6 MB does the same.
+
 **Docs.**
 - Each API repo keeps `openapi.yaml` at its root as the contract (OpenAPI 3.1). CI fails if a route in the router is missing from the spec.
 - Each app serves its spec at `<base>/openapi.yaml`, so the API documents itself.

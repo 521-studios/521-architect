@@ -134,9 +134,9 @@ template application) belongs in **pfsrd2-data-api** (or 521-engine behind
 it) mirroring the template-apply endpoints — the encounter/treasure apps
 store and pass contentRefs, they don't implement game rules. (d) DynamoDB's
 400KB item ceiling is fine for item JSON and any one creature, but a room with
-several large customised creatures can exceed it. Encounter Builder will gzip
-an encounter's payload when it's over the limit (`hm8b`, decided 2026-12-25),
-and gzip its API responses too, because a Lambda response is capped at 6 MB and
+several large customised creatures can exceed it. Encounter Builder gzips
+an encounter's payload when it's over the limit (`hm8b`, 2026-12-25), and gzips
+its API responses too, because a Lambda response is capped at 6 MB and
 the encounters list returns every encounter in full. If GMs still hit a limit,
 the next step is to move the `json` out of the item, with a lighter list.
 
