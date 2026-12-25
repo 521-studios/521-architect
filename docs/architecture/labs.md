@@ -270,7 +270,7 @@ Nothing here needs changing now. Monster Lab is before 1.0, so stored data and r
 | A template's unanswered `selections` silently use defaults | an unanswered choice is `open` and shown |
 | `from` accepts published records only (#83) | also a Lab copy, with its own licence (§8) |
 | The −3 to +3 impact scale is fitted to creature levels (#80) | creature only. Items would compare price and level. Feats and spells have no measure yet |
-| `check: true` means "the level move missed a number" (#83) | the flag is general; each type says what sets it |
+| `check` lists the numbers the level move left for the GM to look at (#83) | the list is general; each type says what goes in it |
 | `LabCreatureSearch` in pfsrd2-display | one search component that takes a type |
 | Edit hooks on the creature block only | on every block (§3) |
 | The editor is a page: `Creature.jsx` loads by id, saves to the Lab API and owns the undo history | a component that is given a record and reports changes (§4) |
