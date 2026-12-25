@@ -43,7 +43,8 @@ The game_id was built for cross-source reconciliation: any parser of the same bo
 - **The pfsrd2 lane owns the map** (pm-masterwork-tools). For each document, the step looks up `(type, game-id)`. If found, it writes that `entry-id` into the document. If not, `--mint` makes a UUID and adds a row. The map wins over any id already in a document.
 - **A re-parse keeps ids** because the lookup is by natural key, not by file.
 - **A citation change keeps the id.** When an entry's game_id moves (the existing `game_id_aliases.json` reasons: `aon_id_changed`, `reprint_override`, `aon_typo`), the row takes the new `game-id` and keeps its `entry-id`. The old game_id is then an alias (§4). The move is read from `game_id_aliases.json`, so a changed id with no alias row stops the mint and isn't mistaken for a new entry.
-- **Rows are never deleted.** An entry that disappears from the data is marked `retired`, so its id is never reused and a stored ref to it gets a clear "gone", not some other entry.
+- **Rows are never deleted.** An entry that disappears from the data is marked `retired`, so its id is never reused and a stored ref to it gets a clear "gone" (410, §4), not some other entry.
+- **A `merged_into` row may point to a retired row**, when two entries became one and that one later disappeared. Its id then answers "gone" too. A merged row never points to another merged row, so following the pointer once is always enough.
 - **Schema versions.** Only `main` documents carry `entry-id`. Adding the field is additive, so there's no schema bump. The `schema1.x` branches are frozen and are not rewritten. The indexer gives their files ids by looking up `(type, game-id)` in main's map (§5). One entity therefore has one entry_id across every schema version.
 - **The map comes before `PFSRD2-Parser-9ouk`**, which corrects 1,728 game_ids (§9). To the map that's a citation change like any other: 1,728 rows move, and no entry_id changes. The frozen `schema1.x` files keep the old ids, so the indexer's map join for them (§5) also looks up through the aliases.
 - **Devon reviews it** like any pfsrd2-data change. The backfill is 25,340 rows, then `entry-id` added to every main document, checked by a script that strips the ids and compares each file with main byte for byte.
@@ -62,17 +63,19 @@ The game_id was built for cross-source reconciliation: any parser of the same bo
 - **Index table `entry_aliases(alias TEXT, type TEXT, entry_id TEXT, kind TEXT, PRIMARY KEY(alias, type, entry_id))`.** `type` is the type the entry had under that id, which is what the frozen-branch join and `?type=` need. `kind` is one of:
   - `game_id`: every current game_id, pointing at its entry (or entries)
   - `moved`: each old id from `game_id_aliases.json`
-  - `merged`: each `merged_into` row
+  - `merged`: each `merged_into` row, pointing at the row it names, even if that row is retired
+  - `retired`: each retired row's entry_id and last game_id, pointing at its own entry_id, which has no row in `entries`
 - **Rows in `game_id_aliases.json` gain `type`** (the target's) and `old_type` (only when the entry moved between types). With them, a row names one entry even when its new game_id is shared.
   - The checks for duplicates, chains and shadowing a live id work on `(type, id)`, not on the id alone.
   - An entry that changes type but keeps its citation keeps its game_id. Its row has `alias` equal to `game-id` and a different `old_type`, which must be allowed, or the entry would get a second entry_id.
   - `hash_input_fixed` joins the indexer's allowed reasons, for 9ouk.
 - **A colliding game_id has several alias rows**, one per entry. That's the point: the old id stops silently picking one.
-- **The API accepts either id on every route that takes one** (`/entries/{id}`, `/full`, `/eligible`, `/apply`, `/templates/.../apply/...`, `/creatures/{id}/resolved`). A UUID is looked up directly. Any other id (a 32-hex game_id, or an old fallback such as `Monsters:2477`) goes through `entry_aliases`:
+- **The API accepts either id on every route that takes one** (`/entries/{id}`, `/full`, `/eligible`, `/apply`, `/templates/.../apply/...`, `/creatures/{id}/resolved`). A UUID is looked up directly, then in `entry_aliases` if it has no entry (merged and retired ids). Any other id (a 32-hex game_id, or an old fallback such as `Monsters:2477`) goes through `entry_aliases`:
   - One match: the entry is served as usual, plus `Deprecation: true` and `Link: </api/pfsrd2/entries/{entry_id}>; rel="canonical"`.
   - Several matches (the 29 collisions): an optional `?type=` picks one. Without it:
     - **Until every app has backfilled (step 6), the API serves the record it serves today**, the type that sorts last by name. Apps look entries up by game_id without a type, so a 409 any earlier would break saved spells and items that work now.
     - **After step 6 it returns 409** with the candidates `[{entry_id, type, name}]`.
+  - A match whose entry_id has no row in `entries`: 410, the entry is gone. If the same id also matches a live entry, the live one is served.
   - No match: 404.
 - **Every response carries both `entry_id` and `game_id`.** Search results and listings do too.
 - **`POST /api/pfsrd2/resolve`** takes `{refs: [{game_id, type?}]}` and returns `[{game_id, type?, entry_id | candidates | null}]`. The consumers' backfills use it (§7). It's limited to 500 refs per call.
