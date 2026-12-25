@@ -1,6 +1,6 @@
 # Entry ids: a stable UUID for every pfsrd2 entry (`quck`)
 
-Status: **ACCEPTED** (Devon, 2026-12-18, #51). Owner: 521-architect. Devon confirmed it on 2026-12-25 as the fix for every shared game_id (`PFSRD2-Parser-0fa0`, `quck`, `q1s4`). No game_id changes for the colliding pairs. Step 1 is `PFSRD2-Parser-vm96`, and it now goes before `PFSRD2-Parser-9ouk` (2026-12-25, see §9). Devon set the timing on 2026-12-25: the API and the index (`quck.2`, `quck.3`) start once the id map is merged (vm96 step 2), both with pfsrd2-data-api. `quck.4`–`.6` stay deferred.
+Status: **ACCEPTED** (Devon, 2026-12-18, #51). Owner: 521-architect. Devon confirmed it on 2026-12-25 as the fix for every shared game_id (`PFSRD2-Parser-0fa0`, `quck`, `q1s4`). No game_id changes for the colliding pairs. Step 1 is `PFSRD2-Parser-vm96`, and it now goes before `PFSRD2-Parser-9ouk` (2026-12-25, see §9). Devon set the timing on 2026-12-25: the API and the index (`quck.2`, `quck.3`) start once the id map is merged (vm96 step 2), both with pfsrd2-data-api. Both are in production, and Devon started `quck.4`–`.6` the same day.
 Devon (2026-12-18): move every pfsrd2 entry to a stable UUID as its primary id, and keep the old content-addressed game_id resolving as an alias for now.
 
 ## Why
@@ -112,6 +112,8 @@ The game_id was built for cross-source reconciliation: any parser of the same bo
   - A ref that resolves to several candidates and has no usable hint is listed for the GM, not guessed. Only refs to a colliding id can hit that case.
   - The 4 equipment + weapon pairs would always hit it, since both are item types. For those, take the weapon: it's the record the API has always served for that id.
 - **pfsrd2-display and 521-engine** build links and lookups from the `entry_id` in API responses.
+- **Ids inside `modifications` and Monster Lab steps** follow the same rule, with the key names in [content-ref.md](content-ref.md) ("Entry ids").
+- **Order between the backfills:** Encounter Builder first, then party-treasure and lets-roll, because both receive its refs. Monster Lab's is independent.
 - **Fidelity keys and the corpus** keep citing book, page and name. Scoring matches on the citation and the game_id, which is what they're for.
 
 ### 8. CLAUDE.md game_id section
@@ -145,7 +147,7 @@ Each step ships on its own and leaves the system working.
 | 2 | pfsrd2-api | API reads both index shapes: the new columns when present, today's otherwise. It serves `entry_id`, aliases, `?type=` and `/resolve`, keeps today's answer for a shared id with no type (§4), and logs the alias metric | Deployed before step 3's DB is published |
 | 3 | pfsrd2-api (in pfsrd2-automation) | Index: `entry_id` primary, `entry_aliases`, entry_versions by entry_id (map join for frozen branches), alternates and equivalents. Publish to staging, then prod | Staging check: all 29 collisions fetch as both types, a shared id with no type still gives today's record, and Unseen Servant at 1.3 returns the spell |
 | 4 | encounter-builder, party-treasure | ContentRef wrapper accepts `entry_id` | Both landed before step 5 |
-| 5 | encounter-builder, party-treasure, lets-roll, monster-lab, pfsrd2-display, 521-engine | Writers send both ids, readers prefer `entry_id`, display links use it | |
+| 5 | encounter-builder, party-treasure, lets-roll, monster-lab, pfsrd2-display, 521-engine, pfsrd2-api | Writers send both ids, readers prefer `entry_id`, display links use it | |
 | 6 | encounter-builder, party-treasure, lets-roll, monster-lab | Backfill stored refs through `/resolve`. Then pfsrd2-api turns on the 409 | Ambiguous refs listed, not guessed |
 | 6a | pfsrd2 (`PFSRD2-Parser-9ouk`) | Ship the 1,728 corrected game_ids, with their aliases | Step 6 done in production (§9) |
 | 7 | pm-521-studios | CLAUDE.md section (§8) | After step 3 is live |

@@ -14,7 +14,7 @@ shape is a contract, not an app detail.
 
 ```
 ContentRef :=
-  { game_id, version }                       # pristine dataset entry
+  { entry_id, game_id, version }             # pristine dataset entry
 | { base: ContentRef, modifications: [Mod],  # derived
     json: {...} }
 | { json: {...} }                            # fully custom
@@ -29,10 +29,10 @@ optional, not required: today's APIs reject only an empty ref.
 
 ### The wrapper is closed
 
-The wrapper fields are exactly `game_id`, `version`, `base`, `modifications`,
-`json` and `price_cp`. Both encounter-builder-api and party-treasure-api decode
-it into a typed Go struct, so **any new wrapper-level field is silently
-dropped**. Adding one means a one-line change in both repos, landed before any
+The wrapper fields are exactly `entry_id` (accepted from `quck.4`), `game_id`,
+`version`, `base`, `modifications`, `json` and `price_cp`. Both encounter-builder-api and party-treasure-api decode
+it into a typed Go struct, so **any new wrapper-level field is refused
+with a 400, or dropped**. Adding one means a one-line change in both repos, landed before any
 client sends it. New information goes inside `Mod` elements instead.
 
 ### `Mod` elements are open
@@ -48,6 +48,16 @@ element survive every round trip.
 | `params` | Kind-specific. Every game object it references carries a pinned version. |
 | `v` | Schema version of this element's `params`. Not the same as `version` inside `params`, which is the pfsrd2 schema version of a referenced object. |
 | `engine_version` | On kinds that 521-engine resolves: the engine semantics the snapshot was computed under, so a stored snapshot can be recomputed when stacking rules change. |
+
+## Entry ids (`quck`, 2026-12-25)
+
+`entry_id` is an entry's permanent id ([entry-ids.md](entry-ids.md)). A `game_id` can be shared by two entries, so it doesn't identify one alone.
+
+- **The entry id goes beside every stored pfsrd2 `game_id`, under the same key with `entry_id` in place of `game_id`:** `template_entry_id`, `effect_entry_id`, `replacement_entry_id`. This covers `base`, legacy and `kind` elements of `modifications`, Monster Lab steps and lets-roll's `combat_mods`.
+- **Writers write both.** A ref with only a `game_id` stays valid until aliases are removed (`quck.8`).
+- **Readers use the entry id first,** then the `game_id`.
+- **Two refs name the same entry** if their entry ids match or, when either has none, their `game_id`s match. Don't compare whole refs as JSON: an old and a new copy of one ref differ only by the added ids.
+- **`json` is never rewritten** to add ids.
 
 ## Truth, cache and replay
 
