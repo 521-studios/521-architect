@@ -54,7 +54,7 @@ element survive every round trip.
 `entry_id` is an entry's permanent id ([entry-ids.md](entry-ids.md)). A `game_id` can be shared by two entries, so it doesn't identify one alone.
 
 - **The entry id goes beside every stored pfsrd2 `game_id`, under the same key with `entry_id` in place of `game_id`:** `template_entry_id`, `effect_entry_id`, `replacement_entry_id`. This covers `base`, legacy and `kind` elements of `modifications`, Monster Lab steps and lets-roll's `combat_mods`.
-- **Writers write both.** A ref with only a `game_id` stays valid until aliases are removed (`quck.8`).
+- **Writers write both.** A ref with only a `game_id` stays valid until aliases are removed (`quck.8`). Services also accept a ref with only an `entry_id`, because it names one entry, but a reader not yet updated (`quck.5`) can't open it.
 - **Readers use the entry id first,** then the `game_id`.
 - **Two refs name the same entry** if their entry ids match or, when either has none, their `game_id`s match. Don't compare whole refs as JSON: an old and a new copy of one ref differ only by the added ids.
 - **`json` is never rewritten** to add ids.
