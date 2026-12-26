@@ -158,7 +158,9 @@ choices: [
 - **`id`** is unique in its record and never changes, because saved answers name it.
 - **`level`** is when the choice opens.
 - **`at`** is where on the block the choice is shown and tapped (§3).
-- **`options`** is a fixed list. **`from`** is a declarative filter over published records, or a named list. A record uses one of the two.
+- **`options`** is a fixed list. **`from`** is a declarative filter over published records, or a named list. A record uses one of the two. A filter may read the character, as `count` does: `traits: [{ node: 'ancestry.trait' }]` is a feat of your own ancestry.
+- **`distinct: true`** means the picks in one choice must differ, such as four boosts to four attributes. A feat that may be taken more than once says so on its record (`repeatable: true`). Breaking either is marked, never refused.
+- **`new: 'skills'`** lets a pick add a node under that parent, for things a player names, such as a Lore skill. Without it, a pick that names an unknown node waits with a reason.
 - **`count`** is how many picks, 1 if omitted. It can follow a number on the character, and other records can add to that number. So a budget with several sources (skills from the class, from Intelligence, or to replace one you were already trained in) is one choice with one count. PCGen also has pools that several choices spend from. We leave those out until a rule needs one.
 - **`grants`**, beside `choices`, lists the records that come without a pick, such as a fighter's class features: `{ id, level, ref }`. A grant's `id` never changes either. A granted record may have choices and grants of its own.
 - **Picking a record** (a feat) loads that record, and its own `choices` open in turn. **Picking a value** (a skill) runs the choice's `effects`, with `{pick}` filled in. It fills exactly one whole segment of a target written in the record, and the engine refuses a value that isn't a plain node name.
@@ -179,10 +181,10 @@ One step answers one pick:
 - **`slot`** is `<application>/<choice id>`. An application is one use of a record: `root` for the character record, the step's id for a record a step brought, and `<application>/<grant id>` for a granted one. The same feat taken twice is two steps, so their inner choices can't be confused. The path also says whether something was picked or granted, so nothing extra is stored for that.
 - **`pick`** is one of three shapes: a published ref (with both ids, content-ref.md), `{ "value": "athletics" }`, or a user-written record (§8). A value the player makes up, such as a Lore skill, also carries the `name` to show.
 - **An answer applies when its slot exists:** the record offering it is there, and the character's level has reached it. That level is the level the player chose, never a number a feat can change. Nothing else holds an answer back, and replay never takes back one it has applied.
-- **So order doesn't change the result.** The engine retries waiting answers until a pass applies none, which always ends. This lives in the engine and not in its callers, so the browser and the server agree.
-- **Too many picks are applied and marked,** not held back. `count` is compared once, at the end, and the latest picks in stored order carry the mark. Lowering Intelligence never silently removes a skill.
+- **So order doesn't change the result.** The engine retries waiting answers until a pass applies none, which always ends. This holds only because a slot depends on nothing but its record and the chosen level, so **no choice or grant may open on a condition over the character's numbers**. PF2's "if you're already trained, choose another skill" raises a count instead. This lives in the engine and not in its callers, so the browser and the server agree.
+- **Too many picks are applied and marked,** not held back. `count`, `distinct`, repeats and filters are checked once, at the end, and the latest picks in stored order carry the mark for too many. Lowering Intelligence never silently removes a skill.
 - **Replay needs only the picked and granted records,** never the list of candidates. The host supplies that list to the picker. The engine checks the picked record against `options` or `from` and marks one that doesn't fit.
-- **Grants can't loop.** A record granted by itself, at any depth, is skipped and reported, and a build has a cap on its number of records.
+- **Grants can't loop.** If a record would be granted under itself, at any depth, that deeper grant is skipped and reported, and a build has a cap on its number of records.
 - **When an overlay changes** (§6), an answer to a choice that's gone waits with its reason. A pick that's no longer on the list applies and is marked.
 - **Changing an early choice** makes the answers under it wait. Going from fighter to wizard keeps the fighter feats, marked waiting, and going back restores them.
 
