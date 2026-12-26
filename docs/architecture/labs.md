@@ -198,8 +198,10 @@ A pick outside the list, or one whose prerequisites aren't met, is allowed and m
 
 Each record there is ordinary pfsrd JSON plus an `apply` block of variables, modifiers, list and set changes, and conditions, along with `dependencies`. The rules are strings such as `"$.floor($.getVariable(renderable, this, '$.inquisitor.level') / 3) + 1"`, compiled at run time with `Function(...)`. Rules can take parameters from a query string on the record's URL.
 
-- **Keep:** the record and its rules sit side by side; most rules are data (many formulas are plain numbers); a rule can carry one small formula of its own; a record can be loaded with parameters, which is what a choice answer is.
+- **Keep:** the record and its rules sit side by side; most rules are data (many formulas are plain numbers); a rule can carry one small formula of its own; a record can be loaded with parameters, which is what a choice answer is; one record can carry effects for the character and others for a weapon (its `apply` block is keyed by context). Ours says that with `target` plus `where` on the Strike's data.
 - **Don't keep:** compiling strings at run time. 521-engine doc 06 rules it out (Devon, 2026-11-10), and the sites' security policy forbids it.
+- **Don't keep:** conditions that block. There, a failed condition stops the record from applying, with an error. Here it applies and is marked (§5).
+- **Don't keep:** loading dependencies with no guard against loops (§5 has the rule).
 - **It has no choice model.** That part of this design leans on PCGen's CDOM, as Devon has described it and as 521-engine read it in PCGen's source (2026-12-26; ideas only, since it's LGPL).
 
 ### What CDOM does
@@ -223,7 +225,7 @@ export default {
 
 - **The build** takes each function out, gives it a `cmp:<hash>` id in the engine bundle, and writes the record as plain JSON naming that id. This is the existing rule for vetted compute, with a nicer way to write it.
 - **Everything downstream sees only JSON** plus the reviewed bundle: storage, the API, saved records, the browser, and Go through goja.
-- **Functions stay pure** (doc 06): no dates, randomness or I/O.
+- **Functions stay pure** (doc 06): no dates, randomness or I/O. One may use only its arguments and the reviewed helpers it imports. The build refuses anything else from the file around it, because the id's hash wouldn't cover it.
 - **The id has to change when any code the function uses changes.** Today it hashes one function's own source, which misses a changed helper. The build will hash the function with its helpers included (521-engine agrees).
 - **Records live in 521-engine, as overlays on pfsrd2 records.** An overlay holds the mechanics and names the record it belongs to. The text, traits and licence stay in pfsrd2-data. The parser regenerates pfsrd2-data and validates it against JSON schemas, so hand-written code there would be overwritten or rejected. It also means a record can never name a function the bundle doesn't have.
 
