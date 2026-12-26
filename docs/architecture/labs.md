@@ -158,10 +158,11 @@ choices: [
 - **`id`** is unique in its record and never changes, because saved answers name it.
 - **`level`** is when the choice opens.
 - **`at`** is where on the block the choice is shown and tapped (§3).
-- **`options`** is a fixed list. **`from`** is a declarative filter over published records, or a named list. A record uses one of the two. A filter may read the character, as `count` does: `traits: [{ node: 'ancestry.trait' }]` is a feat of your own ancestry.
+- **`options`** is a fixed list. **`from`** is a declarative filter over published records, or a named list. A record uses one of the two. A filter may read the character, as `count` does: `traits: [{ node: 'ancestry.trait' }]` is a feat of your own ancestry. All its conditions must hold, and `any: [filter, …]` allows alternatives: a fighter feat slot also takes archetype feats, and an elf with a versatile heritage has two sets of ancestry feats.
 - **`distinct: true`** means the picks in one choice must differ, such as four boosts to four attributes. A feat that may be taken more than once says so on its record (`repeatable: true`). Breaking either is marked, never refused.
 - **`new: 'skills'`** lets a pick add a node under that parent, for things a player names, such as a Lore skill. Without it, a pick that names an unknown node waits with a reason.
-- **`count`** is how many picks, 1 if omitted. It can follow a number on the character, and other records can add to that number. So a budget with several sources (skills from the class, from Intelligence, or to replace one you were already trained in) is one choice with one count. PCGen also has pools that several choices spend from. We leave those out until a rule needs one.
+- **`count`** is how many picks, 1 if omitted. It can follow a number on the character, and other records can add to that number. So a budget with several sources (skills from the class, from Intelligence, or to replace one you were already trained in) is one choice with one count.
+- **`pool: '<number on the character>'`** names a budget that several choices share (Devon, 2026-12-26). Any record can add to it, and each pick spends 1. A choice with a pool and no `count` has no limit of its own; with both, a pick must fit both. PF2's skill increases can be one choice per level spending from one pool, as PCGen's ability pools do.
 - **`grants`**, beside `choices`, lists the records that come without a pick, such as a fighter's class features: `{ id, level, ref }`. A grant's `id` never changes either. A granted record may have choices and grants of its own.
 - **Picking a record** (a feat) loads that record, and its own `choices` open in turn. **Picking a value** (a skill) runs the choice's `effects`, with `{pick}` filled in. It fills exactly one whole segment of a target written in the record, and the engine refuses a value that isn't a plain node name.
 - It's all declarative, so user-written records may have choices too.
@@ -179,10 +180,12 @@ One step answers one pick:
 ```
 
 - **`slot`** is `<application>/<choice id>`. An application is one use of a record: `root` for the character record, the step's id for a record a step brought, and `<application>/<grant id>` for a granted one. The same feat taken twice is two steps, so their inner choices can't be confused. The path also says whether something was picked or granted, so nothing extra is stored for that.
-- **`pick`** is one of three shapes: a published ref (with both ids, content-ref.md), `{ "value": "athletics" }`, or a user-written record (§8). A value the player makes up, such as a Lore skill, also carries the `name` to show.
-- **An answer applies when its slot exists:** the record offering it is there, and the character's level has reached it. That level is the level the player chose, never a number a feat can change. The only other reasons to wait are a pick whose record can't be loaded and one that names a node that isn't there yet. Replay adds records and nodes and never removes them, so it never takes back an answer it has applied.
+- **`pick`** is one of four shapes: a published ref (with both ids, content-ref.md), `{ "value": "athletics" }`, `{ "number": 5 }` for the level, or a user-written record (§8). A value the player makes up, such as a Lore skill, also carries the `name` to show.
+- **An answer applies when its slot exists:** the record offering it is there, and the character's level has reached it. That level is the level the player chose, never a number a feat can change. If two steps answer it, the higher counts and the other is marked. The only other reasons to wait are a pick whose record can't be loaded and one that names a node that isn't there yet. Replay adds records and nodes and never removes them, so it never takes back an answer it has applied.
 - **So order doesn't change the result.** The engine retries waiting answers until a pass applies none, which always ends. This holds only because nothing an answer waits for can disappear during a replay, so **no choice or grant may open on a condition over the character's numbers**. PF2's "if you're already trained, choose another skill" raises a count instead. This lives in the engine and not in its callers, so the browser and the server agree.
-- **Too many picks are applied and marked,** not held back. `count`, `distinct`, repeats and filters are checked once, at the end, and the latest picks in stored order carry the mark for too many. Lowering Intelligence never silently removes a skill.
+- **Too many picks are applied and marked,** not held back. `count`, `pool`, `distinct`, repeats and filters are checked once, at the end, after every other kind of step (a GM's bonus to Intelligence raises a count too). The latest picks in stored order carry the mark for too many, across every choice that shares the pool. Devon confirmed this on 2026-12-26. Lowering Intelligence never silently removes a skill.
+- **Effects are combined in level order,** then by application path, never in the order answers were stored or applied. What a record brings counts from the level the record was taken, or later if it says so: a feat taken at 8 that grants something at 1 grants it at 8. Most add up in any order, but a "set" and a rank increase (§11) don't.
+- **A record that couldn't be fetched isn't a waiting answer.** The replay is unfinished (§4), so a network failure never looks like a changed character.
 - **Replay needs only the picked and granted records,** never the list of candidates. The host supplies that list to the picker. The engine checks the picked record against `options` or `from` and marks one that doesn't fit.
 - **Grants can't loop.** If a record would be granted under itself, at any depth, that deeper grant is skipped and reported, and a build has a cap on its number of records.
 - **When an overlay changes** (§6), an answer to a choice that's gone waits with its reason. A pick that's no longer on the list applies and is marked.
@@ -198,8 +201,10 @@ A pick outside the list, or one whose prerequisites aren't met, is allowed and m
 
 Each record there is ordinary pfsrd JSON plus an `apply` block of variables, modifiers, list and set changes, and conditions, along with `dependencies`. The rules are strings such as `"$.floor($.getVariable(renderable, this, '$.inquisitor.level') / 3) + 1"`, compiled at run time with `Function(...)`. Rules can take parameters from a query string on the record's URL.
 
-- **Keep:** the record and its rules sit side by side; most rules are data (many formulas are plain numbers); a rule can carry one small formula of its own; a record can be loaded with parameters, which is what a choice answer is.
+- **Keep:** the record and its rules sit side by side; most rules are data (many formulas are plain numbers); a rule can carry one small formula of its own; a record can be loaded with parameters, which is what a choice answer is; one record can carry effects for the character and others for a weapon (its `apply` block is keyed by context). Ours says that with `target` plus `where` on the Strike's data.
 - **Don't keep:** compiling strings at run time. 521-engine doc 06 rules it out (Devon, 2026-11-10), and the sites' security policy forbids it.
+- **Don't keep:** conditions that block. There, a failed condition stops the record from applying, with an error. Here it applies and is marked (§5).
+- **Don't keep:** loading dependencies with no guard against loops (§5 has the rule).
 - **It has no choice model.** That part of this design leans on PCGen's CDOM, as Devon has described it and as 521-engine read it in PCGen's source (2026-12-26; ideas only, since it's LGPL).
 
 ### What CDOM does
@@ -223,7 +228,7 @@ export default {
 
 - **The build** takes each function out, gives it a `cmp:<hash>` id in the engine bundle, and writes the record as plain JSON naming that id. This is the existing rule for vetted compute, with a nicer way to write it.
 - **Everything downstream sees only JSON** plus the reviewed bundle: storage, the API, saved records, the browser, and Go through goja.
-- **Functions stay pure** (doc 06): no dates, randomness or I/O.
+- **Functions stay pure** (doc 06): no dates, randomness or I/O. One may use only its arguments and the reviewed helpers it imports. The build refuses anything else from the file around it, because the id's hash wouldn't cover it.
 - **The id has to change when any code the function uses changes.** Today it hashes one function's own source, which misses a changed helper. The build will hash the function with its helpers included (521-engine agrees).
 - **Records live in 521-engine, as overlays on pfsrd2 records.** An overlay holds the mechanics and names the record it belongs to. The text, traits and licence stay in pfsrd2-data. The parser regenerates pfsrd2-data and validates it against JSON schemas, so hand-written code there would be overwritten or rejected. It also means a record can never name a function the bundle doesn't have.
 
@@ -266,7 +271,7 @@ One file format for every Lab, for exporting, importing, and other people's tool
 - **Documented for outsiders:** a public page with a JSON Schema and worked examples, checked in CI against real exports.
 - **Versions.** It stays at 0.x and may break until Character Lab's 1.0 (TEAM.md). From 1.0, a new minor version only adds, and an importer refuses a newer major version with a clear message.
 
-**Importing is untrusted input.** The server checks size, depth and shape, applies §8, and replays the steps. If the result differs from the file's `json`, the replay wins and the screen says what changed. Unknown step kinds are kept and wait. Unknown top-level fields are ignored. Text is rendered through the display library's sanitised Markdown, never as raw HTML.
+**Importing is untrusted input.** The server checks size, depth and shape, applies §8, and replays the steps. If the result differs from the file's `json`, the replay wins and the screen says what changed. Unknown step kinds, and steps whose `v` is newer than the engine knows, are kept and wait. Unknown top-level fields are ignored. Text is rendered through the display library's sanitised Markdown, never as raw HTML.
 
 **Monster Lab should use this too.** Its saved creature is already `base`, `steps` and `json`, so exporting one means adding the header. It also carries the recipe of a creature built from scratch, which leaves the Lab today as `json` only.
 
@@ -275,7 +280,7 @@ One file format for every Lab, for exporting, importing, and other people's tool
 ## 8. Content that users write
 
 - **It never carries executable code** (Devon, 2026-12-25). Only records reviewed and built into the engine can.
-- **The server enforces it** on every write and import, so the screen isn't what we rely on. An effect in a user's record may have only `target`, `where`, `op`, `value`, `from` and `bonus_type`. `compute` and an effect's `condition` are refused, including ones naming an existing `cmp:` id. The check applies to effects and not to every key with that name, because pfsrd2 records use `condition` for other things.
+- **The server enforces it** on every write and import, so the screen isn't what we rely on. An effect in a user's record may have only `target`, `where`, `op`, `value`, `from`, `bonus_type` and `against`. `compute` and an effect's `condition` are refused, including ones naming an existing `cmp:` id. The check applies to effects and not to every key with that name, because pfsrd2 records use `condition` for other things. The record itself may have only the fields the check knows, so it can't change the system's stacking rules.
 - **A user who wants more than that** picks a reviewed record that already does it (521-engine doc 09).
 - **A user's record can be used in another Lab:** a Feat Lab feat on a character, a Treasure Lab sword on a monster. The step holds a full copy, `{ json, lab: { type, id } }`, licence included, taken when it was picked. Later edits don't reach the copy unless its holder asks, which is the rule placed creatures follow today.
 - **Licences carry through.** The copy's licence counts towards mixed. A character with a user's OGL feat and remastered content is mixed, works normally, and can't be shared.
@@ -317,7 +322,7 @@ For 521-engine to keep in mind. None of this is a work order. It answered questi
 1. **`choices` on any record**, and records that open more choices.
 2. **One record applied several times** with different answers. Modifiers are keyed by the record's id today, so two copies of a feat collide. Each application is identified by its path (§5), and any node a record adds takes its name from that.
 3. **`{pick}` in an effect's target.**
-4. **Ranks that only go up:** "you become an expert" must not lower a master. The existing highest-wins stacking does this, with `rank` as its own type. For characters, rank becomes a number that records contribute to, not a field a `training` step writes.
+4. **Ranks that only go up:** "you become an expert" must not lower a master. Highest-wins stacking does this for "you become an expert", with `rank` as its own type. **A skill increase needs more:** it raises whatever rank you have at that level by one. Highest alone can't say that, and adding it on top is wrong when a class feature later grants the same rank. So a rank is worked out level by level: granted ranks first, then increases. For characters, rank becomes a number that records contribute to, not a field a `training` step writes.
 5. **Conditional effects.** `condition` is designed, and `load` refuses it today.
 6. **Text and list operations** on any record, not only through templates.
 7. **No creature-only core** (doc 10, point 8, already agreed). `level` is an ordinary number.
