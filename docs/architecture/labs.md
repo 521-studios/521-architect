@@ -1,6 +1,6 @@
 # The Labs: one model for building anything (`fc82`)
 
-Status: **DIRECTION DECIDED** (521-architect, 2026-12-25). Devon took the recommendation on all seven points in §12. Still open: his check of §5 against PCGen's CDOM (§6). The first build step is approved (Devon, 2026-12-25): Monster Lab embedded in Encounter Builder (`h1hn.55`). Nothing else is scheduled. 521-engine knows this is coming and has no work on it yet.
+Status: **DIRECTION DECIDED** (521-architect, 2026-12-25). Devon took the recommendation on all seven points in §12. Still open: his check of §5 (choices). 521-engine compared it with PCGen's source on 2026-12-26, and §5 now includes what that turned up. The first build step is approved (Devon, 2026-12-25): Monster Lab embedded in Encounter Builder (`h1hn.55`). Nothing else is scheduled. 521-engine knows this is coming and has no work on it yet.
 
 Devon (2026-12-25): the engine must get ready for a character creator, called **Character Lab**. The data should look much like our other JSON, but it can hold slots where the player makes a choice, and data files can be `.js` so a record can carry its own rules. The finalized state of any set of choices gets a published JSON standard that can be imported and exported. And "we also need to be ready for item lab and spell lab and feat lab and....". Two more points from the same day shape everything below: "monster lab is really a prototype for an embeddable application that can be used in other apps to make game objects", and "my goal with all of these is stat block first editing so it always feels idiomatic".
 
@@ -159,8 +159,9 @@ choices: [
 - **`level`** is when the choice opens.
 - **`at`** is where on the block the choice is shown and tapped (§3).
 - **`options`** is a fixed list. **`from`** is a declarative filter over published records, or a named list. A record uses one of the two.
-- **`count`** is how many picks, 1 if omitted. It can follow a number on the character.
-- **Picking a record** (a feat) loads that record, and its own `choices` open in turn. **Picking a value** (a skill) runs the choice's `effects`, with `{pick}` filled in.
+- **`count`** is how many picks, 1 if omitted. It can follow a number on the character, and other records can add to that number. So a budget with several sources (skills from the class, from Intelligence, or to replace one you were already trained in) is one choice with one count. PCGen also has pools that several choices spend from. We leave those out until a rule needs one.
+- **`grants`**, beside `choices`, lists the records that come without a pick, such as a fighter's class features: `{ id, level, ref }`. A grant's `id` never changes either. A granted record may have choices and grants of its own.
+- **Picking a record** (a feat) loads that record, and its own `choices` open in turn. **Picking a value** (a skill) runs the choice's `effects`, with `{pick}` filled in. It fills exactly one whole segment of a target written in the record, and the engine refuses a value that isn't a plain node name.
 - It's all declarative, so user-written records may have choices too.
 
 **Everything about a character is a choice.** A built-in `pf2e:rules:character` record offers ancestry, heritage, background, class, attribute boosts and level. A new character is that record with nothing answered.
@@ -172,12 +173,17 @@ One step answers one pick:
 ```json
 { "kind": "choice", "id": "01JF…", "v": 1,
   "params": { "slot": "01JE…/fighter-feat-2",
-              "pick": { "game_id": "…", "version": "1.0", "name": "Intimidating Strike" } } }
+              "pick": { "entry_id": "…", "game_id": "…", "version": "1.0", "name": "Intimidating Strike" } } }
 ```
 
-- **`slot`** is `<the step that brought the record>/<choice id>`, or `root/<choice id>` for the character record. The same feat taken twice is two steps, so their inner choices can't be confused.
-- **`pick`** is a published ref, `{ "value": "athletics" }`, or a user-written record (§8).
-- **Order doesn't matter.** The engine's replay retries waiting answers, in their stored order, until a pass applies none. A fourth trained skill applies once Intelligence allows it, wherever its step sits. This lives in the engine and not in its callers, so the browser and the server agree.
+- **`slot`** is `<application>/<choice id>`. An application is one use of a record: `root` for the character record, the step's id for a record a step brought, and `<application>/<grant id>` for a granted one. The same feat taken twice is two steps, so their inner choices can't be confused. The path also says whether something was picked or granted, so nothing extra is stored for that.
+- **`pick`** is one of three shapes: a published ref (with both ids, content-ref.md), `{ "value": "athletics" }`, or a user-written record (§8). A value the player makes up, such as a Lore skill, also carries the `name` to show.
+- **An answer applies when its slot exists:** the record offering it is there, and the character's level has reached it. That level is the level the player chose, never a number a feat can change. Nothing else holds an answer back, and replay never takes back one it has applied.
+- **So order doesn't change the result.** The engine retries waiting answers until a pass applies none, which always ends. This lives in the engine and not in its callers, so the browser and the server agree.
+- **Too many picks are applied and marked,** not held back. `count` is compared once, at the end, and the latest picks in stored order carry the mark. Lowering Intelligence never silently removes a skill.
+- **Replay needs only the picked and granted records,** never the list of candidates. The host supplies that list to the picker. The engine checks the picked record against `options` or `from` and marks one that doesn't fit.
+- **Grants can't loop.** A record granted by itself, at any depth, is skipped and reported, and a build has a cap on its number of records.
+- **When an overlay changes** (§6), an answer to a choice that's gone waits with its reason. A pick that's no longer on the list applies and is marked.
 - **Changing an early choice** makes the answers under it wait. Going from fighter to wizard keeps the fighter feats, marked waiting, and going back restores them.
 
 ### The player is never blocked
@@ -192,7 +198,12 @@ Each record there is ordinary pfsrd JSON plus an `apply` block of variables, mod
 
 - **Keep:** the record and its rules sit side by side; most rules are data (many formulas are plain numbers); a rule can carry one small formula of its own; a record can be loaded with parameters, which is what a choice answer is.
 - **Don't keep:** compiling strings at run time. 521-engine doc 06 rules it out (Devon, 2026-11-10), and the sites' security policy forbids it.
-- **It has no choice model.** That part of this design leans on what Devon has described of PCGen's CDOM. PCGen's source wasn't to hand, so Devon should correct anything here that CDOM did better.
+- **It has no choice model.** That part of this design leans on PCGen's CDOM, as Devon has described it and as 521-engine read it in PCGen's source (2026-12-26; ideas only, since it's LGPL).
+
+### What CDOM does
+
+- **The same:** choices open more choices, counts come from formulas, and picks beyond the count stay when a stat drops.
+- **Different here, on purpose:** removing something in PCGen drops the choices made under it, and here they wait. PCGen saves the final picks and depends on a fixed load order, and here the steps are saved and order doesn't matter. PCGen's choices have no ids of their own, and here they do.
 
 ### `.js` is what we write, JSON is what we serve
 
@@ -200,7 +211,7 @@ Each record there is ordinary pfsrd JSON plus an `apply` block of variables, mod
 // pf2e/records/classes/fighter.js
 export default {
   id: 'pf2e:class:fighter',
-  source: { game_id: '…', version: '1.0' },
+  source: { entry_id: '…', game_id: '…', version: '1.0' },
   choices: [ /* §5 */ ],
   effects: [
     { target: 'hp.max', compute: ({ graph }) => 10 * graph.resolve('level') },
@@ -247,7 +258,7 @@ One file format for every Lab, for exporting, importing, and other people's tool
 - **`open`** lists the choices still unanswered. It's empty in a finished build. An unfinished one can be exported too, and says so.
 - **Only applied steps are exported.** Steps that are switched off or waiting stay in the record its host stores (§4), as with Monster Lab's `/ref`.
 - **Any set of choices fits.** With `base` naming a record that offers choices, the file is that record's answers, not a whole character.
-- **References work without our database.** Each carries `name`, book and page as well as `game_id`. A `game_id` is a hash of the published citation, so anyone can compute it.
+- **References work without our database.** Each carries `name`, book and page as well as `entry_id` and `game_id`. A `game_id` is a hash of the published citation, so anyone can compute it.
 - **`json` for a character** uses the same blocks as a pfsrd2 creature for everything calculated: AC, saves, HP, skills, Strikes. The stat block display, Encounter Builder and Let's Roll can then read a character with little new work. What a character adds (feats by level, boosts, class features) goes in its own section. The exact schema is the first piece of build work.
 - **No code, ever.** The file is plain JSON, and an overlay's `cmp:` ids don't appear in it.
 - **Documented for outsiders:** a public page with a JSON Schema and worked examples, checked in CI against real exports.
@@ -302,7 +313,7 @@ Nothing here needs changing now. Monster Lab is before 1.0, so stored data and r
 For 521-engine to keep in mind. None of this is a work order. It answered questions on points 2, 4 and 8 and on answer order (2026-12-25), and those answers are included.
 
 1. **`choices` on any record**, and records that open more choices.
-2. **One record applied several times** with different answers. Modifiers are keyed by the record's id today, so two copies of a feat collide. Each application gets its own id, such as `<record id>#<choice path>`, and any node a record adds takes its name from that.
+2. **One record applied several times** with different answers. Modifiers are keyed by the record's id today, so two copies of a feat collide. Each application is identified by its path (§5), and any node a record adds takes its name from that.
 3. **`{pick}` in an effect's target.**
 4. **Ranks that only go up:** "you become an expert" must not lower a master. The existing highest-wins stacking does this, with `rank` as its own type. For characters, rank becomes a number that records contribute to, not a field a `training` step writes.
 5. **Conditional effects.** `condition` is designed, and `load` refuses it today.
