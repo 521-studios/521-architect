@@ -246,6 +246,12 @@ A tool can draft many of the choices from this: the advancement tables, boosts, 
 
 **Some printed options have no published record**, because print gives them only as text or a table: Awakened Animal's animal attacks, or Swimming Animal's Aquatic and Water-dwelling. 521-engine ships those as records of its own, with an `id` that starts with `pf2e:`. A saved character names one by a shipped ref, whose book and page let a reader without our records find it. Printed rules that an overlay can't express yet are listed in its `not_encoded`, in plain words, so nothing printed goes missing silently.
 
+**A Lab shows every rule the numbers can't hold** (`fc82.11`):
+
+- each `not_encoded` line, with the record it came from;
+- a conditional option whose `when` fails, disabled rather than hidden;
+- each entry of a `degrees.saves.*` list in `held`, beside its save. Such an entry changes the degree of success, as Battle Hardened makes a Fortitude success critical, and its `text` is the printed sentence. The save's number doesn't include it.
+
 ## 7. The published standard
 
 One file format for every Lab, for exporting, importing, and other people's tools.
