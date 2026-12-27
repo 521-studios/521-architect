@@ -90,6 +90,10 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 - **Red covers two things:**
   - **a broken rule:** a pick that isn't on the slot's list, too many picks, a repeat that isn't allowed, a published ability that no slot offers, a number over its maximum;
   - **anything that isn't in the book:** a person's own entry, a number they typed over, a record someone wrote. Devon chose "Red until approved" for these (2026-12-27).
+- **A total that directly includes a red part is red too,** and says why: "Includes +2 waiting for the GM" (521-design's idea, 2026-12-27; not Devon's words). Otherwise a sheet can look clean until someone opens a number.
+  - **Only parts that count:** a bonus another one overrides doesn't colour the total, and neither does a situation that's switched off.
+  - **It doesn't spread further.** A homemade +1 to Dexterity makes Dexterity red, not every save, skill and Strike that uses it, or one entry could turn the whole sheet red. Opening one of those shows that Dexterity has a red part. The attacks after a Strike's first follow the first.
+  - Once everything red in it is approved, the total is blue.
 - **Not red:** something the book says to ask your GM about, or a fault in our data (such as an effect that names something missing), which has its own look.
 - **Blue is a rules change the GM approved.** Devon (2026-12-27): "I want a way that we can still see that it's not RAW. I think red for rule violations. blue for rules changes that have been approved by the gm, which well, requires a GM approval interface". So a departure from the book is never unmarked: approving it turns it from red to blue. A game's house rules are the GM's own, so what they grant is blue on every sheet (§5, "GM approval").
 - **On a character sheet, blue means only that** (521-design, 2026-12-27). Monster Lab's blue tint for "changed" stays in Monster Lab, where nothing is approved, and the character sheet leaves it off.
