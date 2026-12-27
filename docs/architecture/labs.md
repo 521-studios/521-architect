@@ -158,6 +158,7 @@ choices: [
 - **`id`** is unique in its record and never changes, because saved answers name it.
 - **`level`** is when the choice opens.
 - **`at`** is where on the block the choice is shown and tapped (§3).
+- **`feat_kind`**, on a choice or a grant that brings a feat, says which kind of slot it is: ancestry, class, skill, general, archetype or bonus. It belongs to the slot, not the feat: an archetype feat taken in a class feat slot is listed as a class feat. Without it, the feat is listed as `bonus`.
 - **`options`** is a fixed list. **`from`** is a declarative filter over published records, or a named list. A record uses one of the two. A filter may read the character, as `count` does: `traits: [{ node: 'ancestry.trait' }]` is a feat of your own ancestry. All its conditions must hold, and `any: [filter, …]` allows alternatives: a fighter feat slot also takes archetype feats, and an elf with a versatile heritage has two sets of ancestry feats.
 - **`distinct: true`** means the picks in one choice must differ, such as four boosts to four attributes. A feat that may be taken more than once says so on its record (`repeatable: true`). Breaking either is marked, never refused.
 - **`new: 'skill'`**, on a choice or an effect, lets it name a skill that isn't there yet, such as a Lore. The character record says how a new one is built (its rank, its modifier and what feeds them), and that happens once, however many records or picks name the same Lore. Without it, a pick that names an unknown node waits with a reason.
@@ -269,6 +270,13 @@ One file format for every Lab, for exporting, importing, and other people's tool
 - **Any set of choices fits.** With `base` naming a record that offers choices, the file is that record's answers, not a whole character.
 - **References work without our database.** Each carries `name`, book and page as well as `entry_id` and `game_id`. A `game_id` is a hash of the published citation, so anyone can compute it.
 - **`json` for a character** uses the same blocks as a pfsrd2 creature for everything calculated: AC, saves, HP, skills, Strikes. The stat block display, Encounter Builder and Let's Roll can then read a character with little new work. What a character adds (feats by level, boosts, class features) goes in its own section. The exact schema is the first piece of build work.
+- **How a character's `json` is written** (521-engine doc 14 has the details):
+  - **The engine's pf2e code owns the shape:** the blocks, and which part goes where. A rules record never carries a template of the document.
+  - **What's printed comes from the published records:** size, traits, senses, granted languages and sources from the ancestry, heritage, background and class; a Strike's name, traits and range from the weapon. An overlay adds only mechanics, so it never copies a printed field (§6).
+  - **Strikes, gear entries and the "with shield raised" note have the same shape as Monster Lab's `equip` makes,** from the same code.
+  - **Each weapon the character carries is its own Strike,** even two of the same kind, because each can have its own runes and edits. A weapon used two ways (a thrown dagger, a combination weapon) has a Strike for each.
+  - **Languages are a choice like any other.** The ancestry's additional languages are a choice whose count follows Intelligence, and its `at` puts the picks on the languages line.
+  - **Every list has a fixed order,** so the same build always gives the same file whatever order its steps were stored in.
 - **No code, ever.** The file is plain JSON, and an overlay's `cmp:` ids don't appear in it.
 - **Documented for outsiders:** a public page with a JSON Schema and worked examples, checked in CI against real exports.
 - **Versions.** It stays at 0.x and may break until Character Lab's 1.0 (TEAM.md). From 1.0, a new minor version only adds, and an importer refuses a newer major version with a clear message.
