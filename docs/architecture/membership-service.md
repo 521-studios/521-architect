@@ -33,7 +33,7 @@ Go Lambda, DynamoDB, and tofu in its own repo, like the other services.
 
 - **One item per game.** A roster is at most 100 characters and a few KB, so every check is one read and every change is one write.
 - **The "my games" items change in the same transaction** as the game. They cover the GM and every character's owner.
-- **Ids are opaque strings.** Let's Roll games keep their integers, as text. Nothing that stores a `lets_roll_game_id` changes.
+- **Ids are opaque strings.** Let's Roll games keep their integers, as text, and stay all digits: Party Treasure tells them from its own party ids by that. Nothing that stores a `lets_roll_game_id` changes.
 
 ## Stage 1: other apps read, Let's Roll writes
 
@@ -56,12 +56,16 @@ Until live play leaves Rails, **Let's Roll stays the only writer of its own game
 - **A character held for a player is owned by the GM until it's claimed**, as `/members` says today, so that player isn't in the game yet.
 - **An archived game still answers by id**, so links to it keep working, as today.
 - **`PUT` is conditional on `version`:** a lower version than the stored one is refused, and an equal one replaces it. Let's Roll raises the version in its own transaction with the game row locked, so an old change can't overwrite a newer one. Equal is allowed because a change that Rails undid can leave the service one step ahead. Rails resends the game when that happens, and resends all of them daily.
+- **A game is readable here before Let's Roll answers `POST /api/v1/games`**, including the 200 on a retry, so a retry sends the game again first. Party Treasure reads the roster straight after creating a game, and would otherwise tell its GM they aren't the GM.
+- **Every character is sent with an `owner_sub`.** Let's Roll fails the send, and logs it, if an owner has no `principal_id`. Production has none like that (2026-12-27).
+- **Only a 404 means "not in this game".** A 401 or 403 here means the calling app's own token or scope is wrong, so EB and PT answer 502 for those, never "no access".
 - **Callers don't cache answers.** A removed player loses access at the next request. If the service is down, EB and PT answer 502, as they do now when Let's Roll is down. In Let's Roll, changes to a game's roster fail with a message, and rolling and combat carry on.
+- **An auth-service outage reaches further than today.** EB and PT check user tokens without calling auth-service, but service tokens last 5 minutes. So within about 5 minutes, EB can't link a run to a game and PT can't open a party linked to one. PT's own parties and the rest of EB keep working.
 
 **What each app changes:**
 
 - **Encounter Builder:** `checkGM` and `checkParty` call the service. The web's game list comes from its own API, which asks the service, instead of from Let's Roll.
-- **Party Treasure:** `resolveParty`, `controls` and `adoptCheck` call the service, and the web's list and members come from its own API. Owners are matched by `owner_sub` only. Creating a Let's Roll game still goes to `POST /api/v1/games` on Let's Roll.
+- **Party Treasure:** `resolveParty`, `controls` and `adoptCheck` call the service, and the web's list and members come from its own API. Owners are matched by `owner_sub` only, and the fallback to `user_id` goes. If the games list fails, the web still shows PT's own parties. Creating a Let's Roll game still goes to `POST /api/v1/games` on Let's Roll.
 - **auth-service:** the `mem` prefix, then `mem:read` for EB's and PT's clients and `mem:write` for lets-roll's, beside the scopes they have. It's deployed before the clients are registered. A token covers one service, so each caller fetches and caches a separate one for membership.
 - **Afterwards:** lets-roll's `/api/v1/games` no longer needs to accept EB's and PT's audiences ([public-api.md](public-api.md), "Forwarded GM checks").
 
@@ -78,7 +82,7 @@ EB and PT then no longer wait for Rails or its database, which on staging sleeps
 
 ## Stage 3: the service takes writes
 
-It happens when live play moves, or sooner if Party Treasure's own parties move in (see [Open](#open)).
+It happens when live play moves.
 
 - The service gains the rules Rails has now: create, rename, archive, change of GM, reorder, add, claim and remove a character, invitations and roles. It also gains user-token and personal-access-token routes, with an `openapi.yaml` ([public-api.md](public-api.md)).
 - A change that also touches live play goes to membership first. Live play's half is safe to repeat.
@@ -86,5 +90,14 @@ It happens when live play moves, or sooner if Party Treasure's own parties move 
 
 ## Open
 
-1. **Should Party Treasure's own parties move here?** Today a party with no Let's Roll game is a stub inside PT, with its own roster, invite links and an adoption step that links it to a game (Devon, 2026-12-16: "party treasure should be able to work with the campaign, but it should be able to stub one"). If those parties were groups in this service, there would be one roster and one way to invite, and turning a party into a Let's Roll game wouldn't need to match characters up. 521-architect recommends it, after stage 1. It changes how a 2026-12-16 decision is built, so it's Devon's call. Stage 1 doesn't depend on it.
-2. **Who builds it.** It needs a new repo, and either a new session or an existing one. That's for the PM and Devon.
+1. **Who builds it.** It needs a new repo, and either a new session or an existing one. That's for the PM and Devon.
+
+## Not planned: moving Party Treasure's own parties here
+
+A party with no Let's Roll game stays inside Party Treasure, with its own roster and invite links (Devon, 2026-12-16: "party treasure should be able to work with the campaign, but it should be able to stub one"). Moving those parties here would give one roster and one way to invite, but party-treasure's review (2026-12-27) found the price too high for now:
+
+- Such a party needs only Party Treasure's own table today. It would then need this service and auth-service on every request, which works against each app being useful on its own.
+- Linking a party to a Let's Roll game that already exists would still mean matching two rosters and moving items and coins, so adoption wouldn't go away.
+- Deleting and restoring a party would span two stores.
+
+Look at it again at stage 3, when the service has write rules. It would be Devon's call, because it changes how the 2026-12-16 decision is built.

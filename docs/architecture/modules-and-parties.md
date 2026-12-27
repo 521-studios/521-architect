@@ -62,7 +62,7 @@ Devon, 2026-12-16: "let's roll owns an instance of a game that has actual player
 - **PT works against that campaign.** A PT party linked to a lets-roll game reads its roster from lets-roll, as today.
 - **With no lets-roll game, PT stubs the campaign itself.**
 
-Options B (a shared service now), C (a lets-roll create API) and D (groups in auth-service) are not taken. `gonf` (M5) still moves games and membership out of lets-roll later. On 2026-12-27 Devon chose to build that shared service next: [membership-service.md](membership-service.md). Whether PT's stubs move into it is still open there.
+Options B (a shared service now), C (a lets-roll create API) and D (groups in auth-service) are not taken. `gonf` (M5) still moves games and membership out of lets-roll later. On 2026-12-27 Devon chose to build that shared service next: [membership-service.md](membership-service.md). PT's stubs stay in PT.
 
 ### The stub
 
