@@ -40,7 +40,7 @@ This is Monster Lab's model (monster-lab.md §1) with `type` added. These parts 
 - The steps are the truth and `json` is a cache. Replay runs on the server, and the screen runs the same engine for instant feedback.
 - A step can be switched off. A step that can't apply waits with its reason, and is never deleted or refused.
 - Items inside a record are targeted by lab-id, never by position.
-- `group` makes several steps one entry in the history. `from` credits published content. `edit_text`, `set`, `bonus`, `add` and `remove` work on any record.
+- `group` makes several steps one entry in the history. `from` credits published content. `edit_text`, `set`, `bonus`, `add` and `remove` work on any record, except that a character uses `give` instead of `bonus`, `set` and `add` (§5).
 - ORC and OGL content may mix, and a mixed record can't be shared (monster-lab.md §5). Mixed is computed at replay from the licence of each piece.
 - Sharing, Community search, Report, hide and withdraw (lab-creatures-elsewhere.md §5).
 
@@ -50,7 +50,7 @@ This is Monster Lab's model (monster-lab.md §1) with `type` added. These parts 
 |---|---|---|
 | Document shape | pfsrd2 creature | the same calculated blocks, plus the build (§7) |
 | Starting point from scratch | `roadmap` step | the character record's own choices (§5) |
-| Step kinds allowed | template, training, level… | `choice`, equip, plus the general ones |
+| Step kinds allowed | template, training, level… | `choice`, `equip`, `give` (§5) |
 | What tapping each part does (§3) | number, line, list item, trait, Strike… | the same, plus feats, boosts and class features |
 | Advisory check | `read_level` | choices left open, prerequisites not met |
 | Rules it needs | by-level tables, templates | class, ancestry, background and feat records |
@@ -74,6 +74,12 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 - The sheet is where you edit, as the stat block is in Monster Lab. Each open choice is a slot on it that says what can be picked. A guided path can walk you from slot to slot, on the same sheet.
 - The data model doesn't change. A slot is what the screen draws for a choice (§5): its `name`, `level`, `count` and `at` say what the slot is called, when it opens, how many picks it takes and where it goes.
 - **Still open:** where slots sit on the sheet when a choice has no obvious printed place, how levelling up shows what's new, and how the sheet works on a phone.
+
+**Everything on the block says where it came from.** Devon (2026-12-27): "every number, every feat, spell, ability needs to let people see where it came from". Tapping any of them shows its source in words, such as "Fighter, 5th level: Weapon Mastery", whether it came from a rule, a pick, equipment or something a person added.
+
+- **Numbers** have this already: the engine's `explain()` lists each part of a number with its source.
+- **Everything else needs it too:** feats, class features, spells, senses, languages, Speeds, Strikes and gear. The engine knows which use of which record brought each one (§5). It still has to give the host the words for that, and which line of the block each belongs to.
+- A line with no known source is a bug, and the screen says "source unknown" rather than nothing.
 
 ## 4. A Lab inside another app
 
@@ -189,7 +195,7 @@ One step answers one pick:
 - **`pick`** is one of five shapes: a published ref (with both ids, content-ref.md), a shipped ref (`{ id, name, book, page }`, §6), `{ "value": "athletics" }`, `{ "number": 5 }` for the level, or a user-written record (§8). A value the player makes up, such as a Lore skill, also carries the `name` to show.
 - **An answer applies when its slot exists:** the record offering it is there, and the character's level has reached it. That level is the level the player chose, never a number a feat can change. If two steps answer it, the higher counts and the other is marked. The only other reasons to wait are a pick whose record can't be loaded and one that names a node that isn't there yet. Replay adds records and nodes and never removes them, so it never takes back an answer it has applied.
 - **So order doesn't change the result.** The engine retries waiting answers until a pass applies none, which always ends. This holds only because nothing an answer waits for can disappear during a replay, so **no choice or grant may open on a condition over the character's numbers**. PF2's "if you're already trained, choose another skill" raises a count instead. This lives in the engine and not in its callers, so the browser and the server agree.
-- **Too many picks are applied and marked,** not held back. `count`, `pool`, `distinct`, repeats and filters are checked once, at the end, after every other kind of step (a GM's bonus to Intelligence raises a count too). Devon confirmed on 2026-12-26 that such picks stay applied. The newest picks carry the mark for too many, across every choice that shares the pool. Newest is by step id, never by stored order, so the same answers always give the same marks (`bd_521Studios-fc82.4`). Lowering Intelligence never silently removes a skill.
+- **Too many picks are applied and marked,** not held back. `count`, `pool`, `distinct`, repeats and filters are checked once, at the end, after every other kind of step (a GM's bonus to Intelligence, given with `give`, raises a count too). Devon confirmed on 2026-12-26 that such picks stay applied. The newest picks carry the mark for too many, across every choice that shares the pool. Newest is by step id, never by stored order, so the same answers always give the same marks (`bd_521Studios-fc82.4`). Lowering Intelligence never silently removes a skill.
 - **Effects are combined in level order,** then by application path, never in the order answers were stored or applied. What a record brings counts from the level the record was taken, or later if it says so: a feat taken at 8 that grants something at 1 grants it at 8. One effect can say so too, with its own `level`: Skilled Human gives trained at 1 and expert at 5. Most add up in any order, but a "set" and a rank increase (§11) don't.
 - **A record that couldn't be fetched isn't a waiting answer.** The replay is unfinished (§4), so a network failure never looks like a changed character.
 - **Replay needs only the picked and granted records,** never the list of candidates. The host supplies that list to the picker. The engine checks the picked record against `options` or `from` and marks one that doesn't fit.
@@ -199,7 +205,38 @@ One step answers one pick:
 
 ### The player is never blocked
 
-A pick outside the list, or one whose prerequisites aren't met, is allowed and marked. This is the GM-freedom rule (521-engine docs 09 and 10). In pfsrd2-data 4,717 of 7,838 feats have a prerequisite, and it's prose ("expert in *Athletics*"), so at first the screen shows the text and checks nothing.
+Devon (2026-12-27): "we need to let people break the rules. We need to *note* where they broke the rules, but a GM at the table can say "yeah, you can have x"."
+
+A pick outside the list, or one whose prerequisites aren't met, is allowed and marked. This is the GM-freedom rule (521-engine docs 09 and 10). The mark stays on the sheet, beside what it's about. The person can add a reason to the step (`why`: "GM said yes"), which shows with the mark and never removes it. In pfsrd2-data 4,717 of 7,838 feats have a prerequisite, and it's prose ("expert in *Athletics*"), so at first the screen shows the text and checks nothing.
+
+### Adding what no slot offers
+
+Devon (2026-12-27): "we need to be able to add arbitrary bonuses "a god gave you fly 30", "you get +2 with hammers" or whatever. the game is an imagination game, character creator apps fall down when you can't just treat it like paper".
+
+One new step kind, `give`, puts a record on the character without a slot. This is a proposal, and 521-engine works out the details in its doc 14.
+
+```json
+{ "kind": "give", "id": "01JG…", "v": 1,
+  "params": { "level": 5, "why": "Blessing from the temple in Absalom",
+              "record": { "json": { "name": "Gift of the sky", "text": "A god gave you wings.",
+                                    "effects": [{ "target": "speed.fly", "value": 30, "bonus_type": "speed" }] } } } }
+```
+
+- **`record`** is a published or shipped ref, or a user-written record (§8). "In my game, everyone gets attacks of opportunity" is a `give` of the published ability. A gift from a god is a user-written record with a name, some text and perhaps effects.
+- **It works like any other record.** Its application is the step's id, so its own choices open, it can be given twice, it can be switched off, and everything it changes names it as the source.
+- **Text alone is enough.** An entry with no effects is a line on the sheet, as on paper. If an effect can't apply, the entry stays and the effect is marked.
+- **A bonus can be limited in two ways:**
+  - **To things the sheet knows,** with `where`: "+2 with hammers" is an effect on the Strikes whose weapon group is hammer. It's in the number.
+  - **To a situation the sheet can't know,** with `against`: "+2 against undead". It's never in the number. It shows beside it, as a stat block prints it.
+- **`level`** is the character's level when the entry was added, filled in for you. It decides the order effects combine in, and a view of the character at an earlier level leaves the entry out.
+- **Typing over a number on a character is a `give` too,** with one effect that adds the difference, as Monster Lab does with `bonus`. So a character needs one way to add things, not four. Monster Lab keeps its own step kinds, and its `bonus`, `set` and `add` should take a `why` as well.
+- **The sheet lists these together:** everything given, and every mark with its reason. A GM can see in one place how a character differs from the book. A published ability that no slot offers is marked as such. A person's own entry is only shown as theirs, because a gift from a god breaks no rule.
+
+**Open, for Devon:**
+
+1. **Is a house rule set per character or per game?** Recommended: per character first, then a list on the game that applies to every character in it. The game's list holds the same `give` steps, handed to the Lab by its host as `gear` is (§4), so starting with one doesn't get in the way of the other. Character Lab must work with no game at all.
+2. **Who may add entries: the player, the GM or both?** Recommended: anyone who can edit the character, with no approval step. The GM sees the list above.
+3. **Can people cross out something the rules gave them,** such as a sense they lost? Recommended: yes, as a step that can be undone. The thing stays visible, struck through, with its reason. It isn't part of `give`, and which things are crossed out is settled before the replay starts, so order still doesn't matter.
 
 ## 6. Data files that carry rules
 
