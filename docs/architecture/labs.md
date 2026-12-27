@@ -50,7 +50,7 @@ This is Monster Lab's model (monster-lab.md §1) with `type` added. These parts 
 |---|---|---|
 | Document shape | pfsrd2 creature | the same calculated blocks, plus the build (§7) |
 | Starting point from scratch | `roadmap` step | the character record's own choices (§5) |
-| Step kinds allowed | template, training, level… | `choice`, `equip`, `give` (§5) |
+| Step kinds allowed | template, training, level… | `choice`, `equip`, `give`, `note` and crossing out (§3, §5) |
 | What tapping each part does (§3) | number, line, list item, trait, Strike… | the same, plus feats, boosts and class features |
 | Advisory check | `read_level` | choices left open, prerequisites not met |
 | Rules it needs | by-level tables, templates | class, ancestry, background and feat records |
@@ -80,6 +80,13 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 - **Numbers** have this already: the engine's `explain()` lists each part of a number with its source.
 - **Everything else needs it too:** feats, class features, spells, senses, languages, Speeds, Strikes and gear. The engine knows which use of which record brought each one (§5). It still has to give the host the words for that, and which line of the block each belongs to.
 - A line with no known source is a bug, and the screen says "source unknown" rather than nothing.
+
+**What breaks the rules is red, and anything can take a note.** Devon (2026-12-27): "it should be very clear when looking at a sheet what breaks the rules (red as you mention is great). hovering, clicking, something, should show where it came from and be able to take a note."
+
+- **A broken rule is red on the sheet itself,** where the thing is, without opening anything. Colour is never the only sign, so an icon or a word goes with it.
+- **Red is for the rules only:** a pick that isn't on the slot's list, too many picks, a repeat that isn't allowed, a published ability that no slot offers, a number over its maximum. Not red: a person's own entry, something the book says to ask your GM about, or a fault in our data (such as an effect that names something missing), which has its own look.
+- **Any value or entry opens** by hover, click, tap or keyboard. It shows the source, what rule it breaks if any, and its note, and you can write the note there. Hover only shows it. A phone has no hover, so a tap does everything.
+- **The note is stored in one place.** For something a pick or a `give` brought, it's that step's `why` (§5). For anything else, such as a total or a class feature, it's a `note` step naming the number, the application or the list entry it's about, never its position on the sheet. A note changes no numbers, and if its subject is gone it waits like any step. Notes are exported with the character.
 
 ## 4. A Lab inside another app
 
@@ -207,7 +214,7 @@ One step answers one pick:
 
 Devon (2026-12-27): "we need to let people break the rules. We need to *note* where they broke the rules, but a GM at the table can say "yeah, you can have x"."
 
-A pick outside the list, or one whose prerequisites aren't met, is allowed and marked. This is the GM-freedom rule (521-engine docs 09 and 10). The mark stays on the sheet, beside what it's about. The person can add a reason to the step (`why`: "GM said yes"), which shows with the mark and never removes it. In pfsrd2-data 4,717 of 7,838 feats have a prerequisite, and it's prose ("expert in *Athletics*"), so at first the screen shows the text and checks nothing.
+A pick outside the list, or one whose prerequisites aren't met, is allowed and marked. This is the GM-freedom rule (521-engine docs 09 and 10). The mark stays on the sheet, in red, beside what it's about (§3). The person can add a reason to the step (`why`: "GM said yes"), which shows with the mark and never removes it. In pfsrd2-data 4,717 of 7,838 feats have a prerequisite, and it's prose ("expert in *Athletics*"), so at first the screen shows the text and checks nothing.
 
 ### Adding what no slot offers
 
@@ -227,16 +234,19 @@ One new step kind, `give`, puts a record on the character without a slot. This i
 - **Text alone is enough.** An entry with no effects is a line on the sheet, as on paper. If an effect can't apply, the entry stays and the effect is marked.
 - **A bonus can be limited in two ways:**
   - **To things the sheet knows,** with `where`: "+2 with hammers" is an effect on the Strikes whose weapon group is hammer. It's in the number.
-  - **To a situation the sheet can't know,** with `against`: "+2 against undead". It's never in the number. It shows beside it, as a stat block prints it.
+  - **To a situation the sheet can't know,** with `against` ("+2 vs. undead") or `situation` ("+2 in forests"). It's never in the number. It shows beside it, as a stat block prints it.
 - **`level`** is the character's level when the entry was added, filled in for you. It decides the order effects combine in, and a view of the character at an earlier level leaves the entry out.
 - **Typing over a number on a character is a `give` too,** with one effect that adds the difference, as Monster Lab does with `bonus`. So a character needs one way to add things, not four. Monster Lab keeps its own step kinds, and its `bonus`, `set` and `add` should take a `why` as well.
 - **The sheet lists these together:** everything given, and every mark with its reason. A GM can see in one place how a character differs from the book. A published ability that no slot offers is marked as such. A person's own entry is only shown as theirs, because a gift from a god breaks no rule.
 
-**Open, for Devon:**
+**Decided (Devon, 2026-12-27, taking the recommendation on each):**
 
-1. **Is a house rule set per character or per game?** Recommended: per character first, then a list on the game that applies to every character in it. The game's list holds the same `give` steps, handed to the Lab by its host as `gear` is (§4), so starting with one doesn't get in the way of the other. Character Lab must work with no game at all.
-2. **Who may add entries: the player, the GM or both?** Recommended: anyone who can edit the character, with no approval step. The GM sees the list above.
-3. **Can people cross out something the rules gave them,** such as a sense they lost? Recommended: yes, as a step that can be undone. The thing stays visible, struck through, with its reason. It isn't part of `give`, and which things are crossed out is settled before the replay starts, so order still doesn't matter.
+1. **House rules are set per character first, then in a list on the game** that applies to every character in it. The game's list holds the same `give` steps, handed to the Lab by its host as `gear` is (§4), so starting with one doesn't get in the way of the other. Character Lab must work with no game at all.
+2. **Anyone who can edit the character may add entries,** with no approval step. The sheet's one list of what was added and what breaks the rules is how a GM sees them.
+3. **People can cross out something the rules gave them,** such as a sense they lost. It stays visible, struck through, with its reason, and can be undone.
+   - It's a step of its own, not part of `give`. It names the application or the line it crosses out, and what's crossed out stops counting in the numbers.
+   - Which things are crossed out is settled before the replay starts, so order still doesn't matter.
+   - The sheet's list includes them.
 
 ## 6. Data files that carry rules
 
