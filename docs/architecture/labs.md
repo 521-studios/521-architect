@@ -234,7 +234,7 @@ One new step kind, `give`, puts a record on the character without a slot. This i
 - **Text alone is enough.** An entry with no effects is a line on the sheet, as on paper. If an effect can't apply, the entry stays and the effect is marked.
 - **A bonus can be limited in two ways:**
   - **To things the sheet knows,** with `where`: "+2 with hammers" is an effect on the Strikes whose weapon group is hammer. It's in the number.
-  - **To a situation the sheet can't know,** with `against` ("+2 vs. undead") or `situation` ("+2 in forests"). It's never in the number. It shows beside it, as a stat block prints it.
+  - **To a situation the sheet can't know,** with `against` ("+2 vs. undead") or `situation` ("+2 in forests"). It shows beside the number, as a stat block prints it, and counts in the number only while its switch is on (below).
 - **`level`** is the character's level when the entry was added, filled in for you. It decides the order effects combine in, and a view of the character at an earlier level leaves the entry out.
 - **Typing over a number on a character is a `give` too,** with one effect that adds the difference, as Monster Lab does with `bonus`. So a character needs one way to add things, not four. Monster Lab keeps its own step kinds, and its `bonus`, `set` and `add` should take a `why` as well.
 - **The sheet lists these together:** everything given, and every mark with its reason. A GM can see in one place how a character differs from the book. A published ability that no slot offers is marked as such. A person's own entry is only shown as theirs, because a gift from a god breaks no rule.
@@ -247,6 +247,19 @@ One new step kind, `give`, puts a record on the character without a slot. This i
    - It's a step of its own, not part of `give`. It names the application or the line it crosses out, and what's crossed out stops counting in the numbers.
    - Which things are crossed out is settled before the replay starts, so order still doesn't matter.
    - The sheet's list includes them.
+
+### Switches for play
+
+Devon (2026-12-27), on someone who uses Pathbuilder and has "complex equipment that like this sword does more to undead": "she wants to be able to toggle stuff on and off based stuff she has that has options like that. one should be able to turn off fire damage when one determines that the enemy is immune. die rolls (which lets roll already can handle) should break the damage types out".
+
+This is for every Lab's block, creatures included.
+
+- **A situation is a switch, off by default.** The sheet offers one for each situation the character's own things mention ("vs. undead", "in forests"), and no others. Two items that name the same situation share one switch.
+- **On, it counts:** every number it touches is worked out again with the normal stacking rules, and shows that it's changed and why. Several can be on at once, and they stack together: undead and off-guard isn't the sum of two separate answers.
+- **It can change dice as well as numbers.** A *vitalizing* rune adds 1d6 persistent vitality damage to undead. A *holy* rune's 1d4 spirit becomes 2d4 against an unholy target, so the situation raises the die count and doesn't add a second part.
+- **A damage type is a switch too, on by default.** Turning fire off takes every fire part, persistent fire included, out of every Strike and its rolls. The part stays on the sheet, visibly off. This is for immunity; weakness and resistance stay with the GM.
+- **Switches are for the moment, not part of the build.** They aren't steps: they never change the record, its `json`, an export or the undo history. The host keeps them with the character's play state (Character Lab's own site keeps them in the browser), and passes them to the component. They stay as set until changed. The sheet always shows which ones aren't at their default, with one action to reset them all.
+- **Rolls keep damage types apart.** A Strike's damage roll is one section per damage part in Let's Roll's structured formula: the part's dice as `formula`, its type as `label`, and "persistent" or "splash" as `note`. Bonuses that are on are in the part they belong to, and a part that's off isn't sent. The roller and the dice service already return each section's own total, so neither changes.
 
 ## 6. Data files that carry rules
 
