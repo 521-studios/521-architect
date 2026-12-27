@@ -60,7 +60,7 @@ Until live play leaves Rails, **Let's Roll stays the only writer of its own game
   - Higher replaces. Equal is the same request repeated, and answers 200 without writing. Lower is refused with a 409 that carries the stored version, for the log.
   - Values have gaps and are shared by all games, so the service never expects the next number.
   - After restoring Rails' database from a snapshot, move the sequence past the highest stored version, or every send is refused.
-- **An undone change is sent again.** If Rails fails to commit after the service accepted, it resends the game as it stands. A daily task resends every game.
+- **An undone change is sent again.** If Rails fails to commit after the service accepted, or a send times out and Rails undoes the change, the service may hold a roster Rails doesn't. So Rails resends the game as it stands. A daily task resends every game.
 - **A new game is the exception: Rails commits it first, then sends it.** Otherwise a failed commit would leave a game in the GM's list that Let's Roll doesn't have. Nobody had access before, so nothing is exposed.
 - **`PUT` accepts what Rails has.** `position` may be null, and readers sort nulls last, then by id as a number. Names may be blank or long, because Rails doesn't check them and a refusal would make that game impossible to change. Only the size of the whole request is capped.
 - **Profiles are sent for the GM and every owner,** since a GM can have no character. They're written before the game, outside its transaction, because a transaction takes 100 items at most. A roster needing more than that is refused; the biggest in production is 7 characters.
