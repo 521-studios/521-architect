@@ -15,7 +15,7 @@ Everything a user can do in an app, they can do through that app's API. API toke
 
 | App | Path prefix | User auth | Version | Spec |
 |---|---|---|---|---|
-| lets-roll | `/api/v1` (me, games, members) | `Authorization: Bearer` only. Doorkeeper or auth-service tokens, with `aud` in `AUTH_SERVICE_USER_AUDIENCES` | `v1` in path | none |
+| lets-roll | `/api/v1` (me, games, members) | `Authorization: Bearer` only. auth-service tokens, with `aud` in `AUTH_SERVICE_USER_AUDIENCES` | `v1` in path | none |
 | encounter-builder-api | `/api/app/*` (encounters, chapters, settings, me) | `X-Access-Token` or Bearer. `aud` must equal one `OIDC_AUDIENCE` (the SPA client id). GM check forwards the token to lets-roll | none | none |
 | party-treasure-api | `/api/party/*` (treasure, trades, items, ledger, settings, me) | Same as EB | none | README list |
 | pfsrd2-data-api | `/api/pfsrd2/*` (search, entries, templates, images) | **None.** Every route is public through CloudFront | none | `openapi.yaml` (0.1.0, incomplete) |
@@ -115,7 +115,7 @@ auth-service has no "disabled principal" state. Adding one is out of scope.
   - lets-roll adds `encounter-builder-<env>-api` and `party-treasure-<env>-api` to `AUTH_SERVICE_USER_AUDIENCES`, for those two read routes only.
   - This goes away when EB and PT ask the membership service instead ([membership-service.md](membership-service.md)).
 
-**A PAT only works where its app trusts auth-service as issuer.** lets-roll already verifies auth-service tokens. EB and PT trust whatever `OIDC_ISSUER` points at, which becomes auth-service at the cut-over (`cy73`). In staging, that can happen before prod.
+**A PAT only works where its app trusts auth-service as issuer.** Every app does now, in staging and production (`cy73`).
 
 **M2 agent auth.**
 - The user mints an `eb.write` PAT on the account page and puts it in the agent's config. That replaces the device grant as M2's mechanism.

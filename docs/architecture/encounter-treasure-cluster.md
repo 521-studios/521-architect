@@ -6,11 +6,13 @@ Status: ACCEPTED, built and running in staging (updated 2026-11-10). Planned 202
 > What shipped is a server-to-server SigV4 push from encounter-builder-api to party-treasure-api, chosen deliberately (Devon, 2026-11-10).
 > See [service-dependencies.md](service-dependencies.md).
 > The browser is still the integration point everywhere else.
+>
+> **Sign-in moved to the auth service** ([auth-service.md](auth-service.md)). lets-roll was the OIDC provider at first and issues no tokens since 2026-12-27. §2 says how it works now; the Doorkeeper items in §7 and §8 are history.
 
 Two new apps joining the 521 Studios cluster: **Encounter Builder** (GM builds
 encounters with monsters + treasure for a campaign) and **Party Treasure**
 (players receive, identify, trade, split, and sell released treasure). Both are
-discrete apps — usable alone, better together — sharing AAA through lets-roll.
+discrete apps — usable alone, better together — sharing one sign-in.
 
 This plan follows the standing ecosystem rules from `system-overview.md` /
 `service-dependencies.md`: opt-in complexity, shared-nothing services, **the
@@ -35,7 +37,7 @@ Modified repos:
 
 | Repo | Change |
 |---|---|
-| `lets-roll` | Becomes the OIDC identity provider (Doorkeeper); gains a small `/api/v1` for campaign/membership reads; rack-cors |
+| `lets-roll` | Gains a small `/api/v1` for campaign/membership reads; rack-cors |
 | `infra-frontend` | Two new CF modules cloned from `wyrd-cf` + DNS records (after committing the currently-untracked `wyrd-cf`/`lets-roll-cf` work on `ci/gate-auto-apply`) |
 | `pfsrd2-display` | Made consumable as a git dependency; later: item-card component |
 | `smoke_tests` | Playwright coverage for login → build → release → distribute |
@@ -43,43 +45,28 @@ Modified repos:
 `infra` (the fabric) needs **no changes** — no VPC resources required
 (DynamoDB + Lambda are VPC-free), consistent with pfsrd2-data-api.
 
-## 2. AAA — lets-roll as identity provider
+## 2. Sign-in — the auth service
 
-lets-roll owns users (Devise, cookie sessions, no token support today). Rather
-than extracting an auth service (fails the extraction checklist — no stable
-contract exists yet), lets-roll **becomes the OIDC provider** for the cluster:
+The auth service (`https://auth.<env domain>`) is the OIDC provider for every
+app. Its design is in [auth-service.md](auth-service.md), and single sign-on is
+in [sso.md](sso.md). What this cluster relies on:
 
-- **Gems**: `doorkeeper` + `doorkeeper-openid_connect`. Authorization Code +
-  PKCE for the SPAs (public clients, no client secret in the browser). Signed
-  JWT access tokens (RS256) + `/.well-known/jwks.json` + discovery doc.
-- **Login UX**: SPA redirects to lets-roll's existing Devise sign-in, user
-  approves once, redirected back with a code, exchanged for tokens in the
-  browser. Existing lets-roll sessions mean returning users click through
-  without re-entering credentials — effective SSO.
-- **Verification in Go APIs**: one small JWT middleware per API — fetch JWKS
-  (cache aggressively, keys rotate rarely), verify `iss`/`aud`/`exp`, extract
-  `sub` (user id). Stdlib + `lestrrat-go/jwx` or equivalent; no calls to
-  lets-roll on the request path.
-- **Authorization** stays out of the token. GM-ness and party membership are
-  per-game facts owned by lets-roll; sibling APIs fetch them from `/api/v1`
-  (below) with the caller's bearer token and cache briefly (60s). Tokens stay
-  dumb: identity only.
-- **Accounting**: token grants are Doorkeeper rows (auditable); API access
-  logs are CloudWatch per Lambda. No new accounting infra.
-- **CORS**: `rack-cors` on lets-roll, allowlisting
-  `https://*.521studios.com` + `https://*.staging.521studios.com` origins for
-  the `/oauth/*` + `/api/v1/*` paths only. Bearer-token calls, no cookies →
-  no credentialed CORS. The rest of lets-roll stays same-origin.
+- **SPAs** sign in with Authorization Code + PKCE, as public clients with no
+  secret in the browser.
+- **Go APIs** verify the JWT (`iss`, `aud`, `exp`) against a cached JWKS and
+  read the user from `sub`. They don't call the auth service per request.
+- **Authorization stays out of the token.** GM-ness and party membership are
+  per-game facts owned by lets-roll, read from `/api/v1` (below) with the
+  user's token until the [membership service](membership-service.md) takes over.
+- **CORS:** lets-roll allows the `*.521studios.com` and
+  `*.staging.521studios.com` origins on `/api/v1/*`. Bearer tokens, no cookies.
 
-Explicitly **not** doing: shared cookie domain / shared `SECRET_KEY_BASE`
-(couples every app to Rails cookie internals, and Go Lambdas would have to
-reimplement Rails cookie decryption), a standalone auth service (premature
-extraction), or touching the legacy MD5 `private_token`s (Pixels/viewer paths
-keep working unchanged).
+Explicitly **not** doing: a shared cookie domain or a shared `SECRET_KEY_BASE`.
+Either would couple every app to Rails cookie internals.
 
 ## 3. lets-roll `/api/v1` — campaign & membership reads
 
-Small, token-authed (Doorkeeper), JSON-only namespace. This is the "let other
+Small, JSON-only namespace that takes auth-service tokens. This is the "let other
 apps AAA via lets-roll's db" surface:
 
 ```

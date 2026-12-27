@@ -52,6 +52,8 @@ Devon's standing rule: check maintenance and licence before recommending softwar
 
 ## Plan
 
+**Done:** every app in staging and production uses the auth service as its issuer (checked 2026-12-27). The plan is kept as the record.
+
 Four steps, with one cut-over. There is no interim issuer, no dual-write and no staged rollout.
 
 1. **Build** the auth service: a Go Lambda with DynamoDB and KMS, in its own repo.
@@ -70,10 +72,11 @@ Four steps, with one cut-over. There is no interim issuer, no dual-write and no 
    - EB deletes `internal/lrident`, and kill sync goes live on service tokens.
    - Everyone signs in again once.
 
-**Rollback (a safety net, not a step).** Point the issuer config back at lets-roll.
-- Keep lets-roll's Doorkeeper and Devise deployed and untouched until the cut-over has run through a game night. Then remove them.
-- After a rollback, tokens from the auth service are rejected, so users sign in again.
-- Accounts created in the auth service after the cut-over don't exist in lets-roll, which is acceptable at our scale.
+**There is no rollback to lets-roll.** Since 2026-12-27 lets-roll issues no tokens in staging or production: Doorkeeper, its tables and its signing key are gone (`cy73.26`), and its discovery URL answers 404. Never point an app's issuer back at it: every sign-in would fail. If the auth service breaks, fix the auth service:
+- **A bad release:** revert it on `main` and deploy again. Production is a manual dispatch, and needs Devon's OK.
+- **Lost or damaged data:** the DynamoDB table has point-in-time recovery and deletion protection. A restore makes a new table, so the service then has to be pointed at it, or the items copied back.
+- **The signing key** is in KMS and can't be exported or backed up. Terraform refuses to destroy it, and a scheduled deletion can be cancelled for 30 days.
+- Until it's fixed, tokens already issued keep working (see [Availability](#availability)).
 
 **No shared Postgres.** The auth service never reads lets-roll's database. Reading it would put the Lambda in the VPC, which needs a NAT gateway or interface endpoints, against the "no new NAT unless earned" rule. It would also share a database across services, which the extraction roadmap lists as an anti-pattern.
 Principals are exported once and seeded into Dynamo instead.
@@ -162,7 +165,7 @@ What clients (EB, PT, lets-roll) build against. 521-auth owns it.
 
 ## Issuer is not the lets-roll API
 
-EB and PT both use `OIDC_ISSUER` as lets-roll's `/api/v1` base URL today.
+**Done.** This is why the apps have both settings. Before the cut-over, EB and PT used `OIDC_ISSUER` as lets-roll's `/api/v1` base URL too.
 - EB uses it in `letsroll.New(issuer)` and in the combat push.
 - PT uses it in `service/internal/api/config.go`.
 
@@ -188,7 +191,7 @@ Also at the cut-over, the GM token on the push moves from `Authorization: Bearer
 ## Where it sits
 
 - **The auth service is built now.** It's the `we5k.2.6` fix, and it belongs to `qxlz`. Under the freeze it is the heavy line on ares until the cut-over.
-- **M4 (prod cut-over)** includes the auth cut-over if it's ready in time. Otherwise M4 ships on lets-roll's existing provider, and the auth cut-over follows. Both work, because issuers are config.
+- **The auth cut-over is done** in staging and production, so M4 no longer depends on it. lets-roll's own provider is gone.
 - **M5, after M4**, is the Rails retirement, in the order below.
 
 ## Who builds it
@@ -210,7 +213,6 @@ Also at the cut-over, the GM token on the push moves from `Authorization: Bearer
 - **Prod secrets**: the client secrets for EB, lets-roll and PT, in Secrets Manager.
 - **SES**: verify the sending domain and request production access, for password-reset email. Pick the sender address.
 - **The prod migration**: exporting lets-roll's users (ids, emails, bcrypt hashes) from the prod database into Dynamo. It handles credentials, so it's Devon's to run or approve.
-- **The cut-over window**: pick it, and confirm the game-night rule before Doorkeeper is removed.
 
 ## Impersonation after the cut-over
 

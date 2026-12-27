@@ -73,7 +73,7 @@ both through OAC.
 
 | From | To | How |
 |---|---|---|
-| SPAs, sibling APIs | lets-roll OIDC | Bearer JWT (RS256). APIs verify offline after fetching JWKS. Discovery is lazy, so a lets-roll outage gives 401s, not a crash. Behind OAC the bearer travels in `X-Access-Token`, because `Authorization` carries SigV4. |
+| SPAs, sibling APIs | auth-service OIDC | Bearer JWT (RS256). APIs verify offline after fetching JWKS. Discovery is lazy, so an auth-service outage gives 401s, not a crash. Behind OAC the bearer travels in `X-Access-Token`, because `Authorization` carries SigV4. |
 | encounter-builder-api, party-treasure-api | lets-roll `GET /api/v1/games/:id` | Caller's bearer forwarded, to decide GM vs member. |
 | encounter-builder-api | party-treasure-api `POST /parties/{id}/releases` | **Server-to-server**, SigV4. Identity is matched exactly against `SERVICE_RELEASE_ROLE_ARN`. Idempotent on the client ULID. |
 | SPAs | pfsrd2-data-api | Same-origin path on each edge. Clients resolve ContentRefs; the APIs never do. |
