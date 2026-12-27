@@ -38,13 +38,11 @@ This is deliberately not a monolithic virtual tabletop (VTT) like Roll20 or Foun
 Encounter Builder and Party Treasure are shipped to staging. Their prod
 cut-over is bead `pmib` (open, Devon-gated).
 
-**lets-roll as identity provider.** lets-roll is the cluster's OIDC provider
-(Doorkeeper, Authorization Code + PKCE, RS256 JWT, JWKS). It also serves a
-small `/api/v1` with Me and Games reads, which the sibling APIs use to decide
-GM vs member. It first shipped to prod on 2026-11-10, with clients
-registered at deploy time for encounter-builder-web and party-treasure-web.
-There is no `end_session_endpoint`, so SPA sign-out clears only local tokens
-(`bd_521Studios-2l4x`, P3).
+**The auth service is the identity provider.** `auth.<env domain>` is the OIDC
+provider for every app ([auth-service.md](auth-service.md)). lets-roll was the
+provider at first, and issues no tokens since 2026-12-27. lets-roll still serves
+a small `/api/v1` with Me and Games reads, which the sibling APIs use to decide
+GM vs member until the [membership service](membership-service.md) replaces them.
 
 **lets-roll owns live combat.** HP, conditions and initiative belong to
 lets-roll. Encounter Builder covers prep plus progress: status, defeated
