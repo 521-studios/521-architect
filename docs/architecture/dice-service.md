@@ -43,6 +43,7 @@ It follows [public-api.md](public-api.md). Go Lambda, base path `/api/dice`, `op
 |---|---|---|
 | `POST /api/dice/roll` | none, user, PAT or service | Roll one expression or a structured formula |
 | `GET /api/dice/rolls` | user or PAT (`dice.read`) | The caller's own recent direct rolls |
+| `GET /api/dice/luck` | user or PAT (`dice.read`) | How lucky the caller's own digital dice have been (see Luck) |
 | `GET /api/dice/fairness`, `/fairness/{die}`, `/fairness/history` | none | Public fairness statistics (see below) |
 | `POST/GET/PATCH/DELETE /api/dice/devices` | user or PAT (`dice.write`) | Register and manage your Pixels |
 | `POST /api/dice/pixels/webhook/:hook_token` | hook token | The Pixels phone app's webhook |
@@ -177,6 +178,15 @@ It's visual, so it goes past 521-design (rule 10).
 - A `mixed` roll counts each RNG die under its own source.
 - The page shows the raw counts, and the tests that ran on them, and claims nothing they don't support.
 
+## Luck
+
+Devon, 2026-12-27, chose "Pixels + how lucky am I" (`br3p`, dice-service #34). `GET /api/dice/luck` tells a player how their own digital dice have come up.
+
+- **It's always called luck, never fairness.** Every player's digital dice come from the same generator, so one player's results say nothing about whether the dice are fair.
+- **What counts:** every digital die in a signed-in user's rolls, whether they rolled directly, with a PAT, or through an app rolling for them. Physical dice and anonymous rolls don't count. Counting starts when this ships, because the history doesn't keep every die.
+- **What it returns**, for each die size: the face counts, the average and the expected average. Once there are 5 times as many rolls as sides, it adds `luckier_than_pct` and how unusual the spread is.
+- **Storage:** `USER#<sub>` / `LUCK#d<sides>`, with no TTL. Only that user can read it. The daily fairness job, the exports and the public stats never do.
+
 ## Testing
 
 Devon: "we need really good unit testing around the dice". Everything below runs in CI, and none of it is optional. Only the stdlib is used: `testing`, `testing/quick` and native fuzzing (`go test -fuzz`).
@@ -214,8 +224,8 @@ Devon: "we need really good unit testing around the dice". Everything below runs
 
 | | Dice service | The table app (lets-roll today) |
 |---|---|---|
-| Stores | Fairness counters. Direct rolls by a signed-in user or PAT: `USER#<sub>` / `ROLL#<ulid>`, 90-day TTL | The game's roll log: game, character, group roll, impersonation and GM visibility |
-| Retention | Counters forever. Per-user history 90 days | The game's lifetime, as today |
+| Stores | Fairness counters. Direct rolls by a signed-in user or PAT: `USER#<sub>` / `ROLL#<ulid>`, 90-day TTL. Luck counts: `USER#<sub>` / `LUCK#d<sides>` | The game's roll log: game, character, group roll, impersonation and GM visibility |
+| Retention | Fairness and luck counters forever. Per-user history 90 days | The game's lifetime, as today |
 | Anonymous rolls | Counters only | n/a |
 
 - **The dice service never knows about games.** Sharing a roll with a table is the table app's job. A roll reaches a lets-roll game when lets-roll asks for it:
