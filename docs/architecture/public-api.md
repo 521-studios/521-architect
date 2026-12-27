@@ -113,7 +113,7 @@ auth-service has no "disabled principal" state. Adding one is out of scope.
   - Each app's `openapi.yaml` defines this error schema for its 401 and 403 responses.
 - **Forwarded GM checks.** EB and PT forward the user's token to lets-roll `GET /api/v1/games/:id` and `/members`.
   - lets-roll adds `encounter-builder-<env>-api` and `party-treasure-<env>-api` to `AUTH_SERVICE_USER_AUDIENCES`, for those two read routes only.
-  - This goes away when membership leaves lets-roll (`gonf`).
+  - This goes away when EB and PT ask the membership service instead ([membership-service.md](membership-service.md)).
 
 **A PAT only works where its app trusts auth-service as issuer.** lets-roll already verifies auth-service tokens. EB and PT trust whatever `OIDC_ISSUER` points at, which becomes auth-service at the cut-over (`cy73`). In staging, that can happen before prod.
 
