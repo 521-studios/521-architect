@@ -125,7 +125,7 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
 ## 6. Hand-off to Encounter Builder
 
 - **An altered creature** goes as a derived ContentRef: `{base, modifications: <applied steps>, json}`. The steps are Mods, as above. Steps that are off, waiting or failed aren't sent. The ContentRef wrapper is closed (content-ref.md), so there's no `level` field: the level is `json.stat_block.creature_type.level`, which the budget already reads.
-  - **The GM's name for the creature** isn't a step. When it differs from the base's, `/ref` adds a last Mod, `{kind:"set", id:<creature id>, v:1, params:{target:"/name", value:<name>}}`. That way the Mods reproduce `json`, and lets-roll's rule (any non-template kind takes name and HP from `json`) keeps the name without a special case.
+  - **The GM's name for the creature** isn't a step. When it differs from the base's, `/ref` adds a last Mod, `{kind:"set", id:<creature id>, v:1, params:{target:"/name", value:<name>}}`. That way the Mods reproduce `json`, and the Mod tells lets-roll that the GM chose the name (below).
   - A creature with the base's name and no applied steps goes as the pristine ref `{game_id, version}`.
   - **No finished block** (a scratch creature before its road map applies, or a base no longer published): `/ref` answers 409 with the reason. 503 is kept for a pending replay (§2).
 - **A scratch creature** goes as fully custom `{json}` (content-ref.md, "Fully custom blocks"). The Lab keeps the recipe, and the ref carries a `lab` link (`lab:{id}` inside json, which the display library ignores) so EB can offer "open in Lab".
@@ -135,9 +135,11 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
   - **Templates and stat tweaks are made in the Lab**, as Lab steps. EB hides its template picker and stat tweaks for a Lab row, and the row's `adjustment` (elite/weak) is refused, because the block's level already includes any template and adding it to the XP would count it twice.
   - **If EB needs stat layers later,** it appends them as Lab-shape Mods marked `"by":"eb"`, and gets `json` from a stateless Lab route that replays `{base, modifications}` (the Lab's own replay, so EB doesn't copy it). Don't add a wrapper field for a second snapshot: the wrapper is closed (content-ref.md).
 - **lets-roll's push:**
-  - A derived ref whose Mods are all `template` with no `selections` keeps today's path: the data API applies the templates and is authoritative for name and HP.
-  - A derived ref with any other kind, or with template `selections` (ResolvedCreature passes no selections, so it would apply defaults), takes name and max HP from `json`, the same as fully custom refs (giow). Today ResolvedCreature would apply only the template Mods and push the wrong HP for, say, a Con change.
-  - That's h1hn.7's lets-roll part.
+  - **A Lab creature's name and max HP come from the ref's `json`** whenever it has one, whatever its Mods are (fav1, 2026-12-27). A Lab creature is a derived ref with at least one Mod in the spec shape (it has a `kind`), or a scratch creature, which is fully custom. The checks on `json` are the fully custom ones (content-ref.md, giow).
+    - **Why not the data API:** `GET /creatures/{id}/resolved` swaps a template for its counterpart in the creature's edition, and applies default selections. The Lab applies the version and options the GM picked. A Legacy Vampire on an Ogre Warrior has 40 HP in the Lab, and `/resolved` gives the Monster Core Vampire's 30.
+  - **Without `json`,** a ref whose Mods are all `template` with no `selections` falls back to `/resolved`. One with any other kind, or with `selections`, is refused, because `/resolved` can't rebuild it.
+  - **An unrenamed creature keeps its templates' names in front:** "Vampire Ogre Warrior". `json.name` is only the base's name, so lets-roll puts each `template` Mod's `params.name` before it, in Mod order, as `/resolved` builds `display_name`. It does this whether or not the templates have `selections` or there are Mods of other kinds. When there's a `set` Mod on `/name`, `json.name` is used as it is.
+  - Encounter Builder's own template refs (no `kind`) keep using `/resolved`.
 
 ## 7. Not in v1
 
