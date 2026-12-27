@@ -90,9 +90,9 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 - **Red covers two things:**
   - **a broken rule:** a pick that isn't on the slot's list, too many picks, a repeat that isn't allowed, a published ability that no slot offers, a number over its maximum;
   - **anything that isn't in the book:** a person's own entry, a number they typed over, a record someone wrote. Devon chose "Red until approved" for these (2026-12-27).
-- **A total that directly includes a red part is red too,** and says why: "Includes +2 that's not in the book". This is 521-design's idea (2026-12-27) and **isn't decided**: the PM is asking Devon. Otherwise a sheet can look clean until someone opens a number.
+- **A total that directly includes a red part is red too,** and says why: "Includes +2 that's not in the book". Devon agreed to this on 2026-12-27. Otherwise a sheet can look clean until someone opens a number.
   - **Only parts that count:** a bonus another one overrides doesn't colour the total, and neither does a situation that's switched off.
-  - **It doesn't spread further.** A homemade +1 to Dexterity makes Dexterity red, not every save, skill and Strike that uses it, or one entry could turn the whole sheet red. Opening one of those shows that Dexterity has a red part. The attacks after a Strike's first follow the first.
+  - **It doesn't spread further** (521-design and 521-architect; Devon hasn't been asked about this part). A homemade +1 to Dexterity makes Dexterity red, not every save, skill and Strike that uses it, or one entry could turn the whole sheet red. Opening one of those shows that Dexterity has a red part. The attacks after a Strike's first follow the first.
   - Once everything red in it is approved, the total is blue.
 - **Not red:** something the book says to ask your GM about, or a fault in our data (such as an effect that names something missing), which has its own look.
 - **Blue is a rules change the GM approved.** Devon (2026-12-27): "I want a way that we can still see that it's not RAW. I think red for rule violations. blue for rules changes that have been approved by the gm, which well, requires a GM approval interface". So a departure from the book is never unmarked: approving it turns it from red to blue. A game's house rules are the GM's own, so what they grant is blue on every sheet (§5, "GM approval").
@@ -271,7 +271,7 @@ Devon asked for this on 2026-12-27 (his words are in §3). The rest is a proposa
 - **It belongs to that game.** An exported file doesn't carry approvals, and in another game the same character starts with none.
 - **Something the book leaves to the GM,** such as an uncommon spell, isn't a rules change. Approving it clears the "ask your GM" mark, and doesn't turn it blue.
 
-- **Crossed-out things are red too,** until approved. That's our reading of Devon's rule, not his words.
+- **Crossed-out things are red too,** until approved (Devon, 2026-12-27).
 
 **Without a game, nothing turns blue.** Devon chose this on 2026-12-27: with no game, or a GM who doesn't use our apps, the owner can't approve their own exceptions. They stay red, with the player's reason attached. Everything still works and counts, so Character Lab is complete without a game. Only the colour needs a GM.
 
