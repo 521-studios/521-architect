@@ -73,7 +73,10 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 
 - The sheet is where you edit, as the stat block is in Monster Lab. Each open choice is a slot on it that says what can be picked. A guided path can walk you from slot to slot, on the same sheet.
 - The data model doesn't change. A slot is what the screen draws for a choice (§5): its `name`, `level`, `count` and `at` say what the slot is called, when it opens, how many picks it takes and where it goes.
-- **Still open:** where slots sit on the sheet when a choice has no obvious printed place, how levelling up shows what's new, and how the sheet works on a phone.
+- **A side panel may list the open choices** (Devon, 2026-12-27: "a side panel that shows open choices is fine"). It's a second way to the same slots, and gives a choice with no obvious printed place somewhere to show.
+- **Slots for later levels show only in planning mode** (Devon, 2026-12-27: "Planning mode should be easy to turn on, but yes"). The data needs nothing new: planning is a replay at a higher level, and a pick for a level not reached yet is an answer that waits (§5). The sheet calls it planned and doesn't show it as a problem.
+- **A character can mix legacy and remastered rules** (Devon, 2026-12-27). It follows the mixing rule in §2: it works normally and can't be shared.
+- **Still open:** where each slot sits on the sheet, how levelling up shows what's new, and how the sheet works on a phone.
 
 **Everything on the block says where it came from.** Devon (2026-12-27): "every number, every feat, spell, ability needs to let people see where it came from". Tapping any of them shows its source in words, such as "Fighter, 5th level: Weapon Mastery", whether it came from a rule, a pick, equipment or something a person added.
 
@@ -85,6 +88,7 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 
 - **A broken rule is red on the sheet itself,** where the thing is, without opening anything. Colour is never the only sign, so an icon or a word goes with it.
 - **Red is for the rules only:** a pick that isn't on the slot's list, too many picks, a repeat that isn't allowed, a published ability that no slot offers, a number over its maximum. Not red: a person's own entry, something the book says to ask your GM about, or a fault in our data (such as an effect that names something missing), which has its own look.
+- **A house rule on the game isn't red** (521-design and 521-architect's reading, not Devon's words). Once the game's list grants something to everyone (§5), it shows as a house rule. Otherwise every sheet in that game would always be red. The same thing given to one character stays red.
 - **Any value or entry opens** by hover, click, tap or keyboard. It shows the source, what rule it breaks if any, and its note, and you can write the note there. Hover only shows it. A phone has no hover, so a tap does everything.
 - **The note is stored in one place.** For something a pick or a `give` brought, it's that step's `why` (§5). For anything else, such as a total or a class feature, it's a `note` step naming the number, the application or the list entry it's about, never its position on the sheet. A note changes no numbers, and if its subject is gone it waits like any step. Notes are exported with the character.
 
