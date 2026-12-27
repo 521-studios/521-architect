@@ -1,6 +1,6 @@
 # Membership Service: Who Is in a Game, for Every App
 
-Status: PROPOSED. Devon decided the direction on 2026-12-27; the points under [Open](#open) aren't settled. Beads: `bd_521Studios-6gju` (campaign service), `gonf` (games and members out of lets-roll), `ljpd` (Postgres retirement).
+Status: ACCEPTED (Devon, 2026-12-27). Built by 521-membership in its own repo, `membership-service`; lets-roll advises on the existing tables. Beads: `bd_521Studios-6gju` (campaign service), `gonf` (games and members out of lets-roll), `ljpd` (Postgres retirement).
 
 ## Direction
 
@@ -67,7 +67,7 @@ Until live play leaves Rails, **Let's Roll stays the only writer of its own game
 - **A game is readable here before Let's Roll answers `POST /api/v1/games`**, including the 200 on a retry, so a retry sends the game again first. If the send fails, the answer is a 503, and a retry with the same `source_party_id` sends it again. Party Treasure reads the roster straight after creating a game, and would otherwise tell its GM they aren't the GM.
 - **Every character is sent with an `owner_sub`.** Let's Roll fails the send, and logs it, if an owner has no `principal_id`. Neither production nor staging has any (2026-12-27).
 - **Only a 404 means "not in this game".** A 401 or 403 here means the calling app's own token or scope is wrong, so EB and PT answer 502 for those, never "no access".
-- **Callers don't cache answers.** A removed player loses access at the next request. If the service is down, EB and PT answer 502, as they do now when Let's Roll is down. In Let's Roll, changes to a game's roster fail with a message, and rolling and combat carry on.
+- **Callers don't cache answers.** A removed player loses access at the next request. If the service is down, EB and PT answer 502, as they do now when Let's Roll is down. In Let's Roll, a change to an existing game's roster is refused with a message, and rolling and combat carry on (Devon, 2026-12-27, over saving it and sending it later).
 - **An auth-service outage reaches further than today.** EB and PT check user tokens without calling auth-service, but service tokens last 5 minutes. So within about 5 minutes, EB can't link a run to a game and PT can't open a party linked to one. PT's own parties and the rest of EB keep working.
 
 **What each app changes:**
@@ -95,10 +95,6 @@ It happens when live play moves.
 - The service gains the rules Rails has now: create, rename, archive, change of GM, reorder, add, claim and remove a character, invitations and roles. It also gains user-token and personal-access-token routes, with an `openapi.yaml` ([public-api.md](public-api.md)).
 - A change that also touches live play goes to membership first. Live play's half is safe to repeat.
 - Membership tells live play when a roster changes, because live play checks it on every message.
-
-## Open
-
-1. **Who builds it.** It needs a new repo, and either a new session or an existing one. That's for the PM and Devon.
 
 ## Not planned: moving Party Treasure's own parties here
 
