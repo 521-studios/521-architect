@@ -43,14 +43,14 @@ Until live play leaves Rails, **Let's Roll stays the only writer of its own game
 
 | Route | Scope | Caller | Answer |
 |---|---|---|---|
-| `GET /api/membership/games?on_behalf_of=` | `mem:read` | EB, PT | The person's unarchived games: `[{id, name, am_gm}]` |
-| `GET /api/membership/games/{id}?on_behalf_of=` | `mem:read` | EB, PT | `{id, name, am_gm, characters: [{id, name, owner_sub, username, position}]}`. 404 if the person isn't in the game, the same as for a game that doesn't exist |
+| `GET /api/membership/games?on_behalf_of=` | `mem:read` | EB, PT, lets-roll (to verify) | The person's unarchived games: `[{id, name, am_gm}]` |
+| `GET /api/membership/games/{id}?on_behalf_of=` | `mem:read` | EB, PT, lets-roll (to verify) | `{id, name, am_gm, characters: [{id, name, owner_sub, username, position}]}`. 404 if the person isn't in the game, the same as for a game that doesn't exist |
 | `PUT /api/membership/games/{id}` | `mem:write` | lets-roll | Replaces the game with the one sent, and the GM's and owners' profiles |
 
 - **`on_behalf_of` is the user's `sub`**, named as in dice-service and Monster Lab. In a service token, `sub` is the client. A read needs exactly one non-empty value, or it's a 400; it never falls back to the token's own `sub`. Every read logs the client and the user.
 - **The calling app is trusted to name the user.** It takes the value from the user token it has just verified, never from anything the browser sent. It finishes its own checks first: the audience, and the scope of a personal access token, which the service can't see.
-  - **The cost:** today EB and PT can read a game only with a live user token. With `mem:read`, a leaked client secret could read any person's games, rosters and usernames. 521-auth and 521-architect accept that for this data. Sending the user's token as well would make the service accept every app's audience, and would fail for a call with no user present.
-- **The service checks** the audience `membership-<env>-svc`, and the scope on each route. `mem:write` doesn't include `mem:read`. Whoever holds `mem:write` can make anyone a GM, so only lets-roll has it.
+  - **The cost:** today EB and PT can read a game only with a live user token. With `mem:read`, a leaked client secret could read any person's games, rosters and usernames. 521-auth and 521-architect accept that for this data. The same goes for lets-roll's secret, which already carries the greater risk: with `mem:write` it can change any game. Sending the user's token as well would make the service accept every app's audience, and would fail for a call with no user present.
+- **The service checks** the audience `membership-<env>-svc`, and the scope on each route. `mem:write` doesn't include `mem:read`, so lets-roll holds both. It reads only to check that the service matches Rails: after the first copy, and after a snapshot restore. Its own pages keep using its own database. Whoever holds `mem:write` can make anyone a GM, so only lets-roll has it.
 - **`gm_sub` and `owner_sub` are lets-roll's `principal_id`**, never `users.id`. The two match for migrated users, but someone who signed up on auth-service has a ULID and a different integer id.
 - **An impersonated token works unchanged**, because the `sub` in it is the target.
 - **A character held for a player is owned by the GM until it's claimed**, as `/members` says today, so that player isn't in the game yet.
@@ -76,7 +76,7 @@ Until live play leaves Rails, **Let's Roll stays the only writer of its own game
 
 - **Encounter Builder:** `checkGM` and `checkParty` call the service. The web's game list comes from its own API, which asks the service, instead of from Let's Roll.
 - **Party Treasure:** `resolveParty`, `controls` and `adoptCheck` call the service, and the web's list and members come from its own API. Owners are matched by `owner_sub` only, and the fallback to `user_id` goes. If the games list fails, the web still shows PT's own parties. Creating a Let's Roll game still goes to `POST /api/v1/games` on Let's Roll.
-- **auth-service:** the `mem` prefix, then `mem:read` for EB's and PT's clients and `mem:write` for lets-roll's, beside the scopes they have. It's deployed before the clients are registered. A token covers one service, so each caller fetches and caches a separate one for membership.
+- **auth-service:** the `mem` prefix, then `mem:read` for EB's and PT's clients and both scopes for lets-roll's, beside the scopes they have. It's deployed before the clients are registered. A token covers one service, so each caller fetches and caches a separate one for membership.
 - **Afterwards:** lets-roll's `/api/v1/games` no longer needs to accept EB's and PT's audiences ([public-api.md](public-api.md), "Forwarded GM checks").
 
 EB and PT then no longer wait for Rails or its database, which on staging sleeps when idle.
