@@ -264,7 +264,7 @@ One file format for every Lab, for exporting, importing, and other people's tool
 - **It holds the choices and the result.** A tool that only wants the numbers reads `json` and never needs our engine. A tool that wants to change the build edits `steps`.
 - **`open`** lists the choices still unanswered. It's empty in a finished build. An unfinished one can be exported too, and says so. What it hasn't chosen yet, such as a class, is null in `json`.
 - **The licence is in `json.license`,** in the shape pfsrd2 records use. A mixed record's credits both there, as Monster Lab's already does.
-- **An `equip` step names its item by ref,** or carries a copy of a user-written one (§8), not the whole catalog entry Monster Lab's step holds today. Items with runes aren't in 0.1 yet, and neither are a caster's proficiencies.
+- **An `equip` step names its item by ref,** or carries a copy of a user-written one (§8). Either goes in the step's `item`. Items with runes aren't in 0.1 yet, and neither are a caster's proficiencies.
 - **Only applied steps are exported.** Steps that are switched off or waiting stay in the record its host stores (§4), as with Monster Lab's `/ref`.
 - **Any set of choices fits.** With `base` naming a record that offers choices, the file is that record's answers, not a whole character.
 - **References work without our database.** Each carries `name`, book and page as well as `entry_id` and `game_id`. A `game_id` is a hash of the published citation, so anyone can compute it.
@@ -275,7 +275,13 @@ One file format for every Lab, for exporting, importing, and other people's tool
 
 **Importing is untrusted input.** The server checks size, depth and shape, applies §8, and replays the steps. If the result differs from the file's `json`, the replay wins and the screen says what changed. Unknown step kinds, and steps whose `v` is newer than the engine knows, are kept and wait. Unknown top-level fields are ignored. Text is rendered through the display library's sanitised Markdown, never as raw HTML.
 
-**Monster Lab should use this too.** Its saved creature is already `base`, `steps` and `json`, so exporting one means adding the header. It also carries the recipe of a creature built from scratch, which leaves the Lab today as `json` only.
+**Monster Lab should use this too.** Its saved creature is already `base`, `steps` and `json`, so an export adds the header and changes three things (521-engine #89 has the schema and an example):
+
+- every ref gains its book and page;
+- an `equip` step's ref moves into `item`, because Monster Lab stores it directly in `params`;
+- labels kept only for the Lab's history, such as `was`, are dropped.
+
+The file also carries the recipe of a creature built from scratch, which leaves the Lab today as `json` only. Its `base` is null and its first step is `roadmap`.
 
 **ContentRef doesn't change.** It stays how our services hold a creature or an item. An earlier version of this doc wanted it to allow `{modifications, json}` without a `base`, so a host could keep the steps of something built from scratch. The host's record (§4) keeps them instead, so Party Treasure and Let's Roll have nothing to change.
 
