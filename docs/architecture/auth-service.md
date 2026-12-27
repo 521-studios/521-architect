@@ -133,7 +133,8 @@ This is a deliberate exception to the cluster's OAC-everywhere pattern.
    - Throttle failed sign-ins and failed client auth per account, client and IP, using DynamoDB counters with a TTL.
    - Client secrets are 256-bit random, but failed client auth is throttled too.
    - **No WAF for now** (Devon, 2026-11-13). App throttling plus reserved concurrency is the protection. A WAF rate rule on `/token` and the sign-in page (about $6/mo per env) stays the option if abuse shows up.
-4. **Reserved concurrency** on the Lambda caps what a flood can cost. It is set to 10.
+4. **Reserved concurrency** on the Lambda caps what a flood can cost. It is set to 50 (auth-service #40; live on staging 2026-12-27, production follows). The first value, 10, refused real sign-ins with AWS's raw JSON error (`bd_521Studios-36dx`).
+   - The cap also bounds how far a parallel burst can pass a throttle in condition 3, because those counters are read before the attempt is counted. Counting first is `bd_521Studios-6sw1`.
 5. **Standards as written.** Support `client_secret_basic` and `client_secret_post`, and accept Bearer in `Authorization` on userinfo.
 6. **Resource servers keep OAC.** EB, PT and lets-roll are unchanged, so tokens still travel in `X-Service-Token` and `X-Access-Token` there.
 
