@@ -68,7 +68,12 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 
 - Only the creature block has these hooks. The item, spell and hazard blocks need the same ones, and a feat block and a character block don't exist yet. A new Lab's first job is its block.
 - **Choices show on the block where their result goes.** An open choice is a blank line in the right place: "Fighter feat 2nd: choose". Tapping it lists the options, and tapping an answered one changes it. So a choice says where it belongs (`at`, §5), and the block draws open ones there.
-- Building a character is filling in the blanks on a character sheet. A guided path can walk you from blank to blank, on the same block.
+
+**Character Lab's block is a character sheet with slots.** Devon (2026-12-27, a preference): "my preference is to go with a character sheet based design, as I think that the skumorphism of it helps people, but I really like the slot based approach of telling people what they are able to select."
+
+- The sheet is where you edit, as the stat block is in Monster Lab. Each open choice is a slot on it that says what can be picked. A guided path can walk you from slot to slot, on the same sheet.
+- The data model doesn't change. A slot is what the screen draws for a choice (§5): its `name`, `level`, `count` and `at` say what the slot is called, when it opens, how many picks it takes and where it goes.
+- **Still open:** where slots sit on the sheet when a choice has no obvious printed place, how levelling up shows what's new, and how the sheet works on a phone.
 
 ## 4. A Lab inside another app
 
