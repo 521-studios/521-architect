@@ -227,16 +227,19 @@ One new step kind, `give`, puts a record on the character without a slot. This i
 - **Text alone is enough.** An entry with no effects is a line on the sheet, as on paper. If an effect can't apply, the entry stays and the effect is marked.
 - **A bonus can be limited in two ways:**
   - **To things the sheet knows,** with `where`: "+2 with hammers" is an effect on the Strikes whose weapon group is hammer. It's in the number.
-  - **To a situation the sheet can't know,** with `against`: "+2 against undead". It's never in the number. It shows beside it, as a stat block prints it.
+  - **To a situation the sheet can't know,** with `against` ("+2 vs. undead") or `situation` ("+2 in forests"). It's never in the number. It shows beside it, as a stat block prints it.
 - **`level`** is the character's level when the entry was added, filled in for you. It decides the order effects combine in, and a view of the character at an earlier level leaves the entry out.
 - **Typing over a number on a character is a `give` too,** with one effect that adds the difference, as Monster Lab does with `bonus`. So a character needs one way to add things, not four. Monster Lab keeps its own step kinds, and its `bonus`, `set` and `add` should take a `why` as well.
 - **The sheet lists these together:** everything given, and every mark with its reason. A GM can see in one place how a character differs from the book. A published ability that no slot offers is marked as such. A person's own entry is only shown as theirs, because a gift from a god breaks no rule.
 
-**Open, for Devon:**
+**Decided (Devon, 2026-12-27, taking the recommendation on each):**
 
-1. **Is a house rule set per character or per game?** Recommended: per character first, then a list on the game that applies to every character in it. The game's list holds the same `give` steps, handed to the Lab by its host as `gear` is (§4), so starting with one doesn't get in the way of the other. Character Lab must work with no game at all.
-2. **Who may add entries: the player, the GM or both?** Recommended: anyone who can edit the character, with no approval step. The GM sees the list above.
-3. **Can people cross out something the rules gave them,** such as a sense they lost? Recommended: yes, as a step that can be undone. The thing stays visible, struck through, with its reason. It isn't part of `give`, and which things are crossed out is settled before the replay starts, so order still doesn't matter.
+1. **House rules are set per character first, then in a list on the game** that applies to every character in it. The game's list holds the same `give` steps, handed to the Lab by its host as `gear` is (§4), so starting with one doesn't get in the way of the other. Character Lab must work with no game at all.
+2. **Anyone who can edit the character may add entries,** with no approval step. The sheet's one list of what was added and what breaks the rules is how a GM sees them.
+3. **People can cross out something the rules gave them,** such as a sense they lost. It stays visible, struck through, with its reason, and can be undone.
+   - It's a step of its own, not part of `give`. It names the application or the line it crosses out, and what's crossed out stops counting in the numbers.
+   - Which things are crossed out is settled before the replay starts, so order still doesn't matter.
+   - The sheet's list includes them.
 
 ## 6. Data files that carry rules
 
