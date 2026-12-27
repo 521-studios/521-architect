@@ -88,7 +88,7 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 
 - **A broken rule is red on the sheet itself,** where the thing is, without opening anything. Colour is never the only sign, so an icon or a word goes with it.
 - **Red is for the rules only:** a pick that isn't on the slot's list, too many picks, a repeat that isn't allowed, a published ability that no slot offers, a number over its maximum. Not red: a person's own entry, something the book says to ask your GM about, or a fault in our data (such as an effect that names something missing), which has its own look.
-- **A house rule on the game isn't red** (521-design and 521-architect's reading, not Devon's words). Once the game's list grants something to everyone (§5), it shows as a house rule. Otherwise every sheet in that game would always be red. The same thing given to one character stays red.
+- **Blue is a rules change the GM approved.** Devon (2026-12-27): "I want a way that we can still see that it's not RAW. I think red for rule violations. blue for rules changes that have been approved by the gm, which well, requires a GM approval interface". So a departure from the book is never unmarked: approving it turns it from red to blue. A game's house rules are the GM's own, so what they grant is blue on every sheet (§5, "GM approval").
 - **Any value or entry opens** by hover, click, tap or keyboard. It shows the source, what rule it breaks if any, and its note, and you can write the note there. Hover only shows it. A phone has no hover, so a tap does everything.
 - **The note is stored in one place.** For something a pick or a `give` brought, it's that step's `why` (§5). For anything else, such as a total or a class feature, it's a `note` step naming the number, the application or the list entry it's about, never its position on the sheet. A note changes no numbers, and if its subject is gone it waits like any step. Notes are exported with the character.
 
@@ -246,11 +246,29 @@ One new step kind, `give`, puts a record on the character without a slot. This i
 **Decided (Devon, 2026-12-27, taking the recommendation on each):**
 
 1. **House rules are set per character first, then in a list on the game** that applies to every character in it. The game's list holds the same `give` steps, handed to the Lab by its host as `gear` is (§4), so starting with one doesn't get in the way of the other. Character Lab must work with no game at all.
-2. **Anyone who can edit the character may add entries,** with no approval step. The sheet's one list of what was added and what breaks the rules is how a GM sees them.
+2. **Anyone who can edit the character may add entries,** and they count at once. Approval changes the colour, never whether something works. The sheet's one list of what was added and what breaks the rules is where a GM sees and approves them.
 3. **People can cross out something the rules gave them,** such as a sense they lost. It stays visible, struck through, with its reason, and can be undone.
    - It's a step of its own, not part of `give`. It names the application or the line it crosses out, and what's crossed out stops counting in the numbers.
    - Which things are crossed out is settled before the replay starts, so order still doesn't matter.
    - The sheet's list includes them.
+
+### GM approval
+
+Devon asked for this on 2026-12-27 (his words are in §3). The rest is a proposal, and nothing is built.
+
+- **The GM opens a character in their game and sees its one list:** what breaks the rules, what was added and what was crossed out, each with its source and the player's reason. They approve entries one at a time or all together, may add a note, and can take an approval back.
+- **There's no "refused" state.** Something not approved stays red, and the GM's note can say why.
+- **An approval covers one thing as it is now:** the step and the rule it breaks. If the player changes that step, the approval lapses and it's red again. Changing anything else doesn't affect it.
+- **It isn't part of the character's record.** The player can edit the record, so an approval kept there could be forged. The Labs service keeps it, by game and character, and writes it only for that game's GM, which it asks membership-service (membership-service.md). It takes no part in the replay and doesn't change `json`.
+- **It belongs to that game.** An exported file doesn't carry approvals, and in another game the same character starts with none.
+- **Something the book leaves to the GM,** such as an uncommon spell, isn't a rules change. Approving it clears the "ask your GM" mark, and doesn't turn it blue.
+
+**Without a game, there's no GM to ask,** and Character Lab must work fully alone. The same is true at a table whose GM doesn't use our apps.
+
+**Open, for Devon:**
+
+1. **With no game, can the owner approve their own exceptions?** Recommended: yes. They turn blue, and opening one says "allowed by you", not "approved by the GM". Once the character is in a game, only that game's GM counts, so those go back to red until the GM approves them.
+2. **How does a person's own entry look before a GM approves it,** such as "a god gave you fly 30"? It breaks no printed rule, but it isn't in the book either. Recommended: marked as added, in neither colour, and blue once approved.
 
 ### Switches for play
 
