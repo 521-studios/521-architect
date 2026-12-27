@@ -31,7 +31,7 @@ Go Lambda, DynamoDB, and tofu in its own repo, like the other services.
 | My games | `USER#<sub>` / `GAME#<id>` | nothing else, so a name is never out of date |
 | A person | `USER#<sub>` / `PROFILE` | `username`, `user_id` (the lets-roll integer, if any) |
 
-- **One item per game.** A roster is at most 100 characters and a few KB, so every check is one read and every change is one write.
+- **One item per game.** A roster is a few KB, so every check is one read and every change is one write.
 - **The "my games" items change in the same transaction** as the game. They cover the GM and every character's owner.
 - **Ids are opaque strings.** Let's Roll games keep their integers, as text, and stay all digits: Party Treasure tells them from its own party ids by that. Nothing that stores a `lets_roll_game_id` changes.
 
@@ -45,7 +45,7 @@ Until live play leaves Rails, **Let's Roll stays the only writer of its own game
 |---|---|---|---|
 | `GET /api/membership/games?on_behalf_of=` | `mem:read` | EB, PT | The person's unarchived games: `[{id, name, am_gm}]` |
 | `GET /api/membership/games/{id}?on_behalf_of=` | `mem:read` | EB, PT | `{id, name, am_gm, characters: [{id, name, owner_sub, username, position}]}`. 404 if the person isn't in the game, the same as for a game that doesn't exist |
-| `PUT /api/membership/games/{id}` | `mem:write` | lets-roll | Replaces the game with the one sent, and the owners' profiles |
+| `PUT /api/membership/games/{id}` | `mem:write` | lets-roll | Replaces the game with the one sent, and the GM's and owners' profiles |
 
 - **`on_behalf_of` is the user's `sub`**, named as in dice-service and Monster Lab. In a service token, `sub` is the client. A read needs exactly one non-empty value, or it's a 400; it never falls back to the token's own `sub`. Every read logs the client and the user.
 - **The calling app is trusted to name the user.** It takes the value from the user token it has just verified, never from anything the browser sent. It finishes its own checks first: the audience, and the scope of a personal access token, which the service can't see.
@@ -55,9 +55,17 @@ Until live play leaves Rails, **Let's Roll stays the only writer of its own game
 - **An impersonated token works unchanged**, because the `sub` in it is the target.
 - **A character held for a player is owned by the GM until it's claimed**, as `/members` says today, so that player isn't in the game yet.
 - **An archived game still answers by id**, so links to it keep working, as today.
-- **`PUT` is conditional on `version`:** a lower version than the stored one is refused, and an equal one replaces it. Let's Roll raises the version in its own transaction with the game row locked, so an old change can't overwrite a newer one. Equal is allowed because a change that Rails undid can leave the service one step ahead. Rails resends the game when that happens, and resends all of them daily.
-- **A game is readable here before Let's Roll answers `POST /api/v1/games`**, including the 200 on a retry, so a retry sends the game again first. Party Treasure reads the roster straight after creating a game, and would otherwise tell its GM they aren't the GM.
-- **Every character is sent with an `owner_sub`.** Let's Roll fails the send, and logs it, if an owner has no `principal_id`. Production has none like that (2026-12-27).
+- **`PUT` is conditional on `version`,** which Rails takes from a Postgres sequence after it has locked the game's row.
+  - A sequence value isn't given back when a transaction is undone, so every send is higher than the one before it, a resend included. A slow first send can't overwrite a newer roster.
+  - Higher replaces. Equal is the same request repeated, and answers 200 without writing. Lower is refused with a 409 that carries the stored version, for the log.
+  - Values have gaps and are shared by all games, so the service never expects the next number.
+  - After restoring Rails' database from a snapshot, move the sequence past the highest stored version, or every send is refused.
+- **An undone change is sent again.** If Rails fails to commit after the service accepted, it resends the game as it stands. A daily task resends every game.
+- **A new game is the exception: Rails commits it first, then sends it.** Otherwise a failed commit would leave a game in the GM's list that Let's Roll doesn't have. Nobody had access before, so nothing is exposed.
+- **`PUT` accepts what Rails has.** `position` may be null, and readers sort nulls last, then by id as a number. Names may be blank or long, because Rails doesn't check them and a refusal would make that game impossible to change. Only the size of the whole request is capped.
+- **Profiles are sent for the GM and every owner,** since a GM can have no character. They're written before the game, outside its transaction, because a transaction takes 100 items at most. A roster needing more than that is refused; the biggest in production is 7 characters.
+- **A game is readable here before Let's Roll answers `POST /api/v1/games`**, including the 200 on a retry, so a retry sends the game again first. If the send fails, the answer is a 503, and a retry with the same `source_party_id` sends it again. Party Treasure reads the roster straight after creating a game, and would otherwise tell its GM they aren't the GM.
+- **Every character is sent with an `owner_sub`.** Let's Roll fails the send, and logs it, if an owner has no `principal_id`. Neither production nor staging has any (2026-12-27).
 - **Only a 404 means "not in this game".** A 401 or 403 here means the calling app's own token or scope is wrong, so EB and PT answer 502 for those, never "no access".
 - **Callers don't cache answers.** A removed player loses access at the next request. If the service is down, EB and PT answer 502, as they do now when Let's Roll is down. In Let's Roll, changes to a game's roster fail with a message, and rolling and combat carry on.
 - **An auth-service outage reaches further than today.** EB and PT check user tokens without calling auth-service, but service tokens last 5 minutes. So within about 5 minutes, EB can't link a run to a game and PT can't open a party linked to one. PT's own parties and the rest of EB keep working.
