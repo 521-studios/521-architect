@@ -37,7 +37,7 @@ Three apps show Lab creatures: the rules reference (pfsrd2-display's site), Let'
 
 - **The placed creature is a copy of `/ref` at the time it was picked**, as with every ContentRef. An altered creature is a derived ref (base + Mods + `json`), and a scratch-built one is fully custom `{json}` with a `lab:{id}` link.
 - **Encounter Builder** stores it as the monster row's ref and budgets with the block's level (monster-lab.md §3). This is h1hn.7's hand-off, started from EB's side.
-- **Let's Roll** stores it in `content_ref` on the encounter monster. Name and max HP come from `json`, because the Mods aren't all templates. That's the giow rule, and the same path EB's push uses (monster-lab.md §6, h1hn.7's lets-roll part).
+- **Let's Roll** stores it in `content_ref` on the encounter monster. Name and max HP come from `json`, as for any Lab creature, on the same path EB's push uses (monster-lab.md §6).
 - **Later Lab edits don't reach a placed copy.** An app may offer "update from Monster Lab" on a row with a `lab` link: it fetches `/ref` again and replaces the copy. The GM chooses; nothing updates silently.
 
 ## 5. Community visibility (Devon, 2026-12-23; h1hn.8, h1hn.9)
