@@ -1,0 +1,86 @@
+# Membership Service: Who Is in a Game, for Every App
+
+Status: PROPOSED. Devon decided the direction on 2026-12-27; the points under [Open](#open) aren't settled. Beads: `bd_521Studios-6gju` (campaign service), `gonf` (games and members out of lets-roll), `ljpd` (Postgres retirement).
+
+## Direction
+
+- Devon, 2026-12-22: "right now we have no shared place for the character icon, so leave it as let's roll owned, and we'll eventually have to pull a campaign service out of this for everyone to share".
+- Devon, 2026-12-27, choosing separate services with membership first: "we need the membership service for other apps like encounters and party treasure, so that's why we are breaking this out".
+
+These are one service. It answers three questions for any 521 app: **who is the GM of this game, who plays which character, and which games am I in?** Live play (rolls, initiative, combat, sheets) stays in Let's Roll and moves later to a service of its own.
+
+## What it owns
+
+| It owns | It doesn't own |
+|---|---|
+| Games: name, GM, archived | What a GM may do in each app. Each app still decides that ([auth-service.md](auth-service.md)) |
+| Characters: name, owner, position | Sheets, initiative and hit points (live play) |
+| Portraits (stage 2) | Account pictures, which are auth-service's ([account-avatar.md](account-avatar.md)) |
+| Usernames and the old integer user ids, because auth-service has neither | Email and passwords (auth-service) |
+| Later: game roles, invitations, characters held for a player | Let's Roll's settings and viewer link (live play) |
+
+An app that needs no group never calls it. Encounter Builder's modules and runs, a dice roll and a Lab creature all work without a game ([modules-and-parties.md](modules-and-parties.md)).
+
+## Shape
+
+Go Lambda, DynamoDB, and tofu in its own repo, like the other services.
+
+| Item | Key | Holds |
+|---|---|---|
+| A game, whole | `GAME#<id>` / `META` | `name`, `gm_sub`, `archived_at`, `version`, `characters: [{id, name, owner_sub, position}]` |
+| My games | `USER#<sub>` / `GAME#<id>` | nothing else, so a name is never out of date |
+| A person | `USER#<sub>` / `PROFILE` | `username`, `user_id` (the lets-roll integer, if any) |
+
+- **One item per game.** A roster is at most 100 characters and a few KB, so every check is one read and every change is one write.
+- **The "my games" items change in the same transaction** as the game. They cover the GM and every character's owner.
+- **Ids are opaque strings.** Let's Roll games keep their integers, as text. Nothing that stores a `lets_roll_game_id` changes.
+
+## Stage 1: other apps read, Let's Roll writes
+
+Until live play leaves Rails, **Let's Roll stays the only writer of its own games**. Everyone else reads the service. The reasons, and what Rails has to change, are in lets-roll `docs/postgres-retirement.md` (step 1).
+
+**Every caller is a 521 backend with a service token.** There are no browser or personal-access-token routes yet, so there's no CORS and no user token to check. The scope prefix is `mem`, so auth-service adds `mem` → `membership` to its list. Tokens travel in `X-Service-Token`.
+
+| Route | Scope | Caller | Answer |
+|---|---|---|---|
+| `GET /api/membership/games?sub=` | `mem:read` | EB, PT | The person's unarchived games: `[{id, name, am_gm}]` |
+| `GET /api/membership/games/{id}?sub=` | `mem:read` | EB, PT | `{id, name, am_gm, characters: [{id, name, owner_sub, username, position}]}`. 404 if the person isn't in the game, the same as for a game that doesn't exist |
+| `PUT /api/membership/games/{id}` | `mem:write` | lets-roll | Replaces the game with the one sent, and the owners' profiles |
+
+- **`sub` comes from the user token the calling app has just verified**, never from anything the browser sent. The calling app is trusted to do that. That's why only backends hold these scopes.
+- **An impersonated token works unchanged**, because its `sub` is the target.
+- **A character held for a player is owned by the GM until it's claimed**, as `/members` says today, so that player isn't in the game yet.
+- **An archived game still answers by id**, so links to it keep working, as today.
+- **`PUT` is conditional on `version`:** a lower version than the stored one is refused, and an equal one replaces it. Let's Roll raises the version in its own transaction with the game row locked, so an old change can't overwrite a newer one. Equal is allowed because a change that Rails undid can leave the service one step ahead. Rails resends the game when that happens, and resends all of them daily.
+- **Callers don't cache answers.** A removed player loses access at the next request. If the service is down, EB and PT answer 502, as they do now when Let's Roll is down. In Let's Roll, changes to a game's roster fail with a message, and rolling and combat carry on.
+
+**What each app changes:**
+
+- **Encounter Builder:** `checkGM` and `checkParty` call the service. The web's game list comes from its own API, which asks the service, instead of from Let's Roll.
+- **Party Treasure:** `resolveParty`, `controls` and `adoptCheck` call the service, and the web's list and members come from its own API. Owners are matched by `owner_sub` only. Creating a Let's Roll game still goes to `POST /api/v1/games` on Let's Roll.
+- **auth-service:** the `mem` prefix, `mem:read` for EB's and PT's clients, and `mem:write` for lets-roll's.
+- **Afterwards:** lets-roll's `/api/v1/games` no longer needs to accept EB's and PT's audiences ([public-api.md](public-api.md), "Forwarded GM checks").
+
+EB and PT then no longer wait for Rails or its database, which on staging sleeps when idle.
+
+**Order:** the service and the auth-service scopes, then lets-roll sends its games (first copy and changes), then EB and PT switch. Each app's switch is one setting, and turning it back loses nothing.
+
+## Stage 2: portraits
+
+- Let's Roll sends an uploaded portrait to the service, which stores it in S3 and gives back a URL with a hash of the image in it. The character keeps that URL. An image is sent only when it changes, never with a roster change.
+- Like today, the URL is the permission: only someone shown the character has it, so the viewer page needs no sign-in. A new upload gets a new URL, so it can be cached forever.
+- PNG, JPEG, GIF and WebP only. An SVG served from our own origin could run script.
+- `characters` in the answer gains `portrait`, and EB and PT can show it.
+
+## Stage 3: the service takes writes
+
+It happens when live play moves, or sooner if Party Treasure's own parties move in (see [Open](#open)).
+
+- The service gains the rules Rails has now: create, rename, archive, change of GM, reorder, add, claim and remove a character, invitations and roles. It also gains user-token and personal-access-token routes, with an `openapi.yaml` ([public-api.md](public-api.md)).
+- A change that also touches live play goes to membership first. Live play's half is safe to repeat.
+- Membership tells live play when a roster changes, because live play checks it on every message.
+
+## Open
+
+1. **Should Party Treasure's own parties move here?** Today a party with no Let's Roll game is a stub inside PT, with its own roster, invite links and an adoption step that links it to a game (Devon, 2026-12-16: "party treasure should be able to work with the campaign, but it should be able to stub one"). If those parties were groups in this service, there would be one roster and one way to invite, and turning a party into a Let's Roll game wouldn't need to match characters up. 521-architect recommends it, after stage 1. It changes how a 2026-12-16 decision is built, so it's Devon's call. Stage 1 doesn't depend on it.
+2. **Who builds it.** It needs a new repo, and either a new session or an existing one. That's for the PM and Devon.

@@ -227,9 +227,10 @@ Pieces leave in order of how many apps consume them (the extraction rule) and ho
 
 1. **Auth and principals** (this doc). lets-roll's impersonation stays in lets-roll until token exchange (`cy73.10`) replaces it.
 2. **Dice** (`ej33`). It's standalone and goes first (Devon, 2026-12-16). Design: [dice-service.md](dice-service.md).
-3. **Games and membership** (`gonf`). EB and PT both read them (`fcu0.2`), so there are several consumers. A lets-roll game is the live group of real players. PT can stub one ([modules-and-parties.md](modules-and-parties.md)).
-4. **Characters, shortcuts and variables.**
-5. **Rolls, initiative, live combat and realtime** (ActionCable, Pixels). These are the core and the largest piece; they need a websocket plan (for example, API Gateway WebSockets). They go last.
+3. **Membership** (`6gju`, `gonf`): a shared service for every app, and the next piece to build (Devon, 2026-12-27). EB and PT read it first, while lets-roll still writes its own games. Portraits follow. Design: [membership-service.md](membership-service.md).
+4. **Live play:** character sheets, rolls, initiative, combat and realtime (ActionCable, Pixels), in a service of its own, with API Gateway WebSockets. It goes last, in one switch. Membership becomes the writer for lets-roll's games at the same time.
+
+The order, table by table, and how each step rolls back are in lets-roll `docs/postgres-retirement.md` (`ljpd`).
 
 When the last piece leaves, lets-roll becomes a static SPA over these services.
 

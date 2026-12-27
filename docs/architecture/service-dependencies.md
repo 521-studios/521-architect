@@ -99,8 +99,9 @@ and the GM's lets-roll bearer, which lets-roll checks for GM of the game. See
 
 **Membership's future home.** Games, members and characters live in lets-roll
 today. party-treasure-api reads them from lets-roll `/games/:id/members`
-(`fcu0.2`). They are to move out of lets-roll, behind either a shared service
-any app can use, or DynamoDB (Devon, 2026-11-11; `gonf`, Later).
+(`fcu0.2`). A shared membership service is next (Devon, 2026-12-27; `6gju`):
+encounter-builder-api and party-treasure-api will read it, and lets-roll will
+send it every change to a game. See [membership-service.md](membership-service.md).
 
 ## Build-Time Dependencies
 

@@ -29,6 +29,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── encounter-lifecycle-bridge.md  # EB lifecycle + lets-roll combat bridge (we5k.2)
     │   ├── auth-service.md                # Auth service + Rails retirement (qxlz)
     │   ├── public-api.md                  # Public API, user API tokens, account UI (8l2c)
+    │   ├── membership-service.md          # Shared games, members and portraits for every app (6gju)
     │   ├── modules-and-parties.md         # Who owns a campaign: module/run/party options (32oq, oxgu)
     │   ├── dice-service.md                # Dice service: rolling out of lets-roll (ej33)
     │   ├── impersonation.md               # Impersonation across apps via token exchange (cy73.10)
