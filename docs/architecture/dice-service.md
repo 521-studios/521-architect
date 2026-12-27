@@ -64,7 +64,7 @@ It follows [public-api.md](public-api.md). Go Lambda, base path `/api/dice`, `op
 **Request:**
 - `{"expr": "2d6+3", "label": "Damage"}`, or
 - `{"structured": {...}}`. The structured shape is lets-roll's `structured_formula`, unchanged: `name`, `roll_mode`, and `formulas[]` with `formula`, `label`, `note`, `critical_range` and `fumble_range`.
-- Optional `physical: [{"die": 20, "face": 17, "device_id": "..."}]`. Faces read from a physical die, such as a Pixel. They're used in place of the first matching die, validated (see Pixels), marked `source: "pixels"`, and counted in their own fairness stats, never mixed with the RNG sources.
+- Optional `physical: [{"die": 20, "face": 17, "device_id": "..."}]`. Faces read from a physical die, such as a Pixel. They're used in place of the first matching die, validated (see Pixels), marked `source: "pixels"`, and never counted in the public fairness stats.
 
 **Response:** lets-roll's current result shape, so the frontend is unchanged:
 - `total`
@@ -146,7 +146,7 @@ Revised 2026-12-16 (Devon, relayed by 521-dice): "Store it in dynamo, and use lo
 
 Devon, 2026-12-16: "I want the dice service to track randomness so I can publish cool charts prooving that our randomness is super fucking real random". This is a first-class feature, not a footnote. It's stored without Redis.
 
-**What's recorded.** Every die from every caller (anonymous included) is recorded in two forms. Each is kept **per die size and per source** (`quantum`, `csprng`, `pixels-521`, `pixels-api`). Physical dice are also counted per device.
+**What's recorded.** Every die the service rolls, for every caller (anonymous included), is recorded in two forms. Each is kept **per die size and per source** (`quantum` or `csprng`). Physical dice are never included (Devon, 2026-12-27: "pixel rolls should never be included in the dice fairness stats"; dice-service #33). A registered Pixel has its own separate counts (see Pixels).
 - **Face counts.** `STATS#d<sides>#<source>` / `DAY#<yyyy-mm-dd>`, attribute `f<face>`, updated with one atomic `ADD` per roll (all the roll's dice in one update). These give per-face distributions over time, and cumulative totals.
 - **Ordered sequences**, which the runs and autocorrelation tests need.
   - Each Lambda instance appends the faces it rolls, in order, to an in-memory batch for each die and source. It flushes the batch as one item: `SEQ#d<sides>#<source>#<yyyy-mm-dd>` / `<instance id>#<batch n>`, packed bytes.
@@ -173,8 +173,8 @@ Devon, 2026-12-16: "I want the dice service to track randomness so I can publish
 It's visual, so it goes past 521-design (rule 10).
 
 **Honesty rules.**
-- Physical dice are charted on their own and never pooled with RNG sources.
-- A `mixed` roll counts each die under its own source.
+- Physical dice are never in the counts, the roll-order batches, the daily job, the exports, the API or the page.
+- A `mixed` roll counts each RNG die under its own source.
 - The page shows the raw counts, and the tests that ran on them, and claims nothing they don't support.
 
 ## Testing
@@ -275,7 +275,8 @@ Devon: "the die roller should manage the what it can of the pixel integration".
   - Routes: `POST /api/dice/devices` (register), `GET` (list), `PATCH` (rename) and `DELETE` (unregister). Scope `dice.write`, or a signed-in user.
   - A Pixel id can belong to only one user at a time. Re-registering one already owned is a 409 until the owner releases it.
 - **Validating faces.** Every physical face is checked: `device_id` must be owned by the roller, `die` must equal the device's `sides`, and `1 ≤ face ≤ sides`. That closes the gap the survey found.
-- **Recording physical rolls**, with `source: "pixels"`, in the per-user history and in the fairness stats. They're kept **apart** from the RNG sources: `STATS#d<sides>#pixels-521` or `#pixels-api` (by reporter; see Trust and labelling), plus per device, `DEVSTATS#<pixel_id>`. That gives physical dice their own fairness charts, and lets a player check whether *their* d20 is fair.
+- **Recording physical rolls.** They go in the per-user history with `source: "pixels"`. If the roll names a registered Pixel, its face is also added to that die's own counts, `DEVSTATS#<pixel_id>#d<sides>`. If it names none, it isn't counted anywhere.
+  - Only the owner can read a Pixel's counts, at `GET /api/dice/devices/{pixel_id}/fairness` (dice-service #32). That lets a player check whether *their* d20 is fair.
 - **The Pixels app webhook.** It moves from lets-roll's `/pixels/roll/u/:token` and `/c/:token` to `POST /api/dice/pixels/webhook/:hook_token`.
   - The hook token is per user: random, stored hashed, and revocable on the account page. It replaces `users.private_token` and `characters.private_token` for Pixels.
   - The webhook validates the face, records it and, if the device has a table binding, forwards it (below).
@@ -284,7 +285,7 @@ Devon: "the die roller should manage the what it can of the pixel integration".
 **Getting a physical roll into a game.** The dice service still knows nothing about games.
 - **Browser** (a die paired in a lets-roll tab): the shared module (below) emits the face. lets-roll's page sends it as `physical` on the normal roll request. lets-roll passes the face, with its `device_id`, to the dice service, which validates and records it.
 - **Phone app webhook** (no browser): the user binds a device to a table. In lets-roll that's "use this die in this game", which stores on the device `binding: {app: "lets-roll", game_id, character_id?}`. On a webhook roll, the dice service forwards the validated face to lets-roll's `POST /api/v1/games/:id/rolls` with a service token (scope `lr:pixel-roll`, aud `lets-roll-<env>-svc`) and `on_behalf_of` the device's owner. lets-roll trusts `on_behalf_of` only on that scope. **This is the dice service's only outbound call.** Without a binding, the roll lands only in the user's own history.
-  - **The forward carries the face, not a result** (ej33.7 part 3). Dice-service validates a bound die's roll (token, owner, size, face range) but doesn't record it. It forwards `{die, face, device_id, name, battery}`, and lets-roll runs its normal Pixels path: the pending group roll (such as initiative) or the character's pixel shortcut. lets-roll's one dice-service call then carries the face as `physical`, so the die is checked against the device and counted once. That call passes `reported_by: "pixels-app"`, which dice-service accepts only from a service token, so the roll is counted as `pixels-api`.
+  - **The forward carries the face, not a result** (ej33.7 part 3). Dice-service validates a bound die's roll (token, owner, size, face range) but doesn't record it. It forwards `{die, face, device_id, name, battery}`, and lets-roll runs its normal Pixels path: the pending group roll (such as initiative) or the character's pixel shortcut. lets-roll's one dice-service call then carries the face as `physical`, so the die is checked against the device and counted once. That call passes `reported_by: "pixels-app"`, which dice-service accepts only from a service token. Since dice-service #33 it no longer changes anything.
   - **Fallback.** If the forward definitely failed (no connection, or a 4xx), dice-service records the roll as for an unbound die. If the outcome is unknown (a timeout or a 5xx), it records nothing, because lets-roll may already have counted it. The app never gets a 5xx.
 
 **The shared client module: `@521studios/dice-pixels`**, a small JS package any app can embed.
@@ -302,7 +303,7 @@ Devon: "the die roller should manage the what it can of the pixel integration".
 
 **Trust and labelling.** We can't verify any physical result, from our module or anyone else's: Pixels don't sign their rolls, and a browser can be scripted too. So:
 - Every physical die is `source: "pixels"`, and the roll also records its **reporter**: the access token's `client_id`. That's one of our SPA client ids, or the PAT id, which leads to the client the user named.
-- The fairness stats split physical dice by reporter class: `pixels-521` (our apps) and `pixels-api` (third-party clients). Both are charted per device and labelled **"self-reported"**. They're never pooled with each other or with `quantum` or `csprng`.
+- Physical dice stay out of the public fairness stats: nobody can verify them, and they say nothing about our own dice.
 - In the game log, a physical roll shows a die icon and, for a third-party client, the client's name. The GM can see where a roll came from.
 
 **Docs for builders.** The dice service and lets-roll each publish `openapi.yaml`. The dice-service repo carries `docs/build-your-own-client.md`, a one-page walkthrough: mint a PAT, mint access tokens, register dice, roll into a game, handle 400/403/409, and the rate limits.
@@ -354,4 +355,4 @@ Combining a physical face with the rest of a formula moves to the dice service, 
 6. Fairness tracking is a first-class feature, with public charts and raw exports: see Fairness tracking.
 7. A user can roll for a lets-roll game through the API, exactly as in the UI: see Rolling into a lets-roll game through the API.
 8. The dice service manages as much of the Pixels integration as it can: see Pixels.
-9. Third-party clients (their own pairing, their own UI) are first-class, and their physical rolls are labelled as self-reported: see Pixels.
+9. Third-party clients (their own pairing, their own UI) are first-class, and their physical rolls are labelled with the client that reported them: see Pixels.
