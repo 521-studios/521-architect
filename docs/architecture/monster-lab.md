@@ -41,6 +41,7 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 | kind | params | Run by |
 |---|---|---|
 | `template` | `game_id`, `version`, `name`, `selections?` | pfsrd2-data-api `POST /templates/apply`, sent the creature as edited so far |
+| `option` | `option` (its id), `picks?` (`{<selection id>: [<choice id>]}`) | pfsrd2-data-api `POST /templates/apply`, with the option's `changes` as the inline `template` (below) |
 | `bonus` | `target` (JSON Pointer, list items as `@<lab-id>`), `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
 | `set` | `target`, `value` | 521-engine |
 | `add` / `remove` | `section`, `item` (hand-written) / `target` (`@<lab-id>`, as for `bonus`) | 521-engine (`hfw3`) |
@@ -61,6 +62,12 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
   - **The full merge** (several parts, or a whole second creature) is a set of these `add` steps sharing a `group` (monster-lab-abilities.md §2), so it's one entry in the history and switches off whole. Single borrows stored now are groups of one.
 - **`template` uses the ContentRef spec shape** (content-ref.md, Kinds): `{kind:"template", id, on, v:1, params:{game_id, version, name, selections?}}`. EB still writes the legacy `{template_game_id, template_name}`, and lets-roll's `ResolvedCreature` reads only that today. Teaching it the spec form is h1hn.7's lets-roll part, and it must ship before the Lab hands any ref to EB.
 - **Elite and Weak are ordinary `template` steps** and run in stack order through `/templates/apply`, like any other template. The design sketch applied them last and allowed only one; stack order is more consistent, and monster-lab agrees. 521-engine to confirm (h1hn.5).
+- **Printed options on a creature** (PFSRD2-Parser-4xjv, 2026-12-27). About 30 creatures print their own options in a sidebar, such as the Manticore's Scorpion Tails. The record carries them in a top-level `options` array, beside `sections`: `{id, name, text, templates?, changes[]}`, where `changes` is a monster template's.
+  - **Why top-level:** a template's targets start at `stat_block`, so no template can change an option by accident. A stat block says what the creature is, and `options` says what the record offers.
+  - **Applying an option leaves `options` as it was.** Read the list from the published base, never from a finished `json`: Encounter Builder doesn't offer options on a Lab creature (§6). Take the option from the base before it's tagged, so the items it adds get the step's id.
+  - **Ids:** every option, every `selection` and every choice has a hand-written slug that never changes and is never reused. The step saves those ids, never positions. Until both engines read ids (z9ek), the Lab turns them into positions when it calls the API.
+  - **Options go first in the stack,** because their numbers are printed for the unmodified creature: a stinger printed at +17 becomes +19 under Elite only if it's there before Elite.
+  - **`templates`** links what print says to apply along with the option (Spring-heeled Jack's Greater Jacks: Elite). The Lab adds the option and then those templates as one `group`. If that template is already on, it isn't added again.
 - New kinds are new `kind` values, and old steps keep their `v`. Class levels on a creature (h1hn.10, after the alpha) will be one: a step that raises the level itself and brings the class's training, features and feats. Mod elements are open, so EB and PT pass Lab steps through unread (content-ref.md).
 
 ## 2. Replay runs on the server, and the state between steps is pfsrd2 JSON
