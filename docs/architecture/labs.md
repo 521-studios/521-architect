@@ -84,10 +84,13 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 - **Everything else needs it too:** feats, class features, spells, senses, languages, Speeds, Strikes and gear. The engine knows which use of which record brought each one (§5). It still has to give the host the words for that, and which line of the block each belongs to.
 - A line with no known source is a bug, and the screen says "source unknown" rather than nothing.
 
-**What breaks the rules is red, and anything can take a note.** Devon (2026-12-27): "it should be very clear when looking at a sheet what breaks the rules (red as you mention is great). hovering, clicking, something, should show where it came from and be able to take a note."
+**What isn't by the book is red until the GM approves it, and anything can take a note.** Devon (2026-12-27): "it should be very clear when looking at a sheet what breaks the rules (red as you mention is great). hovering, clicking, something, should show where it came from and be able to take a note."
 
-- **A broken rule is red on the sheet itself,** where the thing is, without opening anything. Colour is never the only sign, so an icon or a word goes with it.
-- **Red is for the rules only:** a pick that isn't on the slot's list, too many picks, a repeat that isn't allowed, a published ability that no slot offers, a number over its maximum. Not red: a person's own entry, something the book says to ask your GM about, or a fault in our data (such as an effect that names something missing), which has its own look.
+- **It's red on the sheet itself,** where the thing is, without opening anything. Colour is never the only sign, so an icon or a word goes with it.
+- **Red covers two things:**
+  - **a broken rule:** a pick that isn't on the slot's list, too many picks, a repeat that isn't allowed, a published ability that no slot offers, a number over its maximum;
+  - **anything that isn't in the book:** a person's own entry, a number they typed over, a record someone wrote. Devon chose "Red until approved" for these (2026-12-27).
+- **Not red:** something the book says to ask your GM about, or a fault in our data (such as an effect that names something missing), which has its own look.
 - **Blue is a rules change the GM approved.** Devon (2026-12-27): "I want a way that we can still see that it's not RAW. I think red for rule violations. blue for rules changes that have been approved by the gm, which well, requires a GM approval interface". So a departure from the book is never unmarked: approving it turns it from red to blue. A game's house rules are the GM's own, so what they grant is blue on every sheet (§5, "GM approval").
 - **On a character sheet, blue means only that** (521-design, 2026-12-27). Monster Lab's blue tint for "changed" stays in Monster Lab, where nothing is approved, and the character sheet leaves it off.
 - **Any value or entry opens** by hover, click, tap or keyboard. It shows the source, what rule it breaks if any, and its note, and you can write the note there. Hover only shows it. A phone has no hover, so a tap does everything.
@@ -242,7 +245,7 @@ One new step kind, `give`, puts a record on the character without a slot. This i
   - **To a situation the sheet can't know,** with `against` ("+2 vs. undead") or `situation` ("+2 in forests"). It shows beside the number, as a stat block prints it, and counts in the number only while its switch is on (below).
 - **`level`** is the character's level when the entry was added, filled in for you. It decides the order effects combine in, and a view of the character at an earlier level leaves the entry out.
 - **Typing over a number on a character is a `give` too,** with one effect that adds the difference, as Monster Lab does with `bonus`. So a character needs one way to add things, not four. Monster Lab keeps its own step kinds, and its `bonus`, `set` and `add` should take a `why` as well.
-- **The sheet lists these together:** everything given, and every mark with its reason. A GM can see in one place how a character differs from the book. A published ability that no slot offers is marked as such. A person's own entry is only shown as theirs, because a gift from a god breaks no rule.
+- **The sheet lists these together:** everything given, and every mark with its reason. A GM can see in one place how a character differs from the book. All of it is red until the GM approves it (§3). The words differ: a published ability that no slot offers breaks a rule, and a person's own entry isn't in the book.
 
 **Decided (Devon, 2026-12-27, taking the recommendation on each):**
 
@@ -264,12 +267,9 @@ Devon asked for this on 2026-12-27 (his words are in §3). The rest is a proposa
 - **It belongs to that game.** An exported file doesn't carry approvals, and in another game the same character starts with none.
 - **Something the book leaves to the GM,** such as an uncommon spell, isn't a rules change. Approving it clears the "ask your GM" mark, and doesn't turn it blue.
 
-**Without a game, there's no GM to ask,** and Character Lab must work fully alone. The same is true at a table whose GM doesn't use our apps.
+- **Crossed-out things are red too,** until approved. That's our reading of Devon's rule, not his words.
 
-**Open, for Devon:**
-
-1. **With no game, can the owner approve their own exceptions?** Recommended: yes. They turn blue, and opening one says "allowed by you", not "approved by the GM". Once the character is in a game, only that game's GM counts, so those go back to red until the GM approves them.
-2. **How does a person's own entry look before a GM approves it,** such as "a god gave you fly 30"? It breaks no printed rule, but it isn't in the book either. Recommended: marked as added, in neither colour, and blue once approved.
+**Without a game, nothing turns blue.** Devon chose this on 2026-12-27: with no game, or a GM who doesn't use our apps, the owner can't approve their own exceptions. They stay red, with the player's reason attached. Everything still works and counts, so Character Lab is complete without a game. Only the colour needs a GM.
 
 ### Switches for play
 
