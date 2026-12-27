@@ -181,7 +181,7 @@ One step answers one pick:
 ```
 
 - **`slot`** is `<application>/<choice id>`. An application is one use of a record: `root` for the character record, the step's id for a record a step brought, and `<application>/<grant id>` for a granted one. The same feat taken twice is two steps, so their inner choices can't be confused. The path also says whether something was picked or granted, so nothing extra is stored for that.
-- **`pick`** is one of four shapes: a published ref (with both ids, content-ref.md), `{ "value": "athletics" }`, `{ "number": 5 }` for the level, or a user-written record (§8). A value the player makes up, such as a Lore skill, also carries the `name` to show.
+- **`pick`** is one of five shapes: a published ref (with both ids, content-ref.md), a shipped ref (`{ id, name, book, page }`, §6), `{ "value": "athletics" }`, `{ "number": 5 }` for the level, or a user-written record (§8). A value the player makes up, such as a Lore skill, also carries the `name` to show.
 - **An answer applies when its slot exists:** the record offering it is there, and the character's level has reached it. That level is the level the player chose, never a number a feat can change. If two steps answer it, the higher counts and the other is marked. The only other reasons to wait are a pick whose record can't be loaded and one that names a node that isn't there yet. Replay adds records and nodes and never removes them, so it never takes back an answer it has applied.
 - **So order doesn't change the result.** The engine retries waiting answers until a pass applies none, which always ends. This holds only because nothing an answer waits for can disappear during a replay, so **no choice or grant may open on a condition over the character's numbers**. PF2's "if you're already trained, choose another skill" raises a count instead. This lives in the engine and not in its callers, so the browser and the server agree.
 - **Too many picks are applied and marked,** not held back. `count`, `pool`, `distinct`, repeats and filters are checked once, at the end, after every other kind of step (a GM's bonus to Intelligence raises a count too). Devon confirmed on 2026-12-26 that such picks stay applied. The newest picks carry the mark for too many, across every choice that shares the pool. Newest is by step id, never by stored order, so the same answers always give the same marks (`bd_521Studios-fc82.4`). Lowering Intelligence never silently removes a skill.
@@ -243,6 +243,8 @@ export default {
 | 7,838 feats | level, traits, archetype | prerequisites, effects |
 
 A tool can draft many of the choices from this: the advancement tables, boosts, background training and languages. People then write the rest, class by class. **A record with no overlay still works:** it shows its text and changes no numbers, so Character Lab can ship before every feat is encoded, and says which ones aren't.
+
+**Some printed options have no published record**, because print gives them only as text or a table: Awakened Animal's animal attacks, or Swimming Animal's Aquatic and Water-dwelling. 521-engine ships those as records of its own, with an `id` that starts with `pf2e:`. A saved character names one by a shipped ref, whose book and page let a reader without our records find it. Printed rules that an overlay can't express yet are listed in its `not_encoded`, in plain words, so nothing printed goes missing silently.
 
 ## 7. The published standard
 
