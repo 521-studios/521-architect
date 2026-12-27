@@ -50,7 +50,7 @@ This is Monster Lab's model (monster-lab.md §1) with `type` added. These parts 
 |---|---|---|
 | Document shape | pfsrd2 creature | the same calculated blocks, plus the build (§7) |
 | Starting point from scratch | `roadmap` step | the character record's own choices (§5) |
-| Step kinds allowed | template, training, level… | `choice`, `equip`, `give` (§5) |
+| Step kinds allowed | template, training, level… | `choice`, `equip`, `give`, `note` and crossing out (§3, §5) |
 | What tapping each part does (§3) | number, line, list item, trait, Strike… | the same, plus feats, boosts and class features |
 | Advisory check | `read_level` | choices left open, prerequisites not met |
 | Rules it needs | by-level tables, templates | class, ancestry, background and feat records |
@@ -80,6 +80,13 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 - **Numbers** have this already: the engine's `explain()` lists each part of a number with its source.
 - **Everything else needs it too:** feats, class features, spells, senses, languages, Speeds, Strikes and gear. The engine knows which use of which record brought each one (§5). It still has to give the host the words for that, and which line of the block each belongs to.
 - A line with no known source is a bug, and the screen says "source unknown" rather than nothing.
+
+**What breaks the rules is red, and anything can take a note.** Devon (2026-12-27): "it should be very clear when looking at a sheet what breaks the rules (red as you mention is great). hovering, clicking, something, should show where it came from and be able to take a note."
+
+- **A broken rule is red on the sheet itself,** where the thing is, without opening anything. Colour is never the only sign, so an icon or a word goes with it.
+- **Red is for the rules only:** a pick that isn't on the slot's list, too many picks, a repeat that isn't allowed, a published ability that no slot offers, a number over its maximum. Not red: a person's own entry, something the book says to ask your GM about, or a fault in our data (such as an effect that names something missing), which has its own look.
+- **Any value or entry opens** by hover, click, tap or keyboard. It shows the source, what rule it breaks if any, and its note, and you can write the note there. Hover only shows it. A phone has no hover, so a tap does everything.
+- **The note is stored in one place.** For something a pick or a `give` brought, it's that step's `why` (§5). For anything else, such as a total or a class feature, it's a `note` step naming the number, the application or the list entry it's about, never its position on the sheet. A note changes no numbers, and if its subject is gone it waits like any step. Notes are exported with the character.
 
 ## 4. A Lab inside another app
 
@@ -207,7 +214,7 @@ One step answers one pick:
 
 Devon (2026-12-27): "we need to let people break the rules. We need to *note* where they broke the rules, but a GM at the table can say "yeah, you can have x"."
 
-A pick outside the list, or one whose prerequisites aren't met, is allowed and marked. This is the GM-freedom rule (521-engine docs 09 and 10). The mark stays on the sheet, beside what it's about. The person can add a reason to the step (`why`: "GM said yes"), which shows with the mark and never removes it. In pfsrd2-data 4,717 of 7,838 feats have a prerequisite, and it's prose ("expert in *Athletics*"), so at first the screen shows the text and checks nothing.
+A pick outside the list, or one whose prerequisites aren't met, is allowed and marked. This is the GM-freedom rule (521-engine docs 09 and 10). The mark stays on the sheet, in red, beside what it's about (§3). The person can add a reason to the step (`why`: "GM said yes"), which shows with the mark and never removes it. In pfsrd2-data 4,717 of 7,838 feats have a prerequisite, and it's prose ("expert in *Athletics*"), so at first the screen shows the text and checks nothing.
 
 ### Adding what no slot offers
 
