@@ -1,0 +1,76 @@
+# Monster Lab as Encounter Builder's monster editor (`6rxs`)
+
+Status: **PROPOSED** (521-architect, 2026-12-28). One question for Devon, at the end. Nothing here ships before the 2026-12-28 game.
+
+Devon (2026-12-28): "another thing we don't have is a way to do things like add templates and such. I'm thinking we should also just have monsterlab be the interface for encounter builder even for published monsters." And: "elite/weak at very least, but like, if we can apply a template, why not any template".
+
+## 1. What's already there
+
+Read from the code on `main`, not tried in production. The editor went into Encounter Builder's production web app with `94yz` (2026-12-25).
+
+- **A published monster's row in a module opens Monster Lab's editor:** open the stat block, then *Edit creature*. It has Elite, Weak and a search over the other templates, and every other Lab edit.
+- **It saves back to the row.** The row keeps `lab_record` (the steps, so it reopens) and `ref` (what every reader uses).
+- **The encounter's XP uses the new level,** and Let's Roll shows the changed stat block, name and HP, because the push and the pull both send `ref` with its `json`.
+- **The picker offers about 105 templates per edition** (104 remastered, 107 legacy, live on 2026-12-28): every monster template, and the monster families that change a creature. The data has 695 records, 55 templates and 640 families. Most families have no change to apply, so they aren't offered. That's right, and "any template" means these. Families whose optional abilities are only prose are `55ei` and `rrtv`.
+
+So this is mostly a matter of finding it, plus the cases below.
+
+## 2. What's missing
+
+| | Case | Today | Plan |
+|---|---|---|---|
+| A | Finding it | behind two clicks, and nothing says "template" | §3 |
+| B | A monster the GM wrote, or one made from scratch in the Lab | no editor and no templates | §4 |
+| C | In a run | the stat block is read-only | §5 |
+| D | A monster on a random table | the older picker, same templates, but no choices inside a template | leave for now: the API keeps no `lab_record` there |
+
+## 3. Finding it (A)
+
+- **The closed creature card gets one visible button** that opens the editor with its template search already open. Elite and Weak are listed first there, so they need no buttons of their own. *Edit creature* stays on the open stat block. 521-Design picks the words and the place.
+- **`<Lab>` gets one optional prop,** `start="template"`, read once when it opens (labs.md §4).
+- **The card shows what's applied,** as it does now: the templates in front of the name, and the new level.
+- **`adjustment` (elite/weak) is only for reading old rows.** Nothing new writes it. The API keeps accepting it.
+
+## 4. Homebrew (B)
+
+A homebrew monster is a fully custom ref, `{json}` (content-ref.md). It has no catalog entry, so the Lab has no base to start from.
+
+- **`base` in the Lab's record may be `{json}`:** a whole creature to start from, in place of a catalog ref. `POST /api/ml/replay` takes the same. Steps apply on top, as on a published one.
+- **`ref` stays `{json}`, now the finished creature.** Don't write `{base: {json}, modifications, json}`: that stores the creature twice, and Let's Roll expects a base to have an id. Let's Roll needs no change.
+- **The original is kept in `lab_record.base.json`,** so switching a template off gives it back. The 96 KB cap on `lab_record` stays, and the editor says so when a creature is too big.
+- **The finished name includes the templates** ("Elite Marsh Hag"), written by replay into `json.name`, because a custom ref has no `modifications` for a reader to build the name from. A name the GM sets in the Lab wins.
+- **It needs a whole stat block.** A row with only a name, a level and HP keeps today's simple fields and offers *Finish in Monster Lab* only once the block has its numbers.
+- **After the first Lab change, the simple fields go away** and the Lab is the editor. Otherwise a typed change would drop the record, and the templates could no longer be taken off.
+- **A creature from the GM's library** works the same: the row's copy is the base. Changes stay in the encounter, and the library copy isn't touched.
+- **Safety:** the replay route needs no sign-in and will now take a creature from anyone. Keep its size and rate limits, check the shape of `json` before replaying, fetch nothing that it names, and store nothing.
+- **Licence:** replay credits only the published content the steps bring. It says nothing about the GM's own block.
+
+## 5. In a run (C)
+
+A run holds play state, and the module holds the monsters (modules-and-parties.md). So a run only shows a creature.
+
+**Proposed first version:** the same button on a run's row opens the editor on the **module's** row, if the GM owns the module, and says "Changes the module, so every run of it". Let's Roll gets the change the next time the encounter is pushed or pulled, which *Add to combat* does. A monster that's already hurt keeps the damage it has taken, and its HP maximum moves. It needs no new storage.
+
+**The alternative** is a change for this run only. The run would store its own `{ref, lab_record}` for a content row, and every reader of a run would have to prefer it: the card, XP, equipment, the push, the pull and the release. It's right for a GM who runs one module for two groups. It can be added later without undoing the first version.
+
+A released encounter stays read-only either way.
+
+## 6. Who owns what
+
+- **Encounter Builder owns the row.** It stores `lab_record` and `ref`, always written together.
+- **Monster Lab owns the editor, the steps and the replay.** Its library isn't involved: customising one goblin puts nothing in anyone's library (labs.md §4).
+- **The data API owns what a template does.** It needs no change.
+- **Let's Roll shows what `ref` says,** and needs no change.
+
+## 7. Work and order
+
+1. **521-Design:** the button on the closed card, its words, the same button in a run with its warning, and how homebrew moves from the simple fields to the Lab.
+2. **monster-lab:** the `start` prop, then `{json}` as a base, in the editor and in `/api/ml/replay`, with the finished name.
+3. **encounter-builder:** the button (after 1 and the `start` prop), the run's button, then homebrew rows. The API's checks on `lab_record` don't change.
+4. **Together on staging,** for a published monster, a homebrew one and one in a run: add Elite and one template that asks for a choice, reload, check the XP, add it to combat in Let's Roll, and check the name, HP and stat block there. Then take the template off and check that the original is back.
+
+A and C don't wait for B.
+
+## Question for Devon
+
+When you change a monster **during a run**, should it change the module (so every run of it), or only that run? Recommended: the module first, with a line that says so, because it needs no new storage. This run only can follow if you run a module for two groups.
