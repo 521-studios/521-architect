@@ -125,6 +125,7 @@ auth-service has no "disabled principal" state. Adding one is out of scope.
   - Without a valid service token, these audiences can't write to lets-roll. Each route accepts only its own app's audience.
   - The GM check is unchanged: `sub` must be the game's GM.
 - **lets-roll's own audience** (same bead, not built yet). lets-roll accepts `lets-roll-<env>-api` on its public routes: `lr.read` or `lr.write` on GET `/me`, `/games`, `/games/:id` and `/games/:id/members`, and `lr.write` on `POST /games`. Until then auth-service mints `lr.*` tokens that no route accepts. `lr.roll` alone opens nothing until the roll routes exist ([dice-service.md](dice-service.md)). The service routes (`eb_encounters`, `pixel_rolls`, `sessions/end`) never accept this audience.
+- **A PAT never creates a lets-roll user** (same bead, not built yet). PAT tokens carry no email, and `/userinfo` refuses them on purpose. If the token is good but its owner has no lets-roll account, lets-roll answers 403 with `error: "account_required"` and a description that says to sign in to Let's Roll once first. It isn't a 401, because a client would read that as an expired token and mint another. This code is an addition to RFC 6750's.
 
 **A PAT only works where its app trusts auth-service as issuer.** Every app does now, in staging and production (`cy73`).
 
