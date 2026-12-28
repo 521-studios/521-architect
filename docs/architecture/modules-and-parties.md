@@ -98,7 +98,7 @@ PT offers "Create a Let's Roll game from this party" (Devon, 2026-12-16). It's a
 - **Idempotent on `source_party_id`.** It's unique per GM, and a retry returns the same game with `200`.
 - **Who can call it:**
   - **A user directly:** an SPA token, or a PAT with `lr.write` (as in [public-api.md](public-api.md)).
-  - **PT, on behalf of the GM:** the same two-proof pattern as EB's push, `X-Service-Token` (PT's client, scope `lr:create-game`, aud `lets-roll-<env>-svc`) plus the GM's user token in `X-Access-Token`. lets-roll verifies both. The GM is the user, and no `acting_sub` is sent.
+  - **PT, on behalf of the GM:** the same two-proof pattern as EB's push, `X-Service-Token` (PT's client, scope `lr:create-game`, aud `lets-roll-<env>-svc`) plus the GM's user token in `X-Access-Token` (an SPA token, or a PAT's with `pt.write`; see "Forwarded writes" in [public-api.md](public-api.md)). lets-roll verifies both. The GM is the user, and no `acting_sub` is sent.
 
 **PT flow:**
 1. The GM clicks Create.
