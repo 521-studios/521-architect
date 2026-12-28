@@ -28,7 +28,7 @@ Everything a user can do in an app, they can do through that app's API. API toke
 
 **Each app's API is the routes its SPA already uses.** No separate "public" layer. The SPA is just one client.
 - New features ship API-first: the route exists and is in the spec before (or with) the UI.
-- Server-to-server routes are not public API. They are never in the public spec and never accept a user token:
+- Server-to-server routes are not public API. They are never in the public spec and never accept a user token on its own. `eb_encounters` takes one beside EB's service token (see "Forwarded writes"):
   - EB `kill-reports`
   - lets-roll `eb_encounters` and `sessions/end`
 - **One route, two callers.** PT's `POST /parties/{id}/releases` is public for its user use: a GM adds treasure to a party (`pt.write`, GM only, idempotent on an opaque `client_ulid`). That is how PT works without EB. EB's SigV4 service call to the same route is the private part, and isn't documented.
@@ -36,7 +36,7 @@ Everything a user can do in an app, they can do through that app's API. API toke
 
 | App | Public base | User scopes | Notes |
 |---|---|---|---|
-| lets-roll | `/api/v1` | `lr.read`, `lr.write` | Small today (me, games, members). It grows as M5 extracts pieces, and each extracted service ships with its own API and spec. Rolling dice through the API is the obvious first `lr.write` feature ("a dice roller first"), but it isn't designed here. |
+| lets-roll | `/api/v1` | `lr.read`, `lr.write` | Small today (me, games, members, and creating a game). It grows as M5 extracts pieces, and each extracted service ships with its own API and spec. Rolling dice through the API is the obvious first `lr.write` feature ("a dice roller first"), but it isn't designed here. |
 | Encounter Builder | `/api/app` | `eb.read`, `eb.write` | The M2 agent's surface. |
 | party-treasure | `/api/party` | `pt.read`, `pt.write` | Trades are `pt.write`. A separate trade scope can come later if someone asks. |
 | dice | `/api/dice` | `dice.read`, `dice.write` | See [dice-service.md](dice-service.md). lets-roll also gains `lr.roll` (rolling into a game only; `lr.write` implies it). |
@@ -114,6 +114,17 @@ auth-service has no "disabled principal" state. Adding one is out of scope.
 - **Forwarded GM checks.** EB and PT forward the user's token to lets-roll `GET /api/v1/games/:id` and `/members`.
   - lets-roll adds `encounter-builder-<env>-api` and `party-treasure-<env>-api` to `AUTH_SERVICE_USER_AUDIENCES`, for those two read routes only.
   - This goes away when EB and PT ask the membership service instead ([membership-service.md](membership-service.md)).
+- **Forwarded writes** (`bd_521Studios-5tzrc`, decided 2026-12-28, not built yet). EB's combat push and PT's create-game send lets-roll the app's service token plus the user's token. If the user called EB or PT with a PAT, that token has the app's `-api` audience, and lets-roll must accept it:
+
+  | lets-roll route | Service token (required) | Forwarded PAT token |
+  |---|---|---|
+  | `POST /games/:id/eb_encounters` | `lr:eb-push` | aud `encounter-builder-<env>-api`, scope `eb.write` |
+  | `POST /games` | `lr:create-game` | aud `party-treasure-<env>-api`, scope `pt.write` |
+
+  - The app's own write scope is enough. The user asked EB or PT to do it, and needs no `lr.write`.
+  - Without a valid service token, these audiences can't write to lets-roll. Each route accepts only its own app's audience.
+  - The GM check is unchanged: `sub` must be the game's GM.
+- **lets-roll's own audience** (same bead, not built yet). lets-roll accepts `lets-roll-<env>-api` on its public routes: `lr.read` or `lr.write` on GET `/me`, `/games`, `/games/:id` and `/games/:id/members`, and `lr.write` on `POST /games`. Until then auth-service mints `lr.*` tokens that no route accepts. `lr.roll` alone opens nothing until the roll routes exist ([dice-service.md](dice-service.md)). The service routes (`eb_encounters`, `pixel_rolls`, `sessions/end`) never accept this audience.
 
 **A PAT only works where its app trusts auth-service as issuer.** Every app does now, in staging and production (`cy73`).
 
