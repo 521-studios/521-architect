@@ -38,12 +38,13 @@ A homebrew monster is a fully custom ref, `{json}` (content-ref.md). It has no c
 - **`base` in the Lab's record may be `{json}`:** a whole creature to start from, in place of a catalog ref. `POST /api/ml/replay` takes the same. Steps apply on top, as on a published one.
 - **`ref` stays `{json}`, now the finished creature.** Don't write `{base: {json}, modifications, json}`: that stores the creature twice, and Let's Roll expects a base to have an id. Let's Roll needs no change.
 - **The original is kept in `lab_record.base.json`,** so switching a template off gives it back. The 96 KB cap on `lab_record` stays, and the editor says so when a creature is too big.
-- **The finished name includes the templates** ("Elite Marsh Hag"), written by replay into `json.name`, because a custom ref has no `modifications` for a reader to build the name from. A name the GM sets in the Lab wins.
+- **The finished name includes the templates** ("Elite Marsh Hag"), written by replay into `json.name`, because a custom ref has no `modifications` for a reader to build the name from. If the record's `name` equals `base.json.name`, the GM hasn't renamed it and the templates go in front, in Encounter Builder's order (Elite or Weak first). Any other name is used as it is.
+- **What replay needs in `{json}`** (agreed with monster-lab, 2026-12-28): a name, `edition`, `schema_version`, and a level, AC and HP. Less is a 400 with the reason. An older `schema_version` is accepted, a newer one than the Lab knows isn't. Encounter Builder fills in `edition` from the module when the creature has none.
 - **It needs a whole stat block.** A row with only a name, a level and HP keeps today's simple fields and offers *Finish in Monster Lab* only once the block has its numbers.
 - **After the first Lab change, the simple fields go away** and the Lab is the editor. Otherwise a typed change would drop the record, and the templates could no longer be taken off.
-- **A creature from the GM's library** works the same: the row's copy is the base. Changes stay in the encounter, and the library copy isn't touched.
-- **Safety:** the replay route needs no sign-in and will now take a creature from anyone. Keep its size and rate limits, check the shape of `json` before replaying, fetch nothing that it names, and store nothing.
-- **Licence:** replay credits only the published content the steps bring. It says nothing about the GM's own block.
+- **A creature from a Lab library:** one built from scratch works the same, with the row's copy as the base. One altered from a published monster keeps its catalog base and opens as it does today. Either way, changes stay in the encounter, and the library copy isn't touched.
+- **Safety:** the replay route needs no sign-in and will now take a creature from anyone. Keep its size and rate limits, check the shape of `json` before replaying, fetch nothing that it names, store nothing, and keep it out of replay's memory cache.
+- **Licence:** replay keeps a licence the creature already carries and adds the published content the steps bring. Both count for `mixed`. A creature with no licence gets only what the steps bring.
 
 ## 5. In a run (C)
 
