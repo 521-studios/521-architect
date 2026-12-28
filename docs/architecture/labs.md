@@ -257,9 +257,12 @@ One new step kind, `give`, puts a record on the character without a slot. The en
 1. **House rules are set per character first, then in a list on the game** that applies to every character in it. The game's list holds the same `give` steps, handed to the Lab by its host as `gear` is (§4), so starting with one doesn't get in the way of the other. Character Lab must work with no game at all.
 2. **Anyone who can edit the character may add entries,** and they count at once. Approval changes the colour, never whether something works. The sheet's one list of what was added and what breaks the rules is where a GM sees and approves them.
 3. **People can cross out something the rules gave them,** such as a sense they lost. It stays visible, struck through, with its reason, and can be undone.
-   - It's a step of its own, not part of `give`. It names the application or the line it crosses out, and what's crossed out stops counting in the numbers.
-   - Which things are crossed out is settled before the replay starts, so order still doesn't matter.
-   - The sheet's list includes them.
+   - **Built in 521-engine** (`fc82.20`; its doc 14 has the details). It's a step of its own, not part of `give`: `{ "kind": "cross", "params": { "on": { "app", "line"? }, "why"? } }`. `app` alone crosses out everything that use of a record does itself. With `line`, it's one of its effects, written as the record has it and matched by content, because a position would point at something else after the record is corrected.
+   - **Only its own effects stop counting.** What it granted, and the choices it offers, stay. Cross those out too if they should go.
+   - Order doesn't matter, and turning the step off undoes it.
+   - **Three things are changed where they came from instead:** an equipped item (turn off its `equip`), a value picked in a choice (change the pick), and the rules' own arithmetic, which can't be crossed out. The step waits, with the reason.
+   - **`character.crossed` lists them** in the exported file, each with its name, reason and line where it has them. A crossed-out sense or trait leaves its own list, so a reader without our engine doesn't count it. A crossed-out feat, class feature or Strike stays in its list, and its `paths` entries say `crossed`.
+   - Only the crossed-out thing is red, not the record's other numbers.
 
 ### GM approval
 
@@ -366,7 +369,11 @@ One file format for every Lab, for exporting, importing, and other people's tool
 - **It holds the choices and the result.** A tool that only wants the numbers reads `json` and never needs our engine. A tool that wants to change the build edits `steps`.
 - **`open`** lists the choices still unanswered. It's empty in a finished build. An unfinished one can be exported too, and says so. What it hasn't chosen yet, such as a class, is null in `json`.
 - **The licence is in `json.license`,** in the shape pfsrd2 records use. A mixed record's credits both there, as Monster Lab's already does.
-- **An `equip` step names its item by ref,** or carries a copy of a user-written one (§8). Either goes in the step's `item`. Items with runes aren't in 0.1 yet, and neither are a caster's proficiencies.
+- **An `equip` step names its item by ref,** or carries a copy of a user-written one (§8). Either goes in the step's `item`. A caster's proficiencies aren't in 0.1 yet.
+- **A weapon with runes is a composed ContentRef** in the same place: `{ base, modifications, json }`, each modification an `item_effect` (content-ref.md). Built in 521-engine (`fc82.23`).
+  - **A replay never reads its `json`.** The player could have edited it, and the change would count with no mark. The host makes the item again from `base` and `modifications`, through the data API's item apply.
+  - **Potency and striking count,** and so does a property rune's extra damage, as its own part of the Strike. Damage that only some targets take has a switch (§5).
+  - **What isn't counted is listed as `not_encoded`:** a property rune's other effects, a rune the engine doesn't know, and every rune on armor.
 - **Only applied steps are exported.** Steps that are switched off or waiting stay in the record its host stores (§4), as with Monster Lab's `/ref`.
 - **Any set of choices fits.** With `base` naming a record that offers choices, the file is that record's answers, not a whole character.
 - **References work without our database.** Each carries `name`, book and page as well as `entry_id` and `game_id`. A `game_id` is a hash of the published citation, so anyone can compute it.
