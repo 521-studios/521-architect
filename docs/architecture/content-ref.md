@@ -144,10 +144,24 @@ in that repo.
 | `kind` | Status | Notes |
 |---|---|---|
 | `template` | **Shipped, pre-spec shape** | Legacy elements are `{template_game_id, template_name}`, with no `kind`, `id`, `v` or pin (`encounter-builder-web/src/monsterRef.js`). Writers move to `{kind:"template", id, params:{game_id, version, name?, selections?}, v:1}`. Readers (lets-roll `ResolvedCreature`, EB, the Lab) must read both forms before any writer emits the new one. |
-| `item_effect` | **Shipped, pre-spec shape** | Legacy elements are `{effect_game_id, effect_name, grade, price_mode:'add'\|'set'}`, where a missing `price_mode` means `'add'` (`encounter-builder-web/src/itemRef.js`). Writers move to `{kind:"item_effect", id, params:{game_id, version, grade, price_cp, price_mode}, v:1}`. |
+| `item_effect` | **Shipped, pre-spec shape** | Legacy elements are `{effect_game_id, effect_name, grade, price_mode:'add'\|'set'}`, where a missing `price_mode` means `'add'` (`encounter-builder-web/src/itemRef.js`). Writers move to `{kind:"item_effect", id, params:{game_id, version, grade, price_cp, price_mode, choices?}, v:1}`. `choices`: see below. |
 | GM override | Planned (hzg8/kdv8) | Declarative effect. Replaces the proposed per-instance overrides field on MonsterEntry. |
 | Item construction (runes, spell in scroll) | Planned | Owned by pfsrd2-data-api itemapply. |
 | Engine game objects | Planned | 521-engine Phase 5. (Conditions are a Phase 4 consumer in lets-roll's `combat_mods`, not a ContentRef.) |
+
+**What was chosen when a rune was made** (`fc82.28`, decided 2026-12-28, not built). Some runes print a choice: energy-resistant and energy-absorbing take a damage type, and bane takes a kind of creature. It goes in `params.choices`, a map from what's chosen to the answer:
+
+```
+choices: { damage_type: "fire" }
+choices: { creature_trait: ["fungus", "plant"] }
+```
+
+- **The answer is the printed word, in lower case,** or a list of them where one choice covers several. Not a position in a list, as a template's `selections` are: these runes print their options as prose, so there's no list to count in.
+- **It's optional, and `v` stays 1.** A reader that doesn't know it keeps it. Without it, the choice is unanswered: the rune is still etched and priced, and whoever does the numbers says what's missing instead of guessing.
+- **Item apply copies it onto the rune's entry in `stat_block.runes`,** as `choices`. So the finished item says which damage type it is, and a reader of `json` needs nothing else. Item apply checks its shape and size, not whether the book allows the answer.
+- **An answer the book doesn't list is kept,** and a Lab marks it (labs.md §3). It never blocks.
+- **Two copies of one rune with different answers are different runes.** Anything that compares or caches composed items includes `choices`.
+- Legacy elements don't carry it. A writer that offers the choice writes the `item_effect` form.
 
 **Reading legacy elements.** An element without `kind` is classified by its
 keys: `template_game_id` means a legacy `template`, and `effect_game_id`
