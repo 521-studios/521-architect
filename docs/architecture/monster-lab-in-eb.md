@@ -1,6 +1,6 @@
 # Monster Lab as Encounter Builder's monster editor (`6rxs`)
 
-Status: **PROPOSED** (521-architect, 2026-12-28). One question for Devon, at the end. Nothing here ships before the 2026-12-28 game.
+Status: **ACCEPTED** (2026-12-28). Devon decided the open question: a change made during a run goes to the module (§5). Work starts after the 2026-12-28 game.
 
 Devon (2026-12-28): "another thing we don't have is a way to do things like add templates and such. I'm thinking we should also just have monsterlab be the interface for encounter builder even for published monsters." And: "elite/weak at very least, but like, if we can apply a template, why not any template".
 
@@ -49,9 +49,9 @@ A homebrew monster is a fully custom ref, `{json}` (content-ref.md). It has no c
 
 A run holds play state, and the module holds the monsters (modules-and-parties.md). So a run only shows a creature.
 
-**Proposed first version:** the same button on a run's row opens the editor on the **module's** row, if the GM owns the module, and says "Changes the module, so every run of it". Let's Roll gets the change the next time the encounter is pushed or pulled, which *Add to combat* does. A monster that's already hurt keeps the damage it has taken, and its HP maximum moves. It needs no new storage.
+**Decided (Devon, 2026-12-28): the change goes to the module, so every run gets it, and the screen says so.** The same button on a run's row opens the editor on the **module's** row, if the GM owns the module, and says "Changes the module, so every run of it". Let's Roll gets the change the next time the encounter is pushed or pulled, which *Add to combat* does. A monster that's already hurt keeps the damage it has taken, and its HP maximum moves. It needs no new storage.
 
-**The alternative** is a change for this run only. The run would store its own `{ref, lab_record}` for a content row, and every reader of a run would have to prefer it: the card, XP, equipment, the push, the pull and the release. It's right for a GM who runs one module for two groups. It can be added later without undoing the first version.
+**Not chosen:** a change for this run only. The run would store its own `{ref, lab_record}` for a content row, and every reader of a run would have to prefer it: the card, XP, equipment, the push, the pull and the release. It's right for a GM who runs one module for two groups. It could be added later without undoing this.
 
 A released encounter stays read-only either way.
 
@@ -70,7 +70,3 @@ A released encounter stays read-only either way.
 4. **Together on staging,** for a published monster, a homebrew one and one in a run: add Elite and one template that asks for a choice, reload, check the XP, add it to combat in Let's Roll, and check the name, HP and stat block there. Then take the template off and check that the original is back.
 
 A and C don't wait for B.
-
-## Question for Devon
-
-When you change a monster **during a run**, should it change the module (so every run of it), or only that run? Recommended: the module first, with a line that says so, because it needs no new storage. This run only can follow if you run a module for two groups.
