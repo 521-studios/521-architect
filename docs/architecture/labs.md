@@ -76,6 +76,7 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 - **A side panel may list the open choices** (Devon, 2026-12-27: "a side panel that shows open choices is fine"). It's a second way to the same slots, and gives a choice with no obvious printed place somewhere to show.
 - **Slots for later levels show only in planning mode** (Devon, 2026-12-27: "Planning mode should be easy to turn on, but yes"). The data needs nothing new: planning is a replay at a higher level, and a pick for a level not reached yet is an answer that waits (§5). The sheet calls it planned and doesn't show it as a problem.
 - **A character can mix legacy and remastered rules** (Devon, 2026-12-27). It follows the mixing rule in §2: it works normally and can't be shared.
+- **Some choices are made again every day** (`fc82.13`), such as the Fighter's *combat flexibility*, a feat picked at daily preparations. Each is an ordinary choice with `daily: true`. The pick is a step like any other and stays until it's changed, and the sheet offers it again at daily preparations. It works from the first pick, with no calendar in the engine.
 - **Still open:** where each slot sits on the sheet, how levelling up shows what's new, and how the sheet works on a phone.
 
 **Everything on the block says where it came from.** Devon (2026-12-27): "every number, every feat, spell, ability needs to let people see where it came from". Tapping any of them shows its source in words, such as "Fighter, 5th level: Weapon Mastery", whether it came from a rule, a pick, equipment or something a person added.
@@ -367,7 +368,7 @@ One file format for every Lab, for exporting, importing, and other people's tool
 ```
 
 - **It holds the choices and the result.** A tool that only wants the numbers reads `json` and never needs our engine. A tool that wants to change the build edits `steps`.
-- **`open`** lists the choices still unanswered. It's empty in a finished build. An unfinished one can be exported too, and says so. What it hasn't chosen yet, such as a class, is null in `json`.
+- **`open`** lists the choices still unanswered. It's empty in a finished build, except for `daily` choices not made today, which don't make a build unfinished. An unfinished one can be exported too, and says so. A feat from a daily pick carries `daily: true`, so a reader knows it can change tomorrow. What it hasn't chosen yet, such as a class, is null in `json`.
 - **The licence is in `json.license`,** in the shape pfsrd2 records use. A mixed record's credits both there, as Monster Lab's already does.
 - **An `equip` step names its item by ref,** or carries a copy of a user-written one (§8). Either goes in the step's `item`. A caster's proficiencies aren't in 0.1 yet.
 - **A weapon with runes is a composed ContentRef** in the same place: `{ base, modifications, json }`, each modification an `item_effect` (content-ref.md). Built in 521-engine (`fc82.23`).
