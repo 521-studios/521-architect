@@ -232,7 +232,7 @@ A pick outside the list, or one whose prerequisites aren't met, is allowed and m
 
 Devon (2026-12-27): "we need to be able to add arbitrary bonuses "a god gave you fly 30", "you get +2 with hammers" or whatever. the game is an imagination game, character creator apps fall down when you can't just treat it like paper".
 
-One new step kind, `give`, puts a record on the character without a slot. This is a proposal, and 521-engine works out the details in its doc 14.
+One new step kind, `give`, puts a record on the character without a slot. The engine has it since fc82.19; 521-engine doc 14 has the details.
 
 ```json
 { "kind": "give", "id": "01JG…", "v": 1,
@@ -241,7 +241,7 @@ One new step kind, `give`, puts a record on the character without a slot. This i
                                     "effects": [{ "target": "speed.fly", "value": 30, "bonus_type": "speed" }] } } } }
 ```
 
-- **`record`** is a published or shipped ref, or a user-written record (§8). "In my game, everyone gets attacks of opportunity" is a `give` of the published ability. A gift from a god is a user-written record with a name, some text and perhaps effects.
+- **`record`** is a published or shipped ref, or a user-written record (§8). "In my game, everyone gets attacks of opportunity" is a `give` of the published ability. A gift from a god is a user-written record with a name, some text and perhaps effects. A weapon, armor or a shield uses `equip` instead, so it shows up as gear and with its Strikes.
 - **It works like any other record.** Its application is the step's id, so its own choices open, it can be given twice, it can be switched off, and everything it changes names it as the source.
 - **Text alone is enough.** An entry with no effects is a line on the sheet, as on paper. If an effect can't apply, the entry stays and the effect is marked.
 - **A bonus can be limited in two ways:**
@@ -376,6 +376,7 @@ One file format for every Lab, for exporting, importing, and other people's tool
   - **Strikes, gear entries and the "with shield raised" note have the same shape as Monster Lab's `equip` makes,** from the same code.
   - **Each weapon the character carries is its own Strike,** even two of the same kind, because each can have its own runes and edits. A weapon used two ways (a thrown dagger, a combination weapon) has a Strike for each.
   - **Languages are a choice like any other.** The ancestry's additional languages are a choice whose count follows Intelligence, and its `at` puts the picks on the languages line.
+  - **`character.given` lists everything added without a slot,** each with its level, name, text, reason and ref, where it has them. So a reader without our engine can see what was added. A given feat or class feature is in its usual list too, with no `slot`. Whether a GM approved it isn't in the file (§5, "GM approval").
   - **Every list has a fixed order,** so the same build always gives the same file whatever order its steps were stored in.
 - **No code, ever.** The file is plain JSON, and an overlay's `cmp:` ids don't appear in it.
 - **Documented for outsiders:** a public page with a JSON Schema and worked examples, checked in CI against real exports.
