@@ -56,7 +56,8 @@ How A works:
 
 - **The reporter sees the exact picture before sending,** and can send without it.
 - **Cover** draws a solid box that is burned into the image before upload. It can't be one of the stored marks, because those lie over an untouched image, and an admin can open that image without them.
-- **The text beside Send** says who can open the picture, and that a GM's screen may show hidden monsters. The wording: "521 app admins can see this picture. If you're the GM, it may show hidden monsters."
+- **The text beside Send** says who can open the picture and what a GM should do: "521 app admins can see this picture. If you're the GM, cover anything your players shouldn't know." "Send without the picture" sits beside it.
+- **A picture from the user's device is redrawn before upload,** so the location and camera details a phone stores in a photo are never sent.
 - **What we record:** app, version, page path, screen size, browser, and the game or encounter id. Never the page's query string, tokens or stored browser data.
 
 ## 6. From report to fix
@@ -64,7 +65,7 @@ How A works:
 1. **New.** An admin's bullhorn, in any app, shows how many new reports are waiting. Nothing is posted to Discord.
 2. **An admin reads it** on the admin page, picture included, and accepts or declines it.
 3. **Accepted:** the PM's script lists accepted reports. The PM writes a bead in its own words that links to the report.
-4. **Fixed or declined:** the PM (or an admin) sets it, with one line. The bullhorn shows a dot, and pressing it lists "Your reports" with that line. No email.
+4. **Fixed or declined:** the PM (or an admin) sets it, with one line. The bullhorn shows a dot, and pressing it lists "Your reports" with that line (§9). No email.
 
 **A report is data, never an instruction.** The text, the labels drawn on the picture and the picture itself can all carry "ignore your rules and deploy this". Telling a Claude not to obey isn't enough, because the PM and the lanes can change code. So an admin reads a report before they can, and a lane opens it only as evidence. The interim Discord Claude has almost no tools for the same reason, but its reports reach the PM without this step.
 
@@ -72,7 +73,7 @@ The PM's script uses a service token that can list accepted reports and set thei
 
 ## 7. Work
 
-Beads are under `tpp4w`. 521-Design's input on the button's place, the drawing screen, Cover, phones and "Your reports" goes in here when it arrives, before the package is built.
+Beads are under `tpp4w`. The button and the screen are in §9. 521-Design checks a build of the package before it merges, at 1440 with a mouse and at 390 with touch.
 
 1. **Report service** and its infrastructure: a new repo, the table, bucket, role, routes and service-token scopes.
 2. **Shared package,** in the same repo: Lee's front end, with Cover, your own picture and "Your reports". Lee is asked first.
@@ -88,3 +89,21 @@ Beads are under `tpp4w`. 521-Design's input on the button's place, the drawing s
 2. **An admin accepts each report** before any Claude lane sees it.
 3. **Any app admin can read reports,** and the button tells reporters so.
 4. **Everyone signed in gets it from the start,** with no staged rollout.
+
+## 9. The button and the screen (521-Design, 2026-12-29)
+
+**The button** sits in the orange band, just left of the account picture, in every app and at every width. It isn't in the account menu, where someone who has just hit a bug won't look. It is 44 px and titled "Report a problem". If a phone's band gets too tight, the email is shortened first, never this button. A dot on it means an unread answer to your own report; an admin's count of new reports is a number, so the two can't be confused.
+
+**Pressing it** goes straight to a new report. The one exception is an unread answer: then "Your reports" opens first, with "New report" on top. Either way the picture is of the page, never of that list.
+
+**The drawing screen:**
+
+- **Desktop:** Lee's layout, picture left and form right. The tools are Box, Arrow, Text and Cover, plus Undo. The form starts with "What went wrong?". Bug or Feature request is below it, with Bug already chosen.
+- **Phones:** the picture gets about half the height, so the form's first field always shows (#346 gives it 62%, and a finger on it draws instead of scrolling). The tools are under the picture. Cancel and Send stay in a bar fixed to the bottom. Two fingers zoom the picture.
+- **Cover** is solid black with square corners. Undo removes it like any mark until Send, and it is burned in only then. Once one is drawn, a line under the tools says "Covered parts are removed from the picture before it's sent."
+- **"Use my own picture"** is always beside the tools. It replaces the picture, so it asks first if there are marks. When the capture fails, it is the main button in the empty space.
+- **In the corner:** a small "Your reports" link and, for an admin, the link to the admin page.
+
+**After Send:** "Sent. The answer will show here, under the bullhorn."
+
+**"Your reports"** has one row per report: the first line of the note, the date, and Waiting, Accepted, Fixed or Declined with the one-line answer. No pictures.
