@@ -24,7 +24,7 @@ It owns the encounter's lifecycle, which creatures were killed, and the treasure
 | Owner | Owns | Flows to the other side |
 |---|---|---|
 | EB | Lifecycle, kill state, the treasure package, close-out notes | The encounter and its monsters (ContentRefs) |
-| lets-roll | Live combat: initiative, damage and HP, conditions (`combat_mods`, `content_ref`, `initiative` on `encounter_monsters`) | Only kills and the outcome |
+| lets-roll | Live combat: initiative, damage and HP, conditions (`content_ref` and `initiative` on `encounter_monsters`; `combat_mods` on the initiative row, content-ref.md) | Only kills and the outcome |
 
 HP, damage and conditions never flow back to EB.
 
@@ -176,7 +176,7 @@ The service does its own ActionCable broadcasts, so open tables update.
 - EB's data overwrites `name`, `content_ref` and `max_health`. Elite/weak travel inside `content_ref` as template Mods; there is no separate adjustment field.
 - If `max_health` changes, the damage already taken is kept: `health = max(0, new_max - (old_max - old_health))`.
 - Apart from that shift, and a kill (below), a re-push never touches `health`, and it never touches `nickname`, `combat_mods` or `initiative`.
-- A monster missing from the payload is kept, and reported in the response, if it is damaged (`health < max_health`), has non-empty `combat_mods`, or is killed (`health <= 0` until `we5k.2.4` adds kill state). Otherwise it is deleted.
+- A monster missing from the payload is kept, and reported in the response, if it is damaged (`health < max_health`), is in the initiative queue (where its conditions are), or is killed (`health <= 0` until `we5k.2.4` adds kill state). Otherwise it is deleted.
 - Monsters arrive without initiative; the GM rolls it.
 - A push is allowed only while the encounter is `prepared` or `executing`.
 

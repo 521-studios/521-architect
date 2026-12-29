@@ -123,9 +123,12 @@ notes), but not live combat state.
 Conditions never enter `modifications`, so released snapshots never carry
 stale temporary state.
 
-lets-roll keeps live state per encounter monster in its own
-`combat_mods jsonb` list (lets-roll-jlm). That list reuses the `Mod` element
-shape (`condition` with a pinned `{game_id, version, value}`, and later
+lets-roll keeps a combatant's live state in its own `combat_mods jsonb` list,
+on its row in the initiative queue (`initiative_queue_items`, `lrb7v`, decided
+2026-12-29, not built), so monsters, PCs and custom entries all have one. The
+column of that name on `encounter_monsters` (lets-roll-jlm) has no writer and
+goes. The list reuses the `Mod` element shape
+(`{kind:"condition", id, v:1, params:{entry_id, game_id, version, name, value?, note?}}`, and later
 `override`), so the engine resolves both lists the same way. It is never
 copied into a ContentRef and never released. Templates applied at the table,
 such as elite/weak, are ContentRef `template` Mods in lets-roll's
