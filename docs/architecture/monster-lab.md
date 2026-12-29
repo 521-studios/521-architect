@@ -171,6 +171,13 @@ Treasure Lab, hazards and vehicles; troops and mythic creatures; templates other
 
 Choices inside a template *are* in v1: the `template` step's `selections` go to `/templates/apply`, which accepts them today and silently uses defaults for any left unanswered. The screen offers them.
 
+**A saved pick whose condition no longer holds still applies, and is marked** (`balnf`, decided 2026-12-29, not built yet). Some choices have a printed limit, such as Air's fly Speed below 8th level, and a step added earlier in the list can take the creature past it.
+- **Never drop it silently.** This is Devon's rule for the Labs: let people break the rules, and note it (2026-12-27).
+- **The engines list it.** `patches.selections` has the choices whose condition holds, plus any answered one whose condition doesn't, with `unmet: true` and its `conditional`. An unanswered one that isn't met stays off the list and takes no default, as today.
+- **The Lab shows it like any other choice**, says the printed limit isn't met, and lets the GM clear it. Once cleared, it's no longer offered.
+- **A condition is judged where its template sits in the list.** Making the finished creature Weak afterwards doesn't undo a choice that was allowed when it was made.
+- **The data keeps a condition where print puts it.** A limit on the whole choice stays on the choice, not copied onto each effect, or the pick would do nothing and not say why.
+
 ## Decisions for Devon
 
 1. **Replay engine runtime.** Recommended: Go with goja (one language, per TEAM.md). Only if the spike fails: a Node Lambda for replay. This is asked only if the spike fails.
