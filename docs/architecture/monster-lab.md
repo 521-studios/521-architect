@@ -80,6 +80,10 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
     - **A stored step with the pick but no template** gets nothing silently. The screen offers to add it, as it does for an option's.
     - **The engines ignore the field:** `/templates/apply` only applies the choice's effects, and the template is its own step.
     - **Order of release:** the Lab first, then data that uses the field. An older Lab would give the crimson worm its fire immunity without Elite and say nothing. An app that embeds the Lab needs that version too, before it offers these options.
+  - **Two choices that must have the same number of picks** share a `same_count` slug (decided 2026-12-29, not built). A Chimera's new heads and the heads they replace are the first; the Lich and Graveknight families swap abilities the same way. It applies to templates, families and a creature's options.
+    - **The field:** `selection.same_count`, the same slug on every `selection` that belongs together (`"heads"`), used by at least two in one record. It names no position or id, so it doesn't depend on `z9ek` and doesn't move a saved pick. The descriptions keep saying the limit in words.
+    - **The engines ignore it** and list it with the rest of the `selection`, as they do any key. Uneven picks still apply.
+    - **The Lab marks uneven picks** as a break from the rules and never blocks them. No pick counts as 0. A choice whose condition isn't met and has no pick is left out.
   - **Alternatives in print are one option.** Versions that exclude each other are choices in one `selection` (the horai's seasons), and there is no "exclusive" field.
     - **One exception, decided by Devon (2026-12-27): the legacy Spring-heeled Jack (1739) has two options.** Its book prints "one or two" abilities with Elite, or one of them on an ordinary Jack. `greater-jacks` picks 1 to 2 and has `templates: [Elite]`. `greater-jack-ability` picks 1 and has no template. A GM can add both.
     - **Taking the same ability from both options adds it once.** Both engines skip an ability whose name is already in the list. A `remove_item` that finds nothing still applies, and reports `missing_removals`. monster-lab tested both with the Jack's draft layout, in either order (2026-12-27). Switch one option off and the other still gives its ability.
@@ -144,6 +148,7 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
   - **The same thing in the creature's own edition is offered first** (Devon, 2026-12-24, h1hn.47). When a GM picks content from the other edition (a template, item, trait, spell, monster ability or condition), the picker first offers its counterpart in the creature's starting edition, if one exists, so the creature can stay unmixed. Picking the original anyway is allowed and makes the creature mixed, and the picker says so before the step is added.
     - **The mapping is the data's `alternate_link`** (`{game-obj, aonid, alternate_type: legacy|remastered}`), resolved through the data API's by-aonid lookup. It's never a hand list and never a name match: Flat-Footed and Off-Guard are one condition under two names, while same-named entries can differ.
     - **Coverage in pfsrd2-data (2026-12-24):** equipment 3,746/3,883, weapons 502/508, spells 2,310/2,373, traits 604/903, templates 38/55, armor 44/55, shields 8/20, monster abilities 11/85, conditions 0/98. Without a link, nothing is offered. The gaps, conditions and monster abilities first, are a parser request to the pfsrd2 lane, not something the Lab fills in.
+    - **Edition and licence don't always go together** (`g6rnh`, 2026-12-29). Rage of Elements has remastered content but prints the OGL, so the remastered Elite, which is ORC, makes one of its creatures mixed, and its Air template makes an ORC creature mixed. That's the right answer: mixed goes by the licence each book prints, never by edition. The Lab still adds the creature's own edition's template. The Sharing panel names the pieces that don't fit; the GM can take one off, or pick the other edition's version in the picker. (pfsrd2-data marks this book ORC until PFSRD2-Parser-vzq2 lands.)
   - **The licence section credits both.** `json.license` is the starting edition's licence, with the other licence included whole as a section, each with its books' credits (replay's `credit()` already nests a licence of the other kind), plus the owner's copyright line (monster-lab #30).
 
 ## 6. Hand-off to Encounter Builder
@@ -170,6 +175,13 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
 Treasure Lab, hazards and vehicles; troops and mythic creatures; templates other than those the data API encodes (the picker says which are partial); in-play conditions and spells (Let's Roll).
 
 Choices inside a template *are* in v1: the `template` step's `selections` go to `/templates/apply`, which accepts them today and silently uses defaults for any left unanswered. The screen offers them.
+
+**A saved pick whose condition no longer holds still applies, and is marked** (`balnf`, decided 2026-12-29, not built yet). Some choices have a printed limit, such as Air's fly Speed below 8th level, and a step added earlier in the list can take the creature past it.
+- **Never drop it silently.** This is Devon's rule for the Labs: let people break the rules, and note it (2026-12-27).
+- **The engines list it.** `patches.selections` has the choices whose condition holds, plus any answered one whose condition doesn't, with `unmet: true` and its `conditional`. An unanswered one that isn't met stays off the list and takes no default, as today.
+- **The Lab shows it like any other choice**, says the printed limit isn't met, and lets the GM clear it. Once cleared, it's no longer offered.
+- **A condition is judged where its template sits in the list.** Making the finished creature Weak afterwards doesn't undo a choice that was allowed when it was made.
+- **The data keeps a condition where print puts it.** A limit on the whole choice stays on the choice, not copied onto each effect, or the pick would do nothing and not say why.
 
 ## Decisions for Devon
 

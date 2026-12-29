@@ -114,7 +114,7 @@ auth-service has no "disabled principal" state. Adding one is out of scope.
 - **Forwarded GM checks.** EB and PT forward the user's token to lets-roll `GET /api/v1/games/:id` and `/members`.
   - lets-roll adds `encounter-builder-<env>-api` and `party-treasure-<env>-api` to `AUTH_SERVICE_USER_AUDIENCES`, for those two read routes only.
   - This goes away when EB and PT ask the membership service instead ([membership-service.md](membership-service.md)).
-- **Forwarded writes** (`bd_521Studios-5tzrc`, built in lets-roll #341; live on staging since 2026-12-29, not yet in production). EB's combat push and PT's create-game send lets-roll the app's service token plus the user's token. If the user called EB or PT with a PAT, that token has the app's `-api` audience, and lets-roll accepts it:
+- **Forwarded writes** (`bd_521Studios-5tzrc`, built in lets-roll #341, live in production since 2026-12-29). EB's combat push and PT's create-game send lets-roll the app's service token plus the user's token. If the user called EB or PT with a PAT, that token has the app's `-api` audience, and lets-roll accepts it:
 
   | lets-roll route | Service token (required) | Forwarded PAT token |
   |---|---|---|
@@ -124,8 +124,8 @@ auth-service has no "disabled principal" state. Adding one is out of scope.
   - The app's own write scope is enough. The user asked EB or PT to do it, and needs no `lr.write`.
   - Without a valid service token, these audiences can't write to lets-roll. Each route accepts only its own app's audience.
   - The GM check is unchanged: `sub` must be the game's GM.
-- **lets-roll's own audience** (same PR and state). lets-roll accepts `lets-roll-<env>-api` on its public routes: `lr.read` or `lr.write` on GET `/me`, `/games`, `/games/:id` and `/games/:id/members`, and `lr.write` on `POST /games`. In production, until #341 is deployed, no route accepts an `lr.*` token. `lr.roll` alone opens nothing until the roll routes exist ([dice-service.md](dice-service.md)). The service routes (`eb_encounters`, `pixel_rolls`, `sessions/end`) never accept this audience.
-- **A PAT never creates a lets-roll user** (same PR and state). PAT tokens carry no email, and `/userinfo` refuses them on purpose. If the token is good but its owner has no lets-roll account, lets-roll answers 403 with `error: "account_required"` and a description that says to sign in to Let's Roll once first. It isn't a 401, because a client would read that as an expired token and mint another. This code is an addition to RFC 6750's.
+- **lets-roll's own audience** (same PR). lets-roll accepts `lets-roll-<env>-api` on its public routes: `lr.read` or `lr.write` on GET `/me`, `/games`, `/games/:id` and `/games/:id/members`, and `lr.write` on `POST /games`. `lr.roll` alone opens nothing until the roll routes exist ([dice-service.md](dice-service.md)). The service routes (`eb_encounters`, `pixel_rolls`, `sessions/end`) never accept this audience.
+- **A PAT never creates a lets-roll user** (same PR). PAT tokens carry no email, and `/userinfo` refuses them on purpose. If the token is good but its owner has no lets-roll account, lets-roll answers 403 with `error: "account_required"` and a description that says to sign in to Let's Roll once first. It isn't a 401, because a client would read that as an expired token and mint another. This code is an addition to RFC 6750's.
 
 **A PAT only works where its app trusts auth-service as issuer.** Every app does now, in staging and production (`cy73`).
 
