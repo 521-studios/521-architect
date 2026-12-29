@@ -42,6 +42,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── lab-creatures-elsewhere.md     # Lab creatures in the rules reference, Let's Roll, EB (h1hn.20)
     │   ├── monster-lab-in-eb.md           # Monster Lab as EB's monster editor: templates, homebrew, runs (6rxs)
     │   ├── discord-reports.md             # Bug reports from Discord, sorted by a Claude with no tools (uc9hg)
+    │   ├── report-a-problem.md           # In-app bullhorn: marked-up screenshot, shared package, feedback service (tpp4w)
     │   ├── extraction-roadmap.md          # Monolith decomposition plan and principles
     │   └── external-docs-index.md         # Architecture docs in other repos
     ├── design/encounter-builder-v2.md     # Encounter Builder v2 design of record
