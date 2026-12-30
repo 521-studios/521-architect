@@ -41,7 +41,7 @@ This is Monster Lab's model (monster-lab.md §1) with `type` added. These parts 
 - A step can be switched off. A step that can't apply waits with its reason, and is never deleted or refused.
 - Items inside a record are targeted by lab-id, never by position.
 - `group` makes several steps one entry in the history. `from` credits published content. `edit_text`, `set`, `bonus`, `add` and `remove` work on any record, except that a character uses `give` instead of `bonus`, `set` and `add` (§5).
-- ORC and OGL content may mix, and a mixed record can't be shared (monster-lab.md §5). Mixed is computed at replay from the licence of each piece.
+- ORC and OGL content may mix, and a mixed record can be shared, with both licences' notices and a line saying what is under which (Devon, 2026-12-30; monster-lab.md §5, which also has the condition on paywalls and ads). Each Lab opens on the record's own edition and never blocks the other. Mixed is computed at replay from the licence of each piece.
 - Sharing, Community search, Report, hide and withdraw (lab-creatures-elsewhere.md §5).
 
 **What a new Lab adds** is one type definition and a stat block to edit:
@@ -75,7 +75,7 @@ Every Lab shows the object as the books print it, and you change it by tapping t
 - The data model doesn't change. A slot is what the screen draws for a choice (§5): its `name`, `level`, `count` and `at` say what the slot is called, when it opens, how many picks it takes and where it goes.
 - **A side panel may list the open choices** (Devon, 2026-12-27: "a side panel that shows open choices is fine"). It's a second way to the same slots, and gives a choice with no obvious printed place somewhere to show.
 - **Slots for later levels show only in planning mode** (Devon, 2026-12-27: "Planning mode should be easy to turn on, but yes"). The data needs nothing new: planning is a replay at a higher level, and a pick for a level not reached yet is an answer that waits (§5). The sheet calls it planned and doesn't show it as a problem.
-- **A character can mix legacy and remastered rules** (Devon, 2026-12-27). It follows the mixing rule in §2: it works normally and can't be shared.
+- **A character can mix legacy and remastered rules** (Devon, 2026-12-27). It follows the mixing rule in §2: it works normally and can be shared.
 - **Some choices are made again every day** (`fc82.13`), such as the Fighter's *combat flexibility*, a feat picked at daily preparations. Each is an ordinary choice with `daily: true`. The pick is a step like any other and stays until it's changed, and the sheet offers it again at daily preparations. It works from the first pick, with no calendar in the engine.
 - **Still open:** where each slot sits on the sheet, how levelling up shows what's new, and how the sheet works on a phone.
 
@@ -416,8 +416,8 @@ The file also carries the recipe of a creature built from scratch, which leaves 
 - **The server enforces it** on every write and import, so the screen isn't what we rely on. An effect in a user's record may have only `target`, `where`, `op`, `value`, `from`, `bonus_type`, `against`, `level` and `new`. `compute` and an effect's `condition` are refused, including ones naming an existing `cmp:` id. The check applies to effects and not to every key with that name, because pfsrd2 records use `condition` for other things. The record itself may have only the fields the check knows, so it can't change the system's stacking rules.
 - **A user who wants more than that** picks a reviewed record that already does it (521-engine doc 09).
 - **A user's record can be used in another Lab:** a Feat Lab feat on a character, a Treasure Lab sword on a monster. The step holds a full copy, `{ json, lab: { type, id } }`, licence included, taken when it was picked. Later edits don't reach the copy unless its holder asks, which is the rule placed creatures follow today.
-- **Licences carry through.** The copy's licence counts towards mixed. A character with a user's OGL feat and remastered content is mixed, works normally, and can't be shared.
-- **Its owner may export a mixed record to a file** (Devon, 2026-12-25). The file carries both licences and a note that it mixes them. Sharing and listing it stay refused.
+- **Licences carry through.** The copy's licence counts towards mixed. A character with a user's OGL feat and remastered content is mixed, works normally, and can be shared with both licences' credits.
+- **Its owner may export a mixed record to a file** (Devon, 2026-12-25). The file carries both licences and the line saying what is under which.
 
 ## 9. Treasure Lab and `yyt3`
 
@@ -471,7 +471,7 @@ He took the recommendation on every point.
 1. **`.js` records are what we write, and the build turns them into JSON plus the reviewed bundle** (§6). We don't serve or run `.js` data files directly, which the security rules of 2026-11-10 forbid.
 2. **The `.js` records live in 521-engine as overlays on pfsrd2 records** (§6), not in pfsrd2-data beside the parsed JSON.
 3. **One Labs service behind every Lab** (§10), not a service per Lab.
-4. **An owner may export a mixed ORC and OGL record to a file** that carries both licences (§8). Sharing it stays refused.
+4. **An owner may export a mixed ORC and OGL record to a file** that carries both licences (§8). Since 2026-12-30 it can be shared too.
 5. **Labs are embedded as a React package** (§4), not an iframe or a web component.
 6. **An embedded Lab's result is stored by the host app**, and saving to your Lab library is a separate action (§4).
 7. **Items and treasure share one Lab, called Treasure Lab** ("treasure lab is a better name"). Earlier notes call it Item Lab.
