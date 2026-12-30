@@ -1,0 +1,136 @@
+# Sign in with Google (`oh8o9`)
+
+Status: **PROPOSED** (2026-12-30). Devon approves it before anything is built, and the build waits for "Report a problem" (`tpp4w`) to ship. 521-auth builds. Extends [auth-service.md](auth-service.md) and [sso.md](sso.md).
+
+Devon (2026-12-30): "once this feature is shipped, I think we should allow people to use google for authentication to the app."
+
+Facts about Google come from its own docs, read on 2026-12-30 and linked in §9. Facts about our code come from reading auth-service and lets-roll on `main`.
+
+## 1. The plan in short
+
+1. **"Continue with Google" appears on the sign-in and sign-up pages.** The password form stays.
+2. **Apps don't change.** Google is one more way to prove who you are to auth-service. The user id, tokens and session are the ones we have today.
+3. **If you already have an account, you type its password once.** After that, Google alone signs you in.
+4. **If you're new, there's no password to make up.** You press Google, confirm, and you're in.
+5. **An API token or an impersonation still needs a 521 password.** Google has no way to make someone prove who they are again (§5).
+6. **We ask Google for your email address and nothing else,** and keep none of Google's tokens.
+
+## 2. What we store
+
+- **`GOOGLE#<Google's user id>`** holds our `sub`, the Google email at the time of linking, and the date. Google says to key on its `sub`, which is never reused, and not on the email, which can change.
+- **`google_sub` on the principal** names the same link from our side. One Google account per 521 account.
+- **A link counts only if both sides agree.** The principal is the authority. A `GOOGLE#` item whose principal doesn't name it signs nobody in, and a new link may replace it. So a write that stops halfway, or races a password reset, can't leave a hidden way in.
+  - To link, write `GOOGLE#` first, then set `google_sub` only if `pw_version` is still what was read, as `picture` does.
+- **An account may have no password.** Three places assume one today:
+  - `CreatePrincipal` refuses a principal without a hash. It must accept one that has a `google_sub`.
+  - `throttledCheck` must compare against `dummyHash` when the account has no hash. Comparing with an empty hash fails at once, and the quick answer would show that the account exists and uses Google.
+  - `DeletePrincipal` must delete the `GOOGLE#` item too.
+- **The migrate tool is safe as it is:** it sets only the email and the hash. `FinishReset` rewrites the whole principal from the struct, so `google_sub` must be a field on it, and §6 says when a reset removes it.
+- **The account's email never follows Google's.** If your Google address changes, the link still works and your 521 email stays the same.
+
+## 3. The trip to Google
+
+The server-side code flow, with PKCE, `state` and `nonce`. zitadel/oidc, which we already use, has the client side of this too (`pkg/client/rp`), so there's no new library and no hand-written token check.
+
+1. **`POST /login/google`** starts it, behind the same `Origin` check as our other forms. It stores `GOOGLEREQ#<sha256(state)>` for 10 minutes: the PKCE verifier, the nonce, the purpose (sign in or link), our auth request if there is one, and the sha256 of the browser's cookie.
+2. **The browser goes to Google** with scopes `openid email` and `prompt=select_account`.
+3. **`GET /login/google/callback`** takes the item, so it works once. It refuses unless this browser started it. Then it exchanges the code and checks the ID token: signature, issuer, audience, expiry and nonce.
+
+- **The browser binding** uses the `__Host-authreq` cookie. Only `/authorize` sets it today, so `/login/google` must set it when it's missing, as when someone starts from `/account`.
+- **Linking from `/account` is also bound to the session.** The callback refuses unless the same signed-in session started it. Otherwise someone could get their own Google account linked to yours.
+- **The auth request keeps its rule:** a finished one never moves to another person.
+- **Errors come back to our page** with the password form still there: Google was cancelled, is down, or took too long.
+- **`amr` says `google`** in the tokens for these sessions, where it's a fixed `pwd` today. The session stores which one it was. The apps look only for `pat` and `impersonate`, so nothing breaks.
+- **With no client id configured, the button is hidden** and the routes are off. That's how it ships before Google is set up, and how to turn it off.
+
+## 4. What happens when Google sends you back
+
+| Google says | We do |
+|---|---|
+| A Google account that's linked | Sign you in |
+| An email Google hasn't verified | Refuse, and offer the password form |
+| An email that has a 521 account, not linked | Ask for that account's password once, then link and sign in |
+| The same, but that account is linked to another Google account | Say so, and offer the password form. Changing the link is on `/account` |
+| A new email that Google runs (below) | Show "Create a 521 account for x@gmail.com?" with **Create account**, and **I already have one**, which takes any 521 email and password and links it |
+| A new email Google doesn't run | Send our usual sign-up mail. After that, the first Google sign-in asks for the password once |
+
+- **Google runs an address** if it ends in `@gmail.com`, or if it's verified and the token has `hd` (Google Workspace). Google says it isn't the authority for any other address: someone may have proved it once and lost it since.
+- **Why not link by matching email alone.** Let's Roll never checked that people owned the email they signed up with (Devise's `:confirmable` was never on), and those accounts were migrated. So anyone could have registered your address there and still know the password. If Google then opened that account for you, you'd be sharing it with them.
+- **If you don't know the password,** the page offers the usual reset mail. That proves the mailbox is yours and signs out anyone else.
+- **The confirm page stops accidental second accounts.** Someone who signed up with one address and has a Google account on another would otherwise land in an empty new account. So would someone whose Gmail address is the same but for the dots, which we keep.
+- **What the page reveals is fine.** It says an account exists only to someone Google has just confirmed has that address.
+- The password prompt and "I already have one" use sign-in's throttle. The page's state is a stored item, bound to the browser, for 10 minutes.
+
+## 5. Things that need more than a session
+
+Today `/account` asks for the password again before it creates an API token, starts an impersonation or changes the password. **Google can't replace that.** Its docs say "Google does not support Google Account reauth requests". Going to Google and back proves only that this browser is still signed in to Google, which on a shared computer it probably is.
+
+- **Those actions keep asking for the 521 password.** Most people never use them, so most Google users never need one.
+- **An account with no password sees "Set a password first".** The button sends the usual reset mail to the account's address.
+- **`auth_time`** is when our session began. For `prompt=login` or `max_age`, the page is shown again and Google is still offered. No 521 app uses either today. None should treat it as proof of a fresh password.
+
+## 6. Linking, unlinking and resets
+
+- **Linking** needs the password, on the sign-in page or on `/account`. It doesn't bump `pw_version`: it adds a way in and gives no reason to distrust the sessions and API tokens that exist. We mail the account's address to say it happened.
+- **Unlinking** is on `/account` and needs the password too. So nobody can remove their only way in, and no extra rule is needed. It bumps `pw_version`, because people unlink when they no longer trust that Google account. Like a password change, that signs out everywhere and ends API tokens. The page says so before you confirm.
+- **A password reset removes the Google link, if the account already had a password.** Otherwise someone who got into your account and linked their own Google account would still be in after your reset. The reset page and the mail say that it was removed. Linking again takes one Google sign-in and the new password.
+- **Setting a first password keeps the link.** A link on an account with no password was there when the account was made, because adding or changing one needs a password.
+- **"Forgot your password?"** works for an account with none, and sets the first one. The mailbox was proved when the account was made.
+- **Changing the password on `/account` keeps the link,** and the page shows which Google address is linked.
+
+## 7. Signing out
+
+Signing out ends our session, not Google's. We always send `prompt=select_account`, so the next "Continue with Google" shows Google's list of accounts and never signs the last person straight back in. With our 30-day session, that's about one extra click a month. The signed-out page adds one line for people who used Google: you may still be signed in to Google on this computer.
+
+## 8. What Devon must do
+
+Nobody else can do these. Each has a lead time, so they can start before the build.
+
+1. **Two Google Cloud projects,** one for staging and one for production. Google requires separate ones. Each gets one web client. Its redirect address is `https://auth.<env domain>/login/google/callback`, and it must match exactly.
+2. **A privacy policy page and a home page that isn't just a sign-in form,** on a domain we've proved is ours in Google Search Console. Google requires both for production, and the home page must link to the policy. I found no privacy policy in lets-roll, auth-service, infra-frontend or the Encounter Builder and Party Treasure sites. We can draft it; Devon approves the words.
+3. **Google's brand check,** which puts our name and logo on its screen. With only `openid` and `email`, the longer app review isn't needed.
+4. **Put each client secret in Secrets Manager** when it's created. Google shows it only once.
+
+**Staging can start without 2 and 3:** in Google's Testing mode, its limits (a list of test users, and access that ends after 7 days) don't apply to an app that asks only for `openid` and `email`.
+
+**Google deletes a client that nobody uses for six months,** with a warning mail 30 days before. The project's contact address should be one Devon reads.
+
+## 9. Left out, and sources
+
+- **Google's security alerts** (Cross-Account Protection) tell us when a Google account is hijacked or disabled. Google recommends it. It needs a public endpoint and a service account, and it doesn't cover Workspace accounts. Without it, a session here can outlive the hijack by up to 30 days, or until "Sign out everywhere". Worth a bead of its own after launch.
+- **Other providers** (Discord, Apple). Nothing here is built for them in advance.
+- **Name and picture from Google.** We'd have to ask for the `profile` scope, and account pictures already work.
+- **In-app browsers.** Google refuses to sign people in inside another app's built-in browser, so a link opened in one may fail there. The password form still works.
+
+| Subject | Google's page |
+|---|---|
+| The flow, `sub`, claims | [OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect) |
+| When Google is the authority for an address | [Verify the ID token](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token) |
+| No re-authentication | [Security bundle](https://developers.google.com/identity/siwg/security-bundle) |
+| Separate projects, home page, brand | [OAuth policies](https://developers.google.com/identity/protocols/oauth2/policies), [requirements](https://support.google.com/cloud/answer/13464321) |
+| Testing mode | [Audience](https://support.google.com/cloud/answer/15549945) |
+| Secrets, unused clients | [Manage clients](https://support.google.com/cloud/answer/15549257) |
+| Button | [Branding](https://developers.google.com/identity/branding-guidelines) |
+| Security alerts | [Cross-Account Protection](https://developers.google.com/identity/protocols/risc) |
+
+## 10. Build order
+
+1. **auth-service, switched off:** storage, the trip to Google, the pages in §4, `/account`, and the reset rule. Tests run against a fake Google, an OIDC server inside the test. 521-design passes the pages; the button follows Google's rules.
+2. **Staging,** with the staging client.
+3. **Production,** after §8 is done. Prod needs Devon's go-ahead as always.
+
+Tests that matter most: each row of §4; a callback in another browser; a callback used twice; linking under another session; a reset that removes a link and one that keeps it; a half-written link; and the same answer time for a wrong password on a Google-only account as on an unknown email.
+
+## 11. Decisions for Devon
+
+1. **You already have an account with the same email. What happens the first time you use Google?**
+   - **Recommended: type the 521 password once,** then never again.
+   - Or link straight away. It's one step less, but an account someone else registered with your address years ago would then be shared with them.
+2. **May admins and impersonators sign in with Google?**
+   - **Recommended: yes.** Impersonation still asks for the 521 password each time. A Google account can have two-step sign-in, which ours don't.
+   - Or passwords only for them, so nobody who gets into the Google account gets admin rights.
+3. **May someone have an account with no 521 password at all?**
+   - **Recommended: yes,** until they want an API token.
+   - Or ask everyone to set one when they sign up. That's simpler to build, but it loses most of the point.
+
+If Devon decides nothing, nothing is built, and sign-in stays as it is.
