@@ -353,6 +353,8 @@ export default {
 
 A tool can draft many of the choices from this: the advancement tables, boosts, background training and languages. People then write the rest, class by class. **A record with no overlay still works:** it shows its text and changes no numbers, so Character Lab can ship before every feat is encoded, and says which ones aren't: a published feat or heritage nobody has reviewed carries the line "its rules aren't read yet" (`fc82.39`).
 
+**A host keeps merged records between builds.** `mergeOverlay` puts a published record and its overlay together, and a high-level Wizard uses well over 100 records. Merging them all again for each changed answer takes about as long as the build itself, so a slow container could miss the 250 ms budget. The key is the record's entry id, version and variant, plus the engine version. A build never changes a merged record, so keeping one is safe.
+
 **A reviewed feat that needs nothing has no overlay and no line.** 521-engine keeps the list (`pf2e/records/review/no_rules.js`), each with its reason. The test for a feat:
 
 - It changes a number the sheet shows, even briefly: an effect or a switch, or a `not_encoded` line if neither can say it.
@@ -409,6 +411,8 @@ One file format for every Lab, for exporting, importing, and other people's tool
   - **Strikes come from print** (`fc82.33`, `fc82.34`, `fc82.35`): every published weapon gets its Strikes from its own record, with no overlay. A bomb gets one from its grade's text, unless it prints no attack roll, only a burst and a save (Blindpepper Bomb). An equipped shield grants Shield Bash. A bomb's damage is read in full or not at all; if it isn't, the Strike has no damage and `not_encoded` quotes the text.
   - **Every skill is listed, trained or not** (`fc82.30`), as on a printed character sheet, because anyone can roll an untrained Stealth and a bonus may land on any of them. `character.proficiencies.skills` holds only trained ones, so a reader can tell them apart. A Lore is listed when it's trained or something gives it a bonus.
   - **A feat says what was picked for it.** An entry in `character.feats` has `picks`, by choice id with printed names: `{ "skill": [{ "id": "athletics", "name": "Athletics" }] }` for Assurance. It doesn't matter whether a person or a grant picked it. A daily pick's entry has `daily: true`, as a daily feat's does (`fc82.40`).
+  - **`character.subclasses` lists each subclass picked** (a racket, a thesis, a school), with its kind, its printed name and what its own choices hold.
+  - **`character.spellcasting` has one entry per casting class:** its tradition, attribute, rank, spell attack and DC, cantrips and slots, where print gives them. Focus spells are spells blocks in a creature's shape. The spellbook and prepared spells are being built (`fc82.42`).
   - **Languages are a choice like any other.** The ancestry's additional languages are a choice whose count follows Intelligence, and its `at` puts the picks on the languages line.
   - **`character.given` lists everything added without a slot,** each with its level, name, text, reason and ref, where it has them. So a reader without our engine can see what was added. A given feat or class feature is in its usual list too, with no `slot`. Whether a GM approved it isn't in the file (§5, "GM approval").
   - **Every list has a fixed order,** so the same build always gives the same file whatever order its steps were stored in.
