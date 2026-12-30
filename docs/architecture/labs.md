@@ -41,7 +41,7 @@ This is Monster Lab's model (monster-lab.md §1) with `type` added. These parts 
 - A step can be switched off. A step that can't apply waits with its reason, and is never deleted or refused.
 - Items inside a record are targeted by lab-id, never by position.
 - `group` makes several steps one entry in the history. `from` credits published content. `edit_text`, `set`, `bonus`, `add` and `remove` work on any record, except that a character uses `give` instead of `bonus`, `set` and `add` (§5).
-- ORC and OGL content may mix, and a mixed record can be shared, with both licences' notices and a line saying what is under which (Devon, 2026-12-30; monster-lab.md §5, which also has the condition on paywalls and ads). Each Lab opens on the record's own edition and never blocks the other. Mixed is computed at replay from the licence of each piece.
+- ORC and OGL content may mix, and a mixed record can be shared, with both licences' notices and a list of what is under which (Devon, 2026-12-30; monster-lab.md §5, which also has the condition on paywalls and ads). Each Lab opens on the record's own edition and never blocks the other. Mixed is computed at replay from the licence of each piece.
 - Sharing, Community search, Report, hide and withdraw (lab-creatures-elsewhere.md §5).
 
 **What a new Lab adds** is one type definition and a stat block to edit:
@@ -417,7 +417,7 @@ The file also carries the recipe of a creature built from scratch, which leaves 
 - **A user who wants more than that** picks a reviewed record that already does it (521-engine doc 09).
 - **A user's record can be used in another Lab:** a Feat Lab feat on a character, a Treasure Lab sword on a monster. The step holds a full copy, `{ json, lab: { type, id } }`, licence included, taken when it was picked. Later edits don't reach the copy unless its holder asks, which is the rule placed creatures follow today.
 - **Licences carry through.** The copy's licence counts towards mixed. A character with a user's OGL feat and remastered content is mixed, works normally, and can be shared with both licences' credits.
-- **Its owner may export a mixed record to a file** (Devon, 2026-12-25). The file carries both licences and the line saying what is under which.
+- **Its owner may export a mixed record to a file** (Devon, 2026-12-25). The file carries both licences and the list of what is under which.
 
 ## 9. Treasure Lab and `yyt3`
 

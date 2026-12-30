@@ -42,7 +42,7 @@ Three apps show Lab creatures: the rules reference (pfsrd2-display's site), Let'
 
 ## 5. Community visibility (Devon, 2026-12-23; h1hn.8, h1hn.9)
 
-1. **Any creature may be shared, including one that mixes ORC and OGL content** (Devon, 2026-12-30; monster-lab.md §5). A mixed one carries both licences' notices and a line saying what is under which. An altered creature carries its base's licence and credits in `json`.
+1. **Any creature may be shared, including one that mixes ORC and OGL content** (Devon, 2026-12-30; monster-lab.md §5). A mixed one carries both licences' notices and a list of what is under which. An altered creature carries its base's licence and credits in `json`.
 2. **A shared creature is listed in the Community search** and readable by anyone, signed in or not. `/search?scope=community` and a shared creature's `/ref` need no token.
 3. **There's a Report button.** Devon (admin) can hide a creature, and its author can withdraw it at any time. Neither a hidden nor a withdrawn creature is listed or readable.
 4. **Placed copies stay as they are.** An author's edits reach a copy only when the GM picks "update from Monster Lab", and a withdrawal leaves existing copies alone. That's the ContentRef snapshot rule.
