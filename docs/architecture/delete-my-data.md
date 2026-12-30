@@ -13,7 +13,7 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 
 ## 2. The command
 
-`forget -table <table> -sub <sub>` in each Go repo, beside its other commands. lets-roll has a rake task that does the same.
+`forget -table <table> -sub <sub>` in each Go repo, beside its other commands. lets-roll has a rake task that does the same: `person:forget[sub]`, with `DELETE=yes` to delete.
 
 - **With no other flag it only reads:** it prints every item that belongs to the person as JSON, and a count of each kind on stderr.
 - **`-delete`** removes them. It can be run again after a failure, and a second run finds nothing.
@@ -25,7 +25,7 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 | App | Deleted | Stays |
 |---|---|---|
 | auth-service | The principal, its email claim, API tokens, sign-in sessions, refresh tokens, the uploaded picture, and later the Google link | Impersonation records, until their year is up. Sign-in counters, which expire in minutes |
-| lets-roll | The user, roles, games they run (§5), invitations sent to their address, invite mails they sent | Their characters in other people's games, with no user |
+| lets-roll | The user, roles, games they run (§5), invitations and invite mails sent to their address, invite mails they sent, and the records of them acting as someone else | Their characters in other people's games, with no user, unless `CHARACTERS=delete`. Records of an administrator acting as one of those characters |
 | membership-service | The person's profile, their list of games, and the games they run, for everyone in them: lets-roll can't resend a game whose GM is gone. It refuses, deleting nothing, while a game someone else runs still names the person | |
 | encounter-builder-api | `OWNER#` modules with their chapters, encounters and map images; `GM#` runs with their play state, and those runs' `LRGAME#` pointers, a migrated game's `DEFAULT` one included | |
 | party-treasure-api | Parties they run (§5 says which), at once and not after the usual 30 days; their `USER#` rows; their id on characters in other people's parties | The characters and the party's items |
@@ -41,12 +41,28 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 ## 4. Doing one
 
 1. **Check who's asking.** A mail's From line can be forged. Write to the address on the account and wait for an answer from there. Never act on the first mail alone.
-2. **Ask about games they run** (§5), and whether they want a copy. Any hand-over is finished before the next step, because the person has to be signed in to do it.
+2. **Ask about games they run** (§5), and whether they want a copy. Any hand-over is finished before the next step.
 3. **List everything** in every app. Send the copy if they asked for one. Show Devon the counts and ask.
 4. **auth-service first,** so nobody can sign in and make more. Wait 15 minutes for the tokens already out to expire.
-5. **Then lets-roll,** which resends the games they only play in without them. Keep its list of the games it deleted: party-treasure-api needs it (§5). **Then the other apps,** in any order.
+5. **Then lets-roll,** which resends the games they only play in without them. Keep the `games_deleted` it prints: party-treasure-api needs them, as `-games` (§5). **Then the other apps,** in any order.
 6. **List again.** Every app should find nothing.
 7. **Write down the sub and the date,** with no name or address, and answer the person. Delete the copy, and the mails once they're 30 days old.
+
+### Someone who was invited but never signed in
+
+They have no sub, so the commands can't find them. lets-roll holds the invitations sent to their address and a record of each invite mail, and finds both by a digest of the address. Check who's asking (step 1), then:
+
+1. **Make the digest.** Run this and type the address when it waits, so that it's never in a command, a shell history or a log:
+   `ruby -rdigest -e 'puts Digest::SHA256.hexdigest($stdin.gets.strip.downcase)'`
+2. **List:** `EMAIL_SHA256=<digest> bundle exec rails person:forget`
+3. **Delete:** the same with `DELETE=yes`. In production it needs Devon's yes, like any other.
+4. **List again.** It should find nothing.
+5. **Write down the digest and the date** in place of the sub, and delete that line after 35 days. A digest can be matched to an address by anyone who guesses the address, so it isn't kept for good.
+
+- **If the address belongs to a Let's Roll user,** the task refuses and names their sub. Do the normal steps.
+- **A user who was also invited at a second address:** give both, `EMAIL_SHA256=<digest> bundle exec rails "person:forget[sub]"`. Write to the second address too, and wait for an answer from it: having the account doesn't show that the other address is theirs.
+- **Someone with an account who never opened Let's Roll** does have a sub. Do the normal steps, and give lets-roll the digest.
+- **The address isn't blocked.** If a GM invites them again, a new invitation is stored.
 
 **After restoring any backup,** run the deletions on that list from the last 35 days again. Otherwise the backup brings people back. DynamoDB's backups go back 35 days, and the production database's 7.
 
@@ -56,7 +72,7 @@ A game can't work without its GM: lets-roll can't even send it to the other apps
 
 **Handing over:**
 
-- **A Let's Roll game:** the person does it themselves, with "Assign as GM" on the Players panel.
+- **A Let's Roll game:** the person does it themselves, with "Assign as GM" on the Players panel. If they can't sign in, we do it with `person:hand_over[game_id,sub]`, where `sub` is a player with a character in that game.
 - **A party made in Party Treasure without a Let's Roll game:** link it to a Let's Roll game, then "Assign as GM" there. There's no other way.
 - **An Encounter Builder run can't be handed over yet.** Its GM is set when it's made, and a Let's Roll hand-over doesn't change it: the old GM keeps the run and the new GM can't open it. So the run and its module are deleted with the person, and the new GM starts without them. We build it when someone first asks; the 30 days leave time. The run then moves to the new GM with **a copy of its module**, because the old GM may use the module elsewhere, and whatever is still theirs is deleted with them.
 
@@ -77,6 +93,7 @@ Characters in other people's games stay, with no owner, as they do today. If the
    - every command in §3 works, and step 2 passed;
    - Let's Roll sends Mixpanel only the account number and the button pressed (`oh8o9.1`), and the profiles already there are cleared;
    - **Mixpanel's support has dealt with past events.** We keep the usage history (Devon, 2026-12-30), so support is asked to take personal details out of it. Until they confirm, the policy's Mixpanel line isn't fully true;
+   - what the policy says about an administrator acting as someone is true of Let's Roll too. It says a reason is given, it ends within an hour, and the record is kept for a year. That is auth-service. Let's Roll asks for no reason, nothing ends a session on its own, and its records are never deleted (`oh8o9.5`);
    - privacy@521studios.com reaches us (`oh8o9.4`);
    - "Report a problem" is live (`tpp4w`), or the policy's lines about it come out;
    - Devon has approved the words, and everyone named in it has agreed to be.
