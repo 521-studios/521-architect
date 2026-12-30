@@ -35,6 +35,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── impersonation.md               # Impersonation across apps via token exchange (cy73.10)
     │   ├── sso.md                         # Single sign-on: auth-host session, prompt=none, logout (jqg8)
     │   ├── google-sign-in.md              # Sign in with Google: linking, no-password accounts, resets (oh8o9)
+    │   ├── delete-my-data.md              # Deleting or copying one person's data in every app (oh8o9.3)
     │   ├── account-avatar.md              # Account avatar on auth-service: upload, picture claim (4v96)
     │   ├── monster-lab.md                 # Monster Lab: step stack, server replay, level, EB hand-off (h1hn)
     │   ├── monster-lab-abilities.md       # Reskinned/authored abilities, design-time conditions, impact scale (h1hn.45/.46)
