@@ -1,6 +1,6 @@
 # Sign in with Google (`oh8o9`)
 
-Status: **PROPOSED** (2026-12-30). Devon approves it before anything is built, and the build waits for "Report a problem" (`tpp4w`) to ship. 521-auth builds. Extends [auth-service.md](auth-service.md) and [sso.md](sso.md).
+Status: **ACCEPTED** (Devon, 2026-12-30, all three recommendations in §11). The build waits for "Report a problem" (`tpp4w`) to ship. 521-auth builds. Extends [auth-service.md](auth-service.md) and [sso.md](sso.md).
 
 Devon (2026-12-30): "once this feature is shipped, I think we should allow people to use google for authentication to the app."
 
@@ -93,16 +93,33 @@ Signing out ends our session, not Google's. We always send `prompt=select_accoun
 
 ## 8. What Devon must do
 
-Nobody else can do these. Each has a lead time, so they can start before the build.
+Only Devon can do these, and they can start before the build. Use one Google account for all of it: Google wants the account that proves the domain to be an owner or editor of the project. Mail about the project goes there, so it should be one Devon reads.
 
-1. **Two Google Cloud projects,** one for staging and one for production. Google requires separate ones. Each gets one web client. Its redirect address is `https://auth.<env domain>/login/google/callback`, and it must match exactly.
-2. **A privacy policy page and a home page that isn't just a sign-in form,** on a domain we've proved is ours in Google Search Console. Google requires both for production, and the home page must link to the policy. I found no privacy policy in lets-roll, auth-service, infra-frontend or the Encounter Builder and Party Treasure sites. We can draft it; Devon approves the words.
-3. **Google's brand check,** which puts our name and logo on its screen. With only `openid` and `email`, the longer app review isn't needed.
-4. **Put each client secret in Secrets Manager** when it's created. Google shows it only once.
+**A. Staging project (nothing to wait for).** Staging can run in Google's Testing mode for as long as we like. Its test-user list and 7-day limit don't apply to an app that asks only for `openid` and `email`.
 
-**Staging can start without 2 and 3:** in Google's Testing mode, its limits (a list of test users, and access that ends after 7 days) don't apply to an app that asks only for `openid` and `email`.
+1. In the [Google Cloud console](https://console.cloud.google.com/projectcreate), create a project named `521 Studios sign-in staging`.
+2. Open [Google Auth Platform](https://console.developers.google.com/auth/overview) with that project selected and press **Get started**. App name `521 Studios (staging)`, your address as the support email, audience **External**, your address as the contact.
+3. **Data Access → Add or remove scopes:** tick `openid` and `.../auth/userinfo.email`, nothing else, then **Update**.
+4. **Clients → Create client → Web application.** Name `auth-service staging`. Under **Authorized redirect URIs** add exactly `https://auth.staging.521studios.com/login/google/callback`. Leave JavaScript origins empty.
+5. **Google shows the client secret once, on that screen.** Don't paste it into a chat. 521-auth gives you the one command that puts it in Secrets Manager; keep the screen open until it's done. If it's lost, **Add secret** on the client makes a new one.
+6. Give 521-auth the client id. It isn't secret.
 
-**Google deletes a client that nobody uses for six months,** with a warning mail 30 days before. The project's contact address should be one Devon reads.
+**B. Prove the domain is ours.**
+
+1. In [Search Console](https://search.google.com/search-console), with the same Google account, press **Add property → Domain** and type `521studios.com`. That covers every name under it, staging included.
+2. Copy the TXT value it shows and give it to 521-infra. It isn't secret. The domain already has a TXT record (for mail), so 521-infra **adds the value to that record** and doesn't replace it.
+3. When 521-infra says it's live, press **Verify**. It can take up to three days. The record has to stay for good.
+
+**C. Production project.** It needs B, and a home page and privacy policy that are live.
+
+1. Repeat A.1 to A.6 with the project `521 Studios sign-in`, app name `521 Studios`, client `auth-service production`, and `https://auth.521studios.com/login/google/callback`.
+2. **Branding:** the home page and privacy policy links, `521studios.com` as an authorized domain, and a square 120 × 120 logo under 1 MB.
+3. **Audience → Publish app.** With only these two scopes there's no long app review.
+4. **Branding → Verify branding.** It usually takes a few minutes. Then **Publish branding** within 7 days. Until that's done, Google's screen shows our domain instead of our name and logo.
+
+**The home page and the policy.** Google wants a home page on the proved domain that isn't only a sign-in form, and that links to the policy at the same address as in C.2. The policy must say how we use, store and share what Google gives us. Nothing answers at `521studios.com` today, so the plan is one plain page there, listing the apps, with the policy at `/privacy`. 521-infra hosts it, and every app's footer or account page can link to it. Devon approves the words.
+
+**Google deletes a client that nobody uses for six months,** with a warning mail 30 days before.
 
 ## 9. Left out, and sources
 
@@ -120,6 +137,7 @@ Nobody else can do these. Each has a lead time, so they can start before the bui
 | Testing mode | [Audience](https://support.google.com/cloud/answer/15549945) |
 | Secrets, unused clients | [Manage clients](https://support.google.com/cloud/answer/15549257) |
 | Button | [Branding](https://developers.google.com/identity/branding-guidelines) |
+| Setup, publishing, domain proof | [Get started](https://support.google.com/cloud/answer/15544987), [Branding](https://support.google.com/cloud/answer/15549049), [Search Console](https://support.google.com/webmasters/answer/9008080) |
 | Security alerts | [Cross-Account Protection](https://developers.google.com/identity/protocols/risc) |
 
 ## 10. Build order
@@ -130,16 +148,16 @@ Nobody else can do these. Each has a lead time, so they can start before the bui
 
 Tests that matter most: each row of §4; a callback in another browser; a callback used twice; linking under another session; a reset that removes a link and one that keeps it; a half-written link, then a sign-up and a new link over it; two accounts racing for one Google account; Google down at cold start, with password sign-in still working; and the same answer time for a wrong password on a Google-only account as on an unknown email.
 
-## 11. Decisions for Devon
+## 11. Decisions (Devon, 2026-12-30)
+
+He picked the recommended answer to all three, in the PM's tab.
 
 1. **You already have an account with the same email. What happens the first time you use Google?**
-   - **Recommended: type the 521 password once,** then never again.
+   - **Chosen: type the 521 password once,** then never again.
    - Or link straight away. It's one step less, but an account someone else registered with your address years ago would then be shared with them.
 2. **May admins and impersonators sign in with Google?**
-   - **Recommended: yes.** Impersonation still asks for the 521 password each time. A Google account can have two-step sign-in, which ours don't.
+   - **Chosen: yes.** Impersonation still asks for the 521 password each time. A Google account can have two-step sign-in, which ours don't.
    - Or passwords only for them, so nobody who gets into the Google account gets admin rights.
 3. **May someone have an account with no 521 password at all?**
-   - **Recommended: yes,** until they want an API token. This is for Gmail and Google Workspace addresses; anyone else still picks a password when they sign up.
+   - **Chosen: yes,** until they want an API token. This is for Gmail and Google Workspace addresses; anyone else still picks a password when they sign up.
    - Or ask everyone to set one when they sign up. That's simpler to build, but it loses most of the point.
-
-If Devon decides nothing, nothing is built, and sign-in stays as it is.
