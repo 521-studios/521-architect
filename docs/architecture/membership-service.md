@@ -13,7 +13,7 @@ These are one service. It answers three questions for any 521 app: **who is the 
 
 | It owns | It doesn't own |
 |---|---|
-| Games: name, GM, archived | What a GM may do in each app. Each app still decides that ([auth-service.md](auth-service.md)) |
+| Games: name, GM, archived, game system | What a GM may do in each app. Each app still decides that ([auth-service.md](auth-service.md)) |
 | Characters: name, owner, position | Sheets, initiative and hit points (live play) |
 | Portraits (stage 2) | Account pictures, which are auth-service's ([account-avatar.md](account-avatar.md)) |
 | Usernames and the old integer user ids, because auth-service has neither | Email and passwords (auth-service) |
@@ -27,7 +27,7 @@ Go Lambda, DynamoDB, and tofu in its own repo, like the other services.
 
 | Item | Key | Holds |
 |---|---|---|
-| A game, whole | `GAME#<id>` / `META` | `name`, `gm_sub`, `archived_at`, `version`, `characters: [{id, name, owner_sub, position}]` |
+| A game, whole | `GAME#<id>` / `META` | `name`, `gm_sub`, `archived_at`, `game_system`, `version`, `characters: [{id, name, owner_sub, position}]` |
 | My games | `USER#<sub>` / `GAME#<id>` | nothing else, so a name is never out of date |
 | A person | `USER#<sub>` / `PROFILE` | `username`, `user_id` (the lets-roll integer, if any) |
 
@@ -43,8 +43,8 @@ Until live play leaves Rails, **Let's Roll stays the only writer of its own game
 
 | Route | Scope | Caller | Answer |
 |---|---|---|---|
-| `GET /api/membership/games?on_behalf_of=` | `mem:read` | EB, PT, lets-roll (to verify) | The person's unarchived games: `[{id, name, am_gm}]` |
-| `GET /api/membership/games/{id}?on_behalf_of=` | `mem:read` | EB, PT, lets-roll (to verify) | `{id, name, am_gm, characters: [{id, name, owner_sub, username, position}]}`. 404 if the person isn't in the game, the same as for a game that doesn't exist |
+| `GET /api/membership/games?on_behalf_of=` | `mem:read` | EB, PT, lets-roll (to verify) | The person's unarchived games: `[{id, name, am_gm, game_system}]` |
+| `GET /api/membership/games/{id}?on_behalf_of=` | `mem:read` | EB, PT, lets-roll (to verify) | `{id, name, am_gm, game_system, characters: [{id, name, owner_sub, username, position}]}`. 404 if the person isn't in the game, the same as for a game that doesn't exist |
 | `PUT /api/membership/games/{id}` | `mem:write` | lets-roll | Replaces the game with the one sent, and the GM's and owners' profiles |
 | `GET /api/membership/game-versions` | `mem:write` | lets-roll (after a restore) | Every stored game: `{games: [{id, version}]}` (`6gju.17`) |
 | `DELETE /api/membership/games/{id}?version=` | `mem:write` | lets-roll (after a restore) | Removes the game if its stored version is exactly the one given (`6gju.17`) |
@@ -90,6 +90,20 @@ Until live play leaves Rails, **Let's Roll stays the only writer of its own game
 EB and PT then no longer wait for Rails or its database, which on staging sleeps when idle.
 
 **Order:** the service and the auth-service scopes, then lets-roll sends its games (first copy and changes), then EB and PT switch. Each app's switch is one setting, and turning it back loses nothing.
+
+## Game system
+
+Devon, 2026-12-30: "we'll add game system as an option to membership". Every app assumes Pathfinder 2e today, and 5e is the likely next system. This records which one a game uses, before there's more data to sort out. Nothing else changes yet.
+
+- **`game_system` on a game: `pf2e`, `pf1e`, `dnd5e`, or null.** Null means nobody has said. It's optional and never asked for: a game works the same without it.
+- **Existing games stay null.** Let's Roll has served PF1 and 5e tables as well as PF2, so filling in `pf2e` would be a guess.
+- **Let's Roll owns it for now,** like the rest of the game: a nullable `games.game_system` column, checked against that list. The GM picks it in Settings, beside Game Name, or when making a game. It saves when picked, through `MembershipService.change`, and can be set back to "Not set".
+- **The service stores what Rails sends and doesn't check the value,** as with names: a refusal would make that game impossible to change. A `PUT` with no `game_system` stores null. Adding a system is then a change to Let's Roll alone.
+- **Reading it: null is treated as PF2, as today. A value an app doesn't know is never treated as PF2.** The answers always carry the key.
+- **Editions aren't part of it.** Legacy and remastered PF2 can mix in one game, so edition stays on the content. The same would go for the 2014 and 2024 versions of 5e.
+- **Not covered yet:** an Encounter Builder module with no game, and a Party Treasure party of its own, have no game system. They get one when an app first does something different for 5e.
+
+**Order:** the service, then Let's Roll. The other order loses nothing for long: the service ignores the unknown key, and the daily resend fills it in. EB and PT change only when they have a use for it.
 
 ## Stage 2: portraits
 
