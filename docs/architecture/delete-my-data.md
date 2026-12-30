@@ -1,6 +1,6 @@
 # Deleting a person's data (`oh8o9.3`)
 
-Status: **PROPOSED** (2026-12-30). The privacy policy will promise that a person who asks gets their data deleted, or a copy of it, within 30 days. This is how. It has to work before the policy is published.
+Status: **ACCEPTED** (Devon, 2026-12-30, including that games and parties a person runs go with them, §5). The privacy policy will promise that a person who asks gets their data deleted, or a copy of it, within 30 days. This is how. It has to work before the policy is published.
 
 Facts come from reading each repo's `main` on 2026-12-30. Each owner checks their own row.
 
@@ -60,4 +60,10 @@ Characters in other people's games stay, with no owner, as they do today. If the
 
 1. Each app's command, in any order (§3). auth-service's comes before Google sign-in, and gains the Google link with it.
 2. One full run on staging with a made-up person who has something in every app.
-3. The policy goes live.
+3. The policy goes live, once everything it says is true:
+   - every command in §3 works, and step 2 passed;
+   - Let's Roll sends Mixpanel only the account number and the button pressed (`oh8o9.1`), and the profiles already there are cleared;
+   - **Mixpanel's support has dealt with past events.** We keep the usage history (Devon, 2026-12-30), so support is asked to take personal details out of it. Until they confirm, the policy's Mixpanel line isn't fully true;
+   - privacy@521studios.com reaches us (`oh8o9.4`);
+   - "Report a problem" is live (`tpp4w`), or the policy's lines about it come out;
+   - Devon has approved the words, and everyone named in it has agreed to be.
