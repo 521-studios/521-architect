@@ -26,9 +26,9 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 |---|---|---|
 | auth-service | The principal, its email claim, API tokens, sign-in sessions, refresh tokens, the uploaded picture, and later the Google link | Impersonation records, until their year is up. Sign-in counters, which expire in minutes |
 | lets-roll | The user, roles, games they run (§5), invitations sent to their address, invite mails they sent | Their characters in other people's games, with no user |
-| membership-service | The person's profile and list of games. lets-roll resends its games without them | |
+| membership-service | The person's profile, their list of games, and the games they run, for everyone in them: lets-roll can't resend a game whose GM is gone. It refuses, deleting nothing, while a game someone else runs still names the person | |
 | encounter-builder-api | `OWNER#` modules with their chapters, encounters and map images; `GM#` runs, and those runs' `LRGAME#` pointers | |
-| party-treasure-api | Parties they run, at once and not after the usual 30 days; their `USER#` rows; their id on characters in other people's parties | The characters and the party's items |
+| party-treasure-api | Parties they run (§5 says which), at once and not after the usual 30 days; their `USER#` rows; their id on characters in other people's parties | The characters and the party's items |
 | dice-service | `USER#` rows (rolls, luck, webhook, dice), and each of those dice's own rows and statistics | Fairness totals, which name nobody |
 | monster-lab | Their creatures, shared ones included, and reports about those | |
 | report-service | **Built:** `DELETE /people/{sub}/reports`. A copy of a person's reports isn't | |
@@ -41,10 +41,10 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 ## 4. Doing one
 
 1. **Check who's asking.** A mail's From line can be forged. Write to the address on the account and wait for an answer from there. Never act on the first mail alone.
-2. **Ask about games they run** (§5), and whether they want a copy.
+2. **Ask about games they run** (§5), and whether they want a copy. Any hand-over is finished before the next step, because the person has to be signed in to do it.
 3. **List everything** in every app. Send the copy if they asked for one. Show Devon the counts and ask.
 4. **auth-service first,** so nobody can sign in and make more. Wait 15 minutes for the tokens already out to expire.
-5. **Then the other apps,** in any order, but lets-roll before membership-service: lets-roll resends its games when the user goes.
+5. **Then lets-roll,** which resends the games they only play in without them. Keep its list of the games it deleted: party-treasure-api needs it (§5). **Then the other apps,** in any order.
 6. **List again.** Every app should find nothing.
 7. **Write down the sub and the date,** with no name or address, and answer the person. Delete the copy, and the mails once they're 30 days old.
 
@@ -52,7 +52,19 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 
 ## 5. Games they run
 
-A game can't work without its GM: lets-roll can't even send it to the other apps. So a game or party goes with the person who runs it, unless they ask us to hand it to another player first. Handing over is by hand too.
+A game can't work without its GM: lets-roll can't even send it to the other apps. So a game or party goes with the person who runs it, unless they ask us to hand it to another player first.
+
+**Handing over:**
+
+- **A Let's Roll game:** the person does it themselves, with "Assign as GM" on the Players panel.
+- **An Encounter Builder run, or a party made in Party Treasure without a Let's Roll game:** nothing changes who runs one after it's made (from reading the code, 2026-12-30). We build that when someone first asks. The 30 days leave time for it.
+
+**A Party Treasure party linked to a Let's Roll game goes with that game,** and stays if the game was handed over. The person's id isn't enough to tell:
+
+- An adopted party keeps the id of whoever ran it when it was linked, even after the game has a new GM. Deleting by that id would take the new GM's party.
+- An older linked party has no GM stored at all, so a search by id misses it.
+
+So party-treasure-api's command is also given the ids of the games lets-roll deleted. It deletes the parties of those games, and the person's own parties that have no game. It lists any other linked party that still holds the person's id, removes the id, and keeps the party.
 
 Characters in other people's games stay, with no owner, as they do today. If the person wants those gone as well, they're deleted with their rolls.
 
