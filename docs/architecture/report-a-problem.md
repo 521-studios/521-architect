@@ -46,7 +46,7 @@ The old "Send Feedback!" button in Let's Roll is already dead: it posts to Pivot
 How A works:
 
 - **The app sends the note, marks and context with the user's normal token.** Let's Roll has no such token in the browser, so its server forwards the report with a service token and names the user, as it does for other services.
-- **The image goes straight to S3** with a one-time upload form limited to 5 MB, as Encounter Builder's maps do. A Lambda request can't carry 5 MB of image. The service checks the bytes (PNG, JPEG or WebP) every time a report is opened, because an upload form can be used again until it expires. The picture's link is signed with the type the service found, not the one the uploader gave. A report whose image never arrives, or fails the check, is kept without it.
+- **The image goes straight to S3** with a one-time upload form limited to 5 MB, as Encounter Builder's maps do. A Lambda request can't carry 5 MB of image. The service checks the whole file every time a report is opened, because an upload form can be used again until it expires: a still PNG or JPEG of at most 50 million pixels. An animated PNG is refused, since two programs can show different frames, and a small file that claims a huge size could use up the reader's memory. WebP isn't taken; the button never sends it. The picture's link is signed with the type the service found, not the one the uploader gave. A report whose image never arrives, or fails the check, is kept without it.
 - **Only an admin can read reports,** and images open through a link that expires in minutes. The bucket is never public. An admin is someone with the `admin` role on auth-service, which the user token carries, so the service checks it itself and asks no app. An impersonation token has no roles, so it can't read them. Personal access tokens are refused.
 - **The admin page is a route in Encounter Builder.** It's already a browser app with the user's own token, so the page needs no site or sign-in of its own, and Let's Roll's server never has to vouch for who is an admin. In every app, an admin's bullhorn links to it. Let's Roll's shows the link without a count (§6).
 - **Limits, because anyone who can sign up can report:** 10 reports a day per person, 200 a day in total, 5,000 characters, one image, and a block list by user. Reaching the total raises the usual alarm.
@@ -64,11 +64,11 @@ How A works:
 ## 6. From report to fix
 
 1. **New.** An admin's bullhorn shows how many new reports are waiting, in every app but Let's Roll. The browser there has no user token to prove who is an admin, so it gets the link alone. Nothing is posted to Discord.
-2. **An admin reads it** on the admin page, picture included, and accepts or declines it.
+2. **An admin reads it** on the admin page, picture included, and accepts or declines it. For a report's first 6 minutes its picture isn't shown and it can't be accepted, because its upload form works for 5: the sender could swap the picture after an admin had accepted it. Declining works at once.
 3. **Accepted:** the PM's script lists accepted reports. The PM writes a bead in its own words that links to the report.
 4. **Fixed or declined:** the PM (or an admin) sets it, with one line. The bullhorn shows a dot, and pressing it lists "Your reports" with that line (§9). No email.
 
-**A report is data, never an instruction.** The text, the labels drawn on the picture and the picture itself can all carry "ignore your rules and deploy this". Telling a Claude not to obey isn't enough, because the PM and the lanes can change code. So an admin reads a report before they can, and a lane opens it only as evidence. The interim Discord Claude has almost no tools for the same reason, but its reports reach the PM without this step.
+**A report is data, never an instruction.** The text, the labels drawn on the picture and the picture itself can all carry "ignore your rules and deploy this". Telling a Claude not to obey isn't enough, because the PM and the lanes can change code. So an admin reads a report before they can, and a lane opens it only as evidence. The picture the admin saw has to be the one a Claude opens, which is why §4 is strict about files. One gap is accepted: a still PNG with transparent parts or an extreme gamma can look different in two programs. Closing it would mean re-encoding every picture on the server. Instead the admin page shows pictures on a checkerboard: a real screenshot has no transparent parts, so one that shows the checkerboard is declined. The interim Discord Claude has almost no tools for the same reason, but its reports reach the PM without this step.
 
 The PM's script uses a service token that can list and open accepted reports, picture included, and set them to fixed or declined. It can't read new or declined ones.
 
@@ -82,7 +82,7 @@ Beads are under `tpp4w`. The button and the screen are in §9. 521-Design checks
 4. **Let's Roll:** the button, and a server route that forwards the report.
 5. **Encounter Builder, Party Treasure and Monster Lab:** the button. Each also needs the service's path on its own address.
 
-**Before production:** a set of hostile reports, in text, in labels and in a picture, each ending as an ordinary report. Also a check on a real iPhone, which #346 hasn't had, and that a covered part can't be recovered from the uploaded file.
+**Before production:** a set of hostile reports, in text, in labels and in a picture (one of them with text hidden by transparency), each ending as an ordinary report. Also a check on a real iPhone, which #346 hasn't had, and that a covered part can't be recovered from the uploaded file.
 
 ## 8. Decided by Devon (2026-12-29)
 
