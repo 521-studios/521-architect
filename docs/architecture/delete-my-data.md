@@ -7,7 +7,7 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 ## 1. The plan in short
 
 1. **By hand, with one command per app.** Few people will ask, so there's no button and no service that calls the others.
-2. **Each app's command lists first, and deletes only when told to.** The list, as JSON, is also the copy of the data.
+2. **Each app's command lists first, and deletes only when told to.** The list, as JSON, is also the copy of the data. So the copy holds what would be deleted, plus the person's own characters in other people's games, but not what those characters carry: that belongs to the party.
 3. **The commands run from our own machine,** with the usual production access. No app gets a new address that can delete a person. report-service already has one, for admins only, and keeps it.
 4. **Devon says yes to each production deletion.**
 
@@ -27,7 +27,7 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 | auth-service | The principal, its email claim, API tokens, sign-in sessions, refresh tokens, the uploaded picture, and later the Google link | Impersonation records, until their year is up. Sign-in counters, which expire in minutes |
 | lets-roll | The user, roles, games they run (§5), invitations sent to their address, invite mails they sent | Their characters in other people's games, with no user |
 | membership-service | The person's profile, their list of games, and the games they run, for everyone in them: lets-roll can't resend a game whose GM is gone. It refuses, deleting nothing, while a game someone else runs still names the person | |
-| encounter-builder-api | `OWNER#` modules with their chapters, encounters and map images; `GM#` runs, and those runs' `LRGAME#` pointers | |
+| encounter-builder-api | `OWNER#` modules with their chapters, encounters and map images; `GM#` runs with their play state, and those runs' `LRGAME#` pointers, a migrated game's `DEFAULT` one included | |
 | party-treasure-api | Parties they run (§5 says which), at once and not after the usual 30 days; their `USER#` rows; their id on characters in other people's parties | The characters and the party's items |
 | dice-service | `USER#` rows (rolls, luck, webhook, dice), and each of those dice's own rows and statistics | Fairness totals, which name nobody |
 | monster-lab | Their creatures, shared ones included, and reports about those | |
@@ -57,7 +57,8 @@ A game can't work without its GM: lets-roll can't even send it to the other apps
 **Handing over:**
 
 - **A Let's Roll game:** the person does it themselves, with "Assign as GM" on the Players panel.
-- **An Encounter Builder run, or a party made in Party Treasure without a Let's Roll game:** nothing changes who runs one after it's made (from reading the code, 2026-12-30). We build that when someone first asks. The 30 days leave time for it.
+- **A party made in Party Treasure without a Let's Roll game:** link it to a Let's Roll game, then "Assign as GM" there. There's no other way.
+- **An Encounter Builder run can't be handed over yet.** Its GM is set when it's made, and a Let's Roll hand-over doesn't change it: the old GM keeps the run and the new GM can't open it. So the run and its module are deleted with the person, and the new GM starts without them. We build it when someone first asks; the 30 days leave time. The run then moves to the new GM with **a copy of its module**, because the old GM may use the module elsewhere, and whatever is still theirs is deleted with them.
 
 **A Party Treasure party linked to a Let's Roll game goes with that game,** and stays if the game was handed over. The person's id isn't enough to tell:
 
