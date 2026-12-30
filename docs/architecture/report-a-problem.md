@@ -75,7 +75,7 @@ The PM's script uses a service token that can list accepted reports and set thei
 
 Beads are under `tpp4w`. The button and the screen are in §9. 521-Design checks a build of the package before it merges, at 1440 with a mouse and at 390 with touch.
 
-1. **Report service** and its infrastructure: a new repo, the table, bucket, role, routes and service-token scopes.
+1. **Report service** and its infrastructure, in its own repo, `521-studios/report-service` (public). 521-Auth drives it and the feature as a whole, because it crosses every app (Devon, 2026-12-30). It stays separate from auth-service (§4, option D). It covers the table, bucket, role, routes and service-token scopes.
 2. **Shared package,** in the same repo: Lee's front end, with Cover, your own picture and "Your reports". Lee is asked first.
 3. **Admin page:** read, accept, decline and reply, as a route in Encounter Builder.
 4. **Let's Roll:** the button, and a server route that forwards the report.
