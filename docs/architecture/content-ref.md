@@ -125,9 +125,9 @@ stale temporary state.
 
 lets-roll keeps a combatant's live state in its own `combat_mods jsonb` list,
 on its row in the initiative queue (`initiative_queue_items`, `lrb7v`, decided
-2026-12-29, in review as lets-roll #356), so monsters, PCs and custom entries all have one. The
+2026-12-29, shipped in lets-roll #356), so monsters, PCs and custom entries all have one. The
 column of that name on `encounter_monsters` (lets-roll-jlm) has no writer and
-goes. The list reuses the `Mod` element shape
+is to be dropped. The list reuses the `Mod` element shape
 (`{kind:"condition", id, v:1, params:{entry_id, game_id, version, name, value?, note?, gm_only?}}`, and later
 `override`), so the engine resolves both lists the same way. It is never
 copied into a ContentRef and never released. Templates applied at the table,

@@ -345,7 +345,8 @@ export default {
 
 | Records | Structured now | Still prose |
 |---|---|---|
-| 43 classes | HP, key attribute options, proficiency ranks, an advancement table with regular names ("skill feat", "fighter feat") | "your choice of Acrobatics or Athletics"; what a feature changes; subclasses, which have no records yet (`PFSRD2-Parser-fzry`) |
+| 43 classes | HP, key attribute options, proficiency ranks, an advancement table with regular names ("skill feat", "fighter feat") | "your choice of Acrobatics or Athletics"; what a feature changes |
+| 260 subclasses (rackets, bloodlines, muses and so on; `PFSRD2-Parser-fzry`) | the class and kind each belongs to; links to the spells and skills most of them name | what a subclass changes |
 | 66 ancestries, 421 heritages | boosts, HP, size, speed, senses, languages with a `choices` list | what a heritage changes |
 | 550 backgrounds | boosts, and skills and feats already as `choices` lists | a few conditions |
 | 7,838 feats | level, traits, archetype | prerequisites, effects |
@@ -407,7 +408,7 @@ One file format for every Lab, for exporting, importing, and other people's tool
   - **Each weapon the character carries is its own Strike,** even two of the same kind, because each can have its own runes and edits. A weapon used two ways (a thrown dagger, a combination weapon) has a Strike for each.
   - **Strikes come from print** (`fc82.33`, `fc82.34`, `fc82.35`): every published weapon gets its Strikes from its own record, with no overlay. A bomb gets one from its grade's text, unless it prints no attack roll, only a burst and a save (Blindpepper Bomb). An equipped shield grants Shield Bash. A bomb's damage is read in full or not at all; if it isn't, the Strike has no damage and `not_encoded` quotes the text.
   - **Every skill is listed, trained or not** (`fc82.30`), as on a printed character sheet, because anyone can roll an untrained Stealth and a bonus may land on any of them. `character.proficiencies.skills` holds only trained ones, so a reader can tell them apart. A Lore is listed when it's trained or something gives it a bonus.
-  - **A feat says what was picked for it.** An entry in `character.feats` has `picks`, by choice id with printed names: `{ "skill": [{ "id": "athletics", "name": "Athletics" }] }` for Assurance. It doesn't matter whether a person or a grant picked it. A daily pick's entry has `daily: true`, as a daily feat's does (not built yet, `fc82.40`).
+  - **A feat says what was picked for it.** An entry in `character.feats` has `picks`, by choice id with printed names: `{ "skill": [{ "id": "athletics", "name": "Athletics" }] }` for Assurance. It doesn't matter whether a person or a grant picked it. A daily pick's entry has `daily: true`, as a daily feat's does (`fc82.40`).
   - **Languages are a choice like any other.** The ancestry's additional languages are a choice whose count follows Intelligence, and its `at` puts the picks on the languages line.
   - **`character.given` lists everything added without a slot,** each with its level, name, text, reason and ref, where it has them. So a reader without our engine can see what was added. A given feat or class feature is in its usual list too, with no `slot`. Whether a GM approved it isn't in the file (§5, "GM approval").
   - **Every list has a fixed order,** so the same build always gives the same file whatever order its steps were stored in.
@@ -502,4 +503,4 @@ He took the recommendation on every point.
 5. The tool that drafts choices from the data, and the first classes.
 6. Character Lab: its block, then its site. Treasure Lab can come before or after, since `yyt3` has most of its rules.
 
-`PFSRD2-Parser-fzry` (subclass records) is needed before most classes can be finished.
+Most classes also need their subclass records, which are published (`PFSRD2-Parser-fzry`).
