@@ -46,8 +46,8 @@ Until live play leaves Rails, **Let's Roll stays the only writer of its own game
 | `GET /api/membership/games?on_behalf_of=` | `mem:read` | EB, PT, lets-roll (to verify) | The person's unarchived games: `[{id, name, am_gm}]` |
 | `GET /api/membership/games/{id}?on_behalf_of=` | `mem:read` | EB, PT, lets-roll (to verify) | `{id, name, am_gm, characters: [{id, name, owner_sub, username, position}]}`. 404 if the person isn't in the game, the same as for a game that doesn't exist |
 | `PUT /api/membership/games/{id}` | `mem:write` | lets-roll | Replaces the game with the one sent, and the GM's and owners' profiles |
-| `GET /api/membership/game-versions` | `mem:write` | lets-roll (after a restore) | Every stored game: `{games: [{id, version}]}`. Not built yet (`6gju.17`) |
-| `DELETE /api/membership/games/{id}?version=` | `mem:write` | lets-roll (after a restore) | Removes the game if its stored version is exactly the one given. Not built yet (`6gju.17`) |
+| `GET /api/membership/game-versions` | `mem:write` | lets-roll (after a restore) | Every stored game: `{games: [{id, version}]}` (`6gju.17`) |
+| `DELETE /api/membership/games/{id}?version=` | `mem:write` | lets-roll (after a restore) | Removes the game if its stored version is exactly the one given (`6gju.17`) |
 
 - **`on_behalf_of` is the user's `sub`**, named as in dice-service and Monster Lab. In a service token, `sub` is the client. A read needs exactly one non-empty value, or it's a 400; it never falls back to the token's own `sub`. Every read logs the client and the user.
 - **The calling app is trusted to name the user.** It takes the value from the user token it has just verified, never from anything the browser sent. It finishes its own checks first: the audience, and the scope of a personal access token, which the service can't see.
@@ -62,7 +62,7 @@ Until live play leaves Rails, **Let's Roll stays the only writer of its own game
   - Higher replaces. Equal is the same request repeated, and answers 200 without writing. Lower is refused with a 409 that carries the stored version, for the log.
   - Values have gaps and are shared by all games, so the service never expects the next number.
   - After restoring Rails' database from a snapshot, move the sequence past the highest stored version, or every send is refused. The resend task reports that number, from the 409s it gets.
-- **Removing games a restore lost** (`6gju.17`, decided 2026-12-29). Let's Roll never deletes a game, but restoring its database from a snapshot loses the games made since. The service still holds them, and nothing sends them again. A rake task, run by hand from lets-roll's restore runbook, lists the stored games, checks which ones Rails lacks, and deletes those.
+- **Removing games a restore lost** (`6gju.17`, decided 2026-12-29, in production since 2026-12-30). Let's Roll never deletes a game, but restoring its database from a snapshot loses the games made since. The service still holds them, and nothing sends them again. A rake task (`membership:prune`), run by hand from lets-roll's restore runbook (`docs/membership-snapshot-restore.md`), lists the stored games, checks which ones Rails lacks, and deletes those.
   - **`DELETE` takes the version from the list, not a new one from Rails' sequence.** It deletes only if the stored version is still equal. Otherwise it's a 409 with `stored_version`, and the task leaves that game alone. A new sequence value could be too low: the runbook moves the sequence past the versions of games Rails still has, and a lost game's can be higher.
   - **The order is list, then Rails, then delete.** Rails commits a new game before it sends it, so any game in the list that Rails really has is visible to the check. A send after the list changes the version, and the delete is refused.
   - The game and its "my games" items go in one transaction. Profiles stay. A game that's already gone answers 200 with `{"deleted": false}`.
