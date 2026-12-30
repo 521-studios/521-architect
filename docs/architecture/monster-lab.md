@@ -85,6 +85,12 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
     - **The field:** `selection.same_count`, the same slug on every `selection` that belongs together (`"heads"`), used by at least two in one record. It names no position or id, so it doesn't depend on `z9ek` and doesn't move a saved pick. The descriptions keep saying the limit in words.
     - **The engines ignore it** and list it with the rest of the `selection`, as they do any key. Uneven picks still apply.
     - **The Lab marks uneven picks** as a break from the rules and never blocks them. No pick counts as 0. A choice whose condition isn't met and has no pick is left out.
+  - **A choice can carry our `note`** (decided 2026-12-30, not built; `PFSRD2-Parser-avph`, `bd_521Studios-4vhqj`), in templates and families as well as here: `{ name, effects, note? }`. It's plain text about a gap in print for that one choice, such as a number print leaves out.
+    - **It's always our words, never print's,** and the app shows it as ours. The ability's printed text is already in the choice's effects (`item.text`), and the app reads it from there, so a GM can read an ability before ticking it. It's never copied into `note`.
+    - **`selection.description` keeps print's sentence first,** then only what concerns the whole pick.
+    - **Only on a choice that has `effects`.** A choice that is a bare item is added to the creature whole, so its `note` would go with it.
+    - **The engines ignore it** and list it with the rest of the `selection`.
+    - **Order of release:** Monster Lab and the rules reference show it first, then data moves the notes. The other way round, the notes would disappear.
   - **Alternatives in print are one option.** Versions that exclude each other are choices in one `selection` (the horai's seasons), and there is no "exclusive" field.
     - **One exception, decided by Devon (2026-12-27): the legacy Spring-heeled Jack (1739) has two options.** Its book prints "one or two" abilities with Elite, or one of them on an ordinary Jack. `greater-jacks` picks 1 to 2 and has `templates: [Elite]`. `greater-jack-ability` picks 1 and has no template. A GM can add both.
     - **Taking the same ability from both options adds it once.** Both engines skip an ability whose name is already in the list. A `remove_item` that finds nothing still applies, and reports `missing_removals`. monster-lab tested both with the Jack's draft layout, in either order (2026-12-27). Switch one option off and the other still gives its ability.
