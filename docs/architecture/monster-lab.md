@@ -250,7 +250,7 @@ The page of a shared creature gets *Make my own copy*. Signed in, the copy goes 
 
 **It's made of steps, not of the finished block,** so the GM can change or take off what the author did, and an account still never stores a whole creature.
 
-- **`GET /creatures/{id}/shared` gains `copy: { base, steps, credits, copied }`,** only while the creature is listed, its replay is done and it has a finished block. Never for one that's hidden, whoever asks.
+- **`GET /creatures/{id}/shared` gains `copy: { base, steps, credits, copied }`,** only while the creature is listed, its replay is done and it has a finished block. Never for one that's hidden, whoever asks. It also returns the creature's own `credits`, so its page can say "Based on Boss of the Gate by Ann".
 - **`steps` are the applied ones,** with `on: true` and their ids. Steps that are off, waiting, failed or pending are never sent. A `group` left with one step loses its `group`, or `POST /creatures` would refuse the copy.
 - **This shows more than before for a creature built from scratch.** `/ref` already gives anyone the applied steps of one with a published base. An applied step can hold text that a later step replaced or removed, so the block doesn't show it. The share form says that others can copy the creature and the changes that made it.
 - **The page then uses the paths it has:** `POST /creatures`, or a new browser record. `copy_of` is a new ULID for each press, not the source's id: a retry makes no second copy, and a second press does make one.
@@ -260,12 +260,12 @@ The page of a shared creature gets *Make my own copy*. Signed in, the copy goes 
 - **A copy gets** the source's credits, then the source's own line (its name, "Credit as" and year at that moment) if the source has one. An exact repeat is left out. They stay whatever is later switched off.
 - **They come from the client** in `POST /creatures`, `/replay` and the browser record, and are checked: title and author by the rules for a creature's name and "Credit as" (no email address), the year a whole number from 2026 to this one. A person can send false ones or leave them out. That's accepted: they could as well type the creature in, "Credit as" is free text already, and there's Report. A `copy_shared: <id>` that the server reads for itself would close nothing, because a browser's copy still comes in through `POST /creatures` on sign-in.
 - **No route changes them after that,** and nothing about the source goes with them: no creature id and no owner.
-- **At most 10.** A source whose copy would have more can't be copied: `copy` is `{ refused: "<why>" }`, and the page says it. None is ever dropped to make room.
+- **At most 10.** A source whose copy would have more can't be copied: `copy` is `{ refused: "<why>" }`, and the page says it. None is ever dropped to make room. A copy too big for the 128 KB that `POST /creatures` takes is refused the same way.
 - **They aren't part of the replay key,** so they cost no replay. They are part of `copy_of`'s hash, only when there are any, so that ids made before stay the same.
 
 **Whose line a copy gets.** Today `Original()` says yes to anything from scratch and to any applied step that isn't a template or a printed option. On a copy, that would give someone who changed nothing a copyright line for the author's work.
 
-- **`copied`** is a list of hashes, one for each copied step: its `kind` and its `params` with sorted keys. The server makes it for `/shared`, and it's stored, sent and kept with `credits`.
+- **`copied`** is a list of hashes, one for each copied step: its `kind` and its `params` with sorted keys. The server makes it for `/shared`, and it's stored, sent and kept with `credits`. `/replay` takes and checks it too, because the browser sends its whole record.
 - **`Original()` leaves out a step whose hash is in `copied`,** and `base: null` alone no longer counts when there is a `copied`. So the copier gets a line once they add or change something of their own. Taking steps off, reordering, renaming and adding published templates don't count.
 - **The API returns `original`,** and the Sharing panel reads it instead of working it out again.
 
@@ -275,7 +275,7 @@ The page of a shared creature gets *Make my own copy*. Signed in, the copy goes 
 
 - **`/ref`'s `json` carries `lab_credits`,** the same list, with the author's own line in it. It sits beside `lab`, so the ContentRef wrapper stays closed (content-ref.md) and the display ignores it. `/replay` puts it in its `json` too, when it was sent `credits`.
 - **Encounter Builder** puts `json.lab_credits` in `lab_record.credits` when it makes the record, and sends it to `/replay`.
-- **With a whole creature in `base.json`, `/replay` refuses `credits`:** the lines are in its licence already.
+- **With a whole creature in `base.json`, `/replay` refuses `credits`:** the lines are in its licence already. `hostStore` leaves them out then, so an app that uses it can put them in every record; one that calls `/replay` itself has to leave them out.
 
 ## 6. Hand-off to Encounter Builder
 
