@@ -1,6 +1,6 @@
 # Admin Tokens: Acting as Any Account from a Script
 
-Status: PROPOSED. Bead `bd_521Studios-0l88p` (P2). Owner: 521-architect. 521-auth builds auth-service's part, then each app takes its own. **Nothing is built until Devon has approved the short version, and production needs his yes.**
+Status: **ACCEPTED** (Devon, 2026-12-31, decisions at the end), not built yet. Bead `bd_521Studios-0l88p` (P2). Owner: 521-architect. 521-auth builds auth-service's part, then each app takes its own. **Production needs Devon's yes.**
 
 Devon, 2026-12-31: "so as admins, we should be able to mint universal api tokens so we can fix bugs". Asked how far one reaches, he chose "Everyone, for one hour", over one person at a time and over a long-lived token.
 
@@ -52,7 +52,7 @@ A longer job trades again, which writes another record.
 
 - **`act_as` or `reason` with a PAT or a service client is refused.** The library ignores unknown fields, so without this check a PAT would get an ordinary token for its owner.
 - **Both are read from the POST body only** and refused in the URL, which gets logged.
-- **The scopes an admin token can get are a list of their own:** `eb`, `pt` and `ml` read and write, `lr.read` and `dice.read`. `lr.write` is left out: today it only creates a game, and it includes rolling. A scope added for PATs later isn't in it until someone decides so.
+- **The scopes an admin token can get are a list of their own:** `eb`, `pt`, `ml`, `lr` and `dice`, read and write. `lr.roll` opens nothing today. `lr.write` includes it, so when Let's Roll gets roll routes, they mark such a roll from their first day, and tell dice-service so it stays out of the statistics (§4). A scope added for PATs later isn't in it until someone decides so.
 
 **Rejected:**
 - **A token every app accepts directly,** with the person in a header. Each app would need new code to trust it, and an app that forgot to record a use would leave no trace.
@@ -67,32 +67,53 @@ A longer job trades again, which writes another record.
 | Delete an account, change a role | Only our own commands do these; no app has a route |
 | Use the person's own admin rights | The token carries no roles, so Monster Lab's moderation and the problem reports stay shut |
 | Make another admin token, or trade itself on | auth-service takes only `521_adm_` tokens for this |
-| Roll dice as someone | `dice.write`, `lr.roll` and `lr.write` aren't on the list. A roll can't be taken back, and the table sees it |
-| Share, join or trade in someone's name, or change a live game | Each app refuses it: §4 |
+| Make a webhook token for the person's dice | dice-service refuses it when the token has `act`, since it makes a lasting credential. Not built yet |
 | Read the person's email address | /userinfo refuses the token, and Let's Roll's `/me` leaves it out: §4 |
 
-**Changing something that's already shared is allowed,** such as a module with guests or a creature everyone can see. Others see the change, and that may be the fix.
+If a repair ever needs one of these, ask Devon; none is known.
+
+**Everything else the person could do through the API is allowed:** sharing, joining, trading, rolling dice, and sending things into a live game. Devon, 2026-12-31: "no, cause it may be that's the bug we are fixing". Three things keep it safe:
+
+- it takes a "read and change" token,
+- each app records it as done by an admin acting as that person (§4),
+- a job does it only if Devon's yes named it (§6). Other people see the result and take it for the person's own act.
+
+**Access given or gained outlives the hour.** If a job makes an invite or joins something, it undoes that when it's done, unless that was the fix.
 
 **Deleting is allowed.** A wrong copy of a module may have to go. The job reads and keeps what it is about to change or delete first, and removes that copy when the fix is confirmed.
 
-**In Let's Roll it does little for now.** An admin token can list a person's games and their members, and that's all. Characters, monsters and rolls aren't in the API yet, so a fault there still needs the browser, or the database with Devon's yes.
+**In Let's Roll it does little for now.** Its own API lists a person's games and members and can create a game. Encounter Builder and Party Treasure can also send it combat, kills and a new game (§4). Characters, monsters and rolls aren't in the API yet, so a fault there still needs the browser, or the database with Devon's yes.
 
 ## 4. What each app does
 
-A token with `act` already works in the apps' PAT checks. What's missing:
+A token with `act` already works in the apps' PAT checks. What's missing is the record:
 
-1. **Refuse what other people would take as the person's own act,** when the token has `act`: 403, `error: "not_while_acting"`. This covers the browser's impersonation too, which has the same gap today.
-   - Encounter Builder: making a module invite and accepting one ([module-sharing.md](module-sharing.md), being built). Sending an encounter to combat, marking a kill, and releasing treasure, retry included.
-   - Party Treasure: making the party's invite link and claiming one. Creating, accepting, declining or cancelling a trade. Making a Let's Roll game from a party.
-   - Monster Lab: sharing a creature with everyone, or changing its credit.
-   - Taking sharing away stays allowed, and so does unclaiming a character: undoing a wrong one may be the fix.
+1. **Log each write** with `act`, `sub`, `sid`, method and path. `sid` ties the line to its record (§5). Encounter Builder, Party Treasure and Monster Lab log all but `sid` today. Let's Roll's `/api/v1` and dice-service log none of it.
+2. **Mark what other people see or what lasts,** because logs go within 90 days. The thing gets one more stored field, `acted`, holding the `sid`:
 
-   Combat, kills and the new game also matter for another reason: the two apps pass the caller's token on to Let's Roll, which accepts it. Without the refusal, turning on Encounter Builder would open writes in a live Let's Roll game before Let's Roll had done its part.
-2. **Log each write** with `act`, `sub`, method and path, and add `sid`, which ties the line to its record. Encounter Builder, Party Treasure and Monster Lab log all but `sid` today. Let's Roll and dice-service have nothing to log, since they only get reads.
-3. **Let's Roll leaves the email address out of `/me`** when the token has `act`.
-4. **A test for each:** a token with `act` is refused on those routes, and a write logs `act`, `sub` and `sid`. In Monster Lab, also: a token for an admin's account gets a 403 on the admin routes.
+   | App | Marked |
+   |---|---|
+   | Encounter Builder | An invite, a membership, the receipt of sending to combat, a kill, a treasure release |
+   | Party Treasure | The invite link, a claim, a trade (who made it, and who answered it), a release it takes in, a game made from a party |
+   | Monster Lab | Sharing a creature or changing its credit |
+   | dice-service | A roll in the person's history |
+   | Let's Roll | Nothing stored: a log line for each game created, and for each combat, kill or game it's sent |
 
-An app's scopes stay off for admin tokens until that app has shipped this. auth-service holds the list, so an app can't be opened by accident.
+   The mark names nobody: only the record says which admin and why. No app shows it to users, and no answer carries it. Deleting something leaves only the log line.
+3. **Dice rolled this way stay out of the statistics.** dice-service decides from the token, before it rolls, so nothing about the result plays a part. The roll counts neither in the public fairness totals, nor in the person's luck, nor in a Pixels die's own counts. It's kept in their history for the usual 90 days, marked. Making a webhook token is refused.
+4. **Let's Roll leaves the email address out of `/me`** when the token has both `act` and `pat`.
+5. **Tests:** a write logs all three ids; each marked thing carries the `sid`, and no answer shows it; a roll changes no counts; in Monster Lab, a token for an admin's account gets a 403 on the admin routes.
+
+**Acting as someone in the browser can do what it can today, and no more.** Encounter Builder's sharing work (`65f2k`) refuses to make an invite whenever a token has `act`. That stays for the browser, and an admin token gets past it: it's the one whose `amr` also has `pat`.
+
+**Reaching Let's Roll through the other two.** Encounter Builder and Party Treasure pass the caller's token on with their own service token, and Let's Roll then takes combat, kills or a new game. So an `eb.write` or `pt.write` token can change a Let's Roll game. It's contained like this:
+
+- **Let's Roll ships its part first,** and auth-service keeps `eb.write` and `pt.write` off for admin tokens until it's live.
+- It reaches only what that person could do from those apps: games they run, and a new game made from their own party. Let's Roll's own check that they're the GM is unchanged. A new game does add the party's other players to it.
+- A read-only token can't do it: Let's Roll asks for the write scope on these routes.
+- Both apps' records show it: the mark in the first, the log line in Let's Roll.
+
+**An app's write scope stays off for admin tokens until that app has shipped this,** and so does `lr.read` until `/me` leaves the address out. The other read scopes need nothing first. auth-service holds the list, so an app can't be opened by accident.
 
 ## 5. Records
 
@@ -103,9 +124,9 @@ An app's scopes stay off for admin tokens until that app has shipped this. auth-
 - **Deleting a person leaves these records,** as it leaves the browser's. They name people as admin and target, not as `sub`, so `forget` neither lists nor deletes them, and a reason can name someone. delete-my-data.md §3 gets this when it's built.
 - All of it is kept a year after it ends, then expires. The live checks read the end times, never the expiry.
 
-The record says who, when, why, which app, and whether it could write. **What was changed is only in the app's log,** which goes within 90 days.
+The record says who, when, why, which app, and whether it could write. **What was changed is in the app's log,** which goes within 90 days, and on the things marked in §4.
 
-**The person isn't told automatically,** as with the browser. Someone who asks gets an answer by hand: when, why, and what was done if the log still has it ([delete-my-data.md §3](delete-my-data.md)). Reasons are therefore written so that the person could read them.
+**The person isn't told automatically,** as with the browser. Someone who asks gets an answer by hand: when, why, and what was done as far as the log and the marks still show it ([delete-my-data.md §3](delete-my-data.md)). Reasons are therefore written so that the person could read them.
 
 ## 6. Handling the token
 
@@ -115,7 +136,7 @@ The record says who, when, why, which app, and whether it could write. **What wa
 **Rules for Claude sessions:**
 
 1. In production, a person makes the token: a Claude never signs in as an admin to make one.
-2. **Each production job needs Devon's yes, through the PM.** The request names the people, the apps, read or change, and what will change. A job that only looks gets a read-only token. The yes covers that job and nothing found on the way.
+2. **Each production job needs Devon's yes, through the PM.** The request names the people, the apps, read or change, and what will change. Sharing, joining, trading, rolling and anything that reaches a live game are named one by one. A job that only looks gets a read-only token. The yes covers that job and nothing found on the way.
 3. One session does the job. It doesn't pass either token to another session or a subagent.
 4. It deletes the token's files when the job is done, and says so. The maker then ends the token on the page, or it runs out. The PM checks its trades (`bin/admin-token-uses`) against what was asked.
 5. On staging, a lane may use one for test accounts without asking. A real person's account on staging follows rule 2.
@@ -124,13 +145,13 @@ The record says who, when, why, which app, and whether it could write. **What wa
 
 ## 7. Acting as the other admin
 
-impersonation.md forbids acting as anyone with `admin` or `impersonator`. Both admins have such a role, so with that rule this couldn't do the job it came from: loading a module into the other admin's account.
+impersonation.md forbids acting as anyone with `admin` or `impersonator`. With that rule this couldn't do the job it came from: loading a module into the other admin's account.
 
-**Recommended: allow it here, and keep the browser's rule.** The ban is there so that nobody gains rights by acting as an admin. This token carries no roles, is limited by scope and can't reach `/account`, so there are none to gain. The other admin's private modules and parties do become readable, which is why it's Devon's decision.
+**So it's allowed here, and the browser's rule stays** (Devon, 2026-12-31). The ban is there so that nobody gains rights by acting as an admin. This token carries no roles, is limited by scope and can't reach `/account`, so there are none to gain. The other admin's private modules and parties do become readable.
 
 ## 8. Privacy policy
 
-Three changes, published before or with the first production use. The words go to Devon through the PM.
+Three changes, published before or with the first production use. Devon approved the words on 2026-12-31.
 
 1. An administrator acts as an account to find **or fix** a fault, and may do it with a script.
 2. An administrator may do it to put something in an account that its owner asked for. The policy covers only faults today.
@@ -138,14 +159,13 @@ Three changes, published before or with the first production use. The words go t
 
 ## 9. Order
 
-1. Devon approves the short version and answers the questions below.
-2. auth-service: the role (`bin/set-role` accepts only two today), the page section, the trade, the records, the alarm, `bin/act-as` and `bin/admin-token-uses`, with every app off. 521-design checks the section.
-3. Encounter Builder first, then Party Treasure and Monster Lab, then Let's Roll. Each ships §4, and is then turned on in staging. dice-service needs no change.
-4. Production: the policy, then auth-service, the role for both admins, and each app, on Devon's yes.
+1. auth-service: the role (`bin/set-role` accepts only two today), the page section, the trade, the records, the alarm, `bin/act-as` and `bin/admin-token-uses`, with every app off. 521-design checks the section.
+2. Let's Roll, for the reason in §4. Then Encounter Builder, Party Treasure, Monster Lab and dice-service, in any order. Each ships §4, and is then turned on for changes in staging.
+3. Production: the policy, then auth-service, the role for both admins, and each app, on Devon's yes.
 
-## Decisions for Devon
+## Decisions (Devon, 2026-12-31)
 
-1. **May one admin act as the other?** Recommended: yes, for these tokens only (§7).
-2. **May a Claude use one on real people's accounts?** Recommended: yes, one job at a time on Devon's yes, once the policy says so (§6, §8).
-3. **Never share, join, trade, roll dice or change a live game in someone's name?** Recommended: yes, never (§3, §4).
-4. **Is the person told?** Recommended: only when they ask, as decided for the browser (§5).
+1. **One admin may act as the other,** with these tokens only (§7).
+2. **A Claude may use one on real people's accounts,** one job at a time, each with Devon's yes (§6).
+3. **Sharing, joining, trading, dice and live-game actions aren't ruled out:** "no, cause it may be that's the bug we are fixing". They're recorded as an admin's (§3, §4).
+4. **The person is told only when they ask** (§5).
