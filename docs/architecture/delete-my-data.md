@@ -30,11 +30,15 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 | encounter-builder-api | `OWNER#` modules with their chapters, encounters and map images; `GM#` runs with their play state, and those runs' `LRGAME#` pointers, a migrated game's `DEFAULT` one included | |
 | party-treasure-api | Parties they run (§5 says which), at once and not after the usual 30 days; their `USER#` rows; their id on characters in other people's parties | The characters and the party's items |
 | dice-service | `USER#` rows (rolls, luck, webhook, dice), and each of those dice's own rows and statistics | Fairness totals, which name nobody |
-| monster-lab | Their creatures, shared ones included, and reports about those | |
+| monster-lab | Their creatures, shared ones included, and reports about those | Copies of a shared creature in other people's encounters and games, with the author's "Credit as" name (below) |
 | report-service | **Built:** `DELETE /people/{sub}/reports`. A copy of a person's reports isn't | |
 | Mixpanel | The person's profile and events, through Mixpanel's own deletion request | |
 
 wyrd and the rules data API keep nothing by person, as far as I found: only reports of bad names or bad data.
+
+**Credit names on copied creatures.** Someone who shares a creature types a name to be credited as, and it goes into the creature's licence notice. An app that adds the creature keeps a copy, notice included. Deleting the author takes the creature down but doesn't touch those copies, as when an author withdraws one ([lab-creatures-elsewhere.md §5](lab-creatures-elsewhere.md)). The name may be a real one. **Proposed: the copies keep it, and the policy and the share form both say so.** The creature was shared under a licence that credits its author, and it's part of someone else's game by then. Waiting on Devon.
+
+**Logs** can hold a person's account number or internet address. The commands don't touch them; they expire by themselves. Checked in both accounts on 2026-12-31: every service's log is kept 14 days, except Let's Roll's (90 in production) and report-service's (60, on staging so far), and CloudFront and the load balancer keep no request logs. The policy says up to 90 days, so **a service's log retention can't go above 90 days** without changing the policy.
 
 **Pictures in S3:** a versioned bucket keeps a deleted file as an old version. 521-infra checks the buckets that hold map images and account pictures: versioning is off, or old versions expire within 35 days.
 
@@ -94,6 +98,7 @@ Characters in other people's games stay, with no owner, as they do today. If the
    - Let's Roll sends Mixpanel only the account number and the button pressed (`oh8o9.1`), and the profiles already there are cleared;
    - **Mixpanel's support has dealt with past events.** We keep the usage history (Devon, 2026-12-30), so support is asked to take personal details out of it. Until they confirm, the policy's Mixpanel line isn't fully true;
    - what the policy says about an administrator acting as someone is true of Let's Roll too. It says a reason is given, it ends within an hour, and the record is kept for a year. That is auth-service. Let's Roll asks for no reason, nothing ends a session on its own, and its records are never deleted (`oh8o9.5`);
+   - Devon has chosen what happens to credit names on copied creatures (§3), and the policy says it;
    - privacy@521studios.com reaches us (`oh8o9.4`);
    - "Report a problem" is live (`tpp4w`), or the policy's lines about it come out;
    - Devon has approved the words, and everyone named in it has agreed to be.
