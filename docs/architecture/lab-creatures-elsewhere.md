@@ -46,6 +46,7 @@ Three apps show Lab creatures: the rules reference (pfsrd2-display's site), Let'
 2. **A shared creature is listed in the Community search** and readable by anyone, signed in or not. `/search?scope=community` and a shared creature's `/ref` need no token.
 3. **There's a Report button.** Devon (admin) can hide a creature, and its author can withdraw it at any time. Neither a hidden nor a withdrawn creature is listed or readable.
 4. **Placed copies stay as they are.** An author's edits reach a copy only when the GM picks "update from Monster Lab", and a withdrawal leaves existing copies alone. That's the ContentRef snapshot rule.
+5. **Anyone can make their own copy in Monster Lab** (proposed, waits for Devon; monster-lab.md §5.2). It keeps the author's credit, and so does a creature that another app changes after placing it.
 
 ## Beads
 
