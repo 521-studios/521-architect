@@ -157,12 +157,12 @@ in that repo.
 |---|---|---|
 | `template` | **Shipped, pre-spec shape** | Legacy elements are `{template_game_id, template_name}`, with no `kind`, `id`, `v` or pin (`encounter-builder-web/src/monsterRef.js`). Writers move to `{kind:"template", id, params:{game_id, version, name?, selections?}, v:1}`. Readers (lets-roll `ResolvedCreature`, EB, the Lab) must read both forms before any writer emits the new one. |
 | `item_effect` | **Shipped, pre-spec shape** | Legacy elements are `{effect_game_id, effect_name, grade, price_mode:'add'\|'set'}`, where a missing `price_mode` means `'add'` (`encounter-builder-web/src/itemRef.js`). Writers move to `{kind:"item_effect", id, params:{game_id, version, grade, price_cp, price_mode, choices?}, v:1}`. `choices`: see below. |
-| `printed` | Agreed 2026-12-29, not built (`xilm`) | An item a book prints under its own name that isn't exactly the published one. `{kind:"printed", id, params:{name, differs}, v:1}`: see below. |
+| `printed` | Agreed 2026-12-29, not built (`xilm`) | An item a book prints under its own name that isn't exactly the published one, or with a choice of its own. `{kind:"printed", id, params:{name, differs?, choices?}, v:1}`: see below. |
 | GM override | Planned (hzg8/kdv8) | Declarative effect. Replaces the proposed per-instance overrides field on MonsterEntry. |
 | Item construction (runes, spell in scroll) | Planned | Owned by pfsrd2-data-api itemapply. |
 | Engine game objects | Planned | 521-engine Phase 5. (Conditions are a Phase 4 consumer in lets-roll's `combat_mods`, not a ContentRef.) |
 
-**What was chosen when a rune was made** (`fc82.28`, decided 2026-12-28, not built). Some runes print a choice: energy-resistant and energy-absorbing take a damage type, and bane takes a kind of creature. It goes in `params.choices`, a map from what's chosen to the answer:
+**What was chosen when a rune was made** (`fc82.28`, decided 2026-12-28; item apply built, `3lz7g`). Some runes print a choice: energy-resistant and energy-absorbing take a damage type, and bane takes a kind of creature. It goes in `params.choices`, a map from what's chosen to the answer:
 
 ```
 choices: { damage_type: "fire" }
@@ -175,6 +175,8 @@ choices: { creature_trait: ["fungus", "plant"] }
 - **An answer the book doesn't list is kept,** and a Lab marks it (labs.md §3). It never blocks.
 - **Two copies of one rune with different answers are different runes.** Anything that compares or caches composed items includes `choices`.
 - Legacy elements don't carry it. A writer that offers the choice writes the `item_effect` form.
+- **A creature's gear line carries it too** (decided 2026-12-31, not built), in the same shape: `choices` on an entry in the line's `runes`, or on the line itself or an attached piece when the item has its own choice ("ring of fire resistance": `{ damage_type: "fire" }`). The answer is the word the item's rules use, so "lightning-resistant" is `electricity`. With no choice printed or made, it's left out, and the line isn't `pending`.
+- **An item's own choice goes in the `printed` element's `params.choices`,** since there's no rune to hold it. A line with `choices` and no `differs` still gets that element, without `differs`.
 
 **An item that isn't quite the published one** (`printed`, decided 2026-12-29, not built). Creature gear data marks these with `differs`, a list of `stand_in`, `broken`, `shoddy`, `large` and `temporary` (PFSRD2-Parser-ow0r): a jambiya that works as a dagger, a broken shortsword. `base` is the nearest published item, and one `printed` element holds the book's name and the list.
 
@@ -182,8 +184,8 @@ choices: { creature_trait: ["fungus", "plant"] }
 - **Its `id` is always `"printed"`,** not a new ULID. There is at most one, so it's still unique in the list, and encounter-builder-api compares whole refs to tell whether a creature's gear is new: a fresh id would add a second treasure line.
 - **There is at most one, and it comes first.** Runes and materials follow as `item_effect`. A composer keeps it when the last rune is removed, and never sends it to item apply.
 - **`json` is the whole resolved item with `params.name` as its `name`,** never a bare name: readers use `json` as the item itself. A name the GM types later replaces it in `json`; `params.name` stays as printed.
-- **Price.** With only `stand_in` or `temporary`, `price_cp` is worked out as usual. With `broken`, `shoddy`, `large` or a value the writer doesn't know, the writer leaves out `price_cp` and also takes the price out of `json` (`stat_block.price`, and each variant's `price`), every time it writes `json`. Otherwise Party Treasure falls back to the price in `json` and sells a broken shortsword at full price. The line then counts as unpriced and the GM decides. `base` still leads to the published price.
-- **Comparing two items** includes `differs`, as a set. The element's name doesn't count.
+- **Price.** With no `differs`, or only `stand_in` or `temporary`, `price_cp` is worked out as usual. With `broken`, `shoddy`, `large` or a value the writer doesn't know, the writer leaves out `price_cp` and also takes the price out of `json` (`stat_block.price`, and each variant's `price`), every time it writes `json`. Otherwise Party Treasure falls back to the price in `json` and sells a broken shortsword at full price. The line then counts as unpriced and the GM decides. `base` still leads to the published price.
+- **Comparing two items** includes `differs`, as a set, and `choices`. The element's name doesn't count.
 
 **Reading legacy elements.** An element without `kind` is classified by its
 keys: `template_game_id` means a legacy `template`, and `effect_game_id`
