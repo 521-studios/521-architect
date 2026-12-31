@@ -39,7 +39,7 @@ The PAT grant with two more fields. `POST <issuer>/oauth/token`:
 | `act_as` | the person's email address or account id |
 | `reason` | required, up to 500 characters |
 
-auth-service checks the secret under the PAT throttle, that the token is live, that its maker still holds the role on the same `pw_version`, and that the scopes fit what the token may do, that the app is turned on (§4), and that the person exists and isn't the maker. Then it writes the record, and only then answers with the token. If the record can't be written, there's no token.
+auth-service checks the secret under the PAT throttle, that the token is live, that its maker still holds the role on the same `pw_version`, that the scopes fit what the token may do, that the app is turned on (§4), and that the person exists and isn't the maker. Then it writes the record, and only then answers with the token. If the record can't be written, there's no token.
 
 The token:
 
@@ -52,7 +52,7 @@ A longer job trades again, which writes another record.
 
 - **`act_as` or `reason` with a PAT or a service client is refused.** The library ignores unknown fields, so without this check a PAT would get an ordinary token for its owner.
 - **Both are read from the POST body only** and refused in the URL, which gets logged.
-- **The scopes an admin token can get are a list of their own:** `eb`, `pt` and `ml` read and write, `lr.read`, `lr.write` and `dice.read`. A scope added for PATs later isn't in it until someone decides so.
+- **The scopes an admin token can get are a list of their own:** `eb`, `pt` and `ml` read and write, `lr.read` and `dice.read`. `lr.write` is left out: today it only creates a game, and it includes rolling. A scope added for PATs later isn't in it until someone decides so.
 
 **Rejected:**
 - **A token every app accepts directly,** with the person in a header. Each app would need new code to trust it, and an app that forgot to record a use would leave no trace.
@@ -67,7 +67,7 @@ A longer job trades again, which writes another record.
 | Delete an account, change a role | Only our own commands do these; no app has a route |
 | Use the person's own admin rights | The token carries no roles, so Monster Lab's moderation and the problem reports stay shut |
 | Make another admin token, or trade itself on | auth-service takes only `521_adm_` tokens for this |
-| Roll dice as someone | `dice.write` and `lr.roll` aren't on the list: a roll can't be taken back and the table sees it. Let's Roll refuses `act` on any future roll route, because `lr.write` includes rolling |
+| Roll dice as someone | `dice.write`, `lr.roll` and `lr.write` aren't on the list. A roll can't be taken back, and the table sees it |
 | Share, join or trade in someone's name, or change a live game | Each app refuses it: §4 |
 | Read the person's email address | /userinfo refuses the token, and Let's Roll's `/me` leaves it out: §4 |
 
@@ -75,7 +75,7 @@ A longer job trades again, which writes another record.
 
 **Deleting is allowed.** A wrong copy of a module may have to go. The job reads and keeps what it is about to change or delete first, and removes that copy when the fix is confirmed.
 
-**In Let's Roll it does little for now.** `/api/v1` lists games and members and can create a game. Characters, monsters and rolls aren't in the API yet, so a fault there still needs the browser, or the database with Devon's yes.
+**In Let's Roll it does little for now.** An admin token can list a person's games and their members, and that's all. Characters, monsters and rolls aren't in the API yet, so a fault there still needs the browser, or the database with Devon's yes.
 
 ## 4. What each app does
 
@@ -88,8 +88,9 @@ A token with `act` already works in the apps' PAT checks. What's missing:
    - Taking sharing away stays allowed, and so does unclaiming a character: undoing a wrong one may be the fix.
 
    Combat, kills and the new game also matter for another reason: the two apps pass the caller's token on to Let's Roll, which accepts it. Without the refusal, turning on Encounter Builder would open writes in a live Let's Roll game before Let's Roll had done its part.
-2. **Log each write** with `act`, `sub`, method and path, and add `sid`, which ties the line to its record. Encounter Builder, Party Treasure and Monster Lab log all but `sid` today. Let's Roll's `/api/v1` logs none of it. dice-service needs nothing: it only gets `dice.read`. Let's Roll also leaves the email address out of `/me` when the token has `act`.
-3. **A test for each:** a token with `act` is refused on those routes, and a write logs `act`, `sub` and `sid`. In Monster Lab, also: a token for an admin's account gets a 403 on the admin routes.
+2. **Log each write** with `act`, `sub`, method and path, and add `sid`, which ties the line to its record. Encounter Builder, Party Treasure and Monster Lab log all but `sid` today. Let's Roll and dice-service have nothing to log, since they only get reads.
+3. **Let's Roll leaves the email address out of `/me`** when the token has `act`.
+4. **A test for each:** a token with `act` is refused on those routes, and a write logs `act`, `sub` and `sid`. In Monster Lab, also: a token for an admin's account gets a 403 on the admin routes.
 
 An app's scopes stay off for admin tokens until that app has shipped this. auth-service holds the list, so an app can't be opened by accident.
 
@@ -104,7 +105,7 @@ An app's scopes stay off for admin tokens until that app has shipped this. auth-
 
 The record says who, when, why, which app, and whether it could write. **What was changed is only in the app's log,** which goes within 90 days.
 
-**The person isn't told automatically,** as with the browser. Someone who asks gets an answer by hand: when, and what was done ([delete-my-data.md §3](delete-my-data.md)). Reasons are therefore written so that the person could read them.
+**The person isn't told automatically,** as with the browser. Someone who asks gets an answer by hand: when, why, and what was done if the log still has it ([delete-my-data.md §3](delete-my-data.md)). Reasons are therefore written so that the person could read them.
 
 ## 6. Handling the token
 
@@ -116,7 +117,7 @@ The record says who, when, why, which app, and whether it could write. **What wa
 1. In production, a person makes the token: a Claude never signs in as an admin to make one.
 2. **Each production job needs Devon's yes, through the PM.** The request names the people, the apps, read or change, and what will change. A job that only looks gets a read-only token. The yes covers that job and nothing found on the way.
 3. One session does the job. It doesn't pass either token to another session or a subagent.
-4. It ends the token when the job is done, and the PM checks its trades (`bin/admin-token-uses`) against what was asked.
+4. It deletes the token's files when the job is done, and says so. The maker then ends the token on the page, or it runs out. The PM checks its trades (`bin/admin-token-uses`) against what was asked.
 5. On staging, a lane may use one for test accounts without asking. A real person's account on staging follows rule 2.
 
 **What these rules don't stop:** every Claude on the same machine runs as the same user, so any of them could read the file during that hour. A short life, one job at a time and the record are the protection.
@@ -133,13 +134,13 @@ Three changes, published before or with the first production use. The words go t
 
 1. An administrator acts as an account to find **or fix** a fault, and may do it with a script.
 2. An administrator may do it to put something in an account that its owner asked for. The policy covers only faults today.
-3. If a Claude does the job, Anthropic's tools see what it reads there. The policy says today that they may read a problem report, and nothing more.
+3. If a Claude does the job, Anthropic's tools see what it reads there. The policy says today that they may read a problem report, and nothing more. Email addresses stay out of it (§3), because one that came from Google falls under Google's limits on passing data on: the person running the job turns an address into an account id first.
 
 ## 9. Order
 
 1. Devon approves the short version and answers the questions below.
 2. auth-service: the role (`bin/set-role` accepts only two today), the page section, the trade, the records, the alarm, `bin/act-as` and `bin/admin-token-uses`, with every app off. 521-design checks the section.
-3. Encounter Builder first, then Party Treasure and Monster Lab, then Let's Roll: §4, then that app is turned on in staging.
+3. Encounter Builder first, then Party Treasure and Monster Lab, then Let's Roll. Each ships §4, and is then turned on in staging. dice-service needs no change.
 4. Production: the policy, then auth-service, the role for both admins, and each app, on Devon's yes.
 
 ## Decisions for Devon
