@@ -170,6 +170,7 @@ choices: { creature_trait: ["fungus", "plant"] }
 ```
 
 - **The answer is the printed word, in lower case,** or a list of them where one choice covers several. Not a position in a list, as a template's `selections` are: these runes print their options as prose, so there's no list to count in.
+- **The keys in use are listed here,** and each item has a fixed one: `damage_type` (energy-resistant, energy-absorbing, items of resistance, energy mutagen), `creature_trait` (bane), `additive` (fury cocktail). Item apply accepts any key, so add a new one to this list before writing it.
 - **It's optional, and `v` stays 1.** A reader that doesn't know it keeps it. Without it, the choice is unanswered: the rune is still etched and priced, and whoever does the numbers says what's missing instead of guessing.
 - **Item apply copies it onto the rune's entry in `stat_block.runes`,** as `choices`. So the finished item says which damage type it is, and a reader of `json` needs nothing else. Item apply checks its shape and size, not whether the book allows the answer.
 - **An answer the book doesn't list is kept,** and a Lab marks it (labs.md §3). It never blocks.
