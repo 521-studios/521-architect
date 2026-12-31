@@ -90,12 +90,12 @@ The numbers are pp. 206 and 211. They come from the engine, not the data:
 - *Mature Animal Companion* grants the mature record. *Incredible Companion* is a choice of nimble or savage, and *Specialized Companion* a choice of specialization. The Druid's and the Ranger's feats grant the same records at their own levels.
 - A stage taken without the one before it is marked, never blocked.
 - **Dice in the type's text follow the stage.** A support benefit or advanced maneuver that prints two values shows the one that applies, with the full text one tap away.
-- **Item bonuses count only for AC and Speed,** and at most +3 to AC. Any other is dropped, and `explain()` says why.
+- **Item bonuses count only for AC and Speed,** and at most +3 to AC. Any other is dropped, and `explain()` says why. The companion root holds this as data, in `limits`; an effect with `specific: true` is exempt.
 - **Barding is an `equip` step with `for`** (`fc82.75`), the path of the companion's base application, as a cross names it. No host saves it until the engine reads it.
-  - Its kind is `variant`, the printed name ("Barding (Light; Small or Medium)"), as on any graded item (labs.md §7). With none named it's gear with no numbers. If its size isn't the companion's, a line says so and the numbers stay.
+  - Its kind is `variant`, the printed name ("Barding (Light; Small or Medium)"), as on any graded item (labs.md §7). With none named it's gear with no numbers. If its size isn't the companion's, a line in the companion's `notes` says so and the numbers stay.
   - With no `for`, it's in the owner's gear with no numbers. With a `for` that leads nowhere, the step waits. Worn, it's in the companion's gear only.
   - Its rank is its own, `rank.armor.barding`: Ambusher and Daredevil raise only unarmored defense.
-  - Magic barding uses light barding's numbers, or heavy's for an unfolded *Barding Saddle*. *Anti-Dragon Barding*'s bonus to DCs counts despite the limit above, because the item gives it to the companion by name.
+  - Magic barding uses light barding's numbers, or heavy's for an unfolded *Barding Saddle*. Folded or unfolded is a saved choice on the saddle, folded by default, because it changes which armor is worn. The sheet shows it as a toggle on the companion's gear line, since people unfold it in a fight. *Anti-Dragon Barding*'s bonus to DCs counts despite the limit above, because the item gives it to the companion by name.
   - Two bardings on one companion, or more than two invested items (the Companion trait's limit), are marked on the owner's step, never blocked.
 
 ### Hunt Prey and the hunter's edge
