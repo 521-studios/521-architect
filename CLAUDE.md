@@ -31,6 +31,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── public-api.md                  # Public API, user API tokens, account UI (8l2c)
     │   ├── membership-service.md          # Shared games, members and portraits for every app (6gju)
     │   ├── modules-and-parties.md         # Who owns a campaign: module/run/party options (32oq, oxgu)
+    │   ├── module-sharing.md              # Sharing an EB module: invites, own copies, write access, comments (65f2k)
     │   ├── dice-service.md                # Dice service: rolling out of lets-roll (ej33)
     │   ├── impersonation.md               # Impersonation across apps via token exchange (cy73.10)
     │   ├── sso.md                         # Single sign-on: auth-host session, prompt=none, logout (jqg8)
