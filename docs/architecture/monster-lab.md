@@ -224,7 +224,7 @@ monsterlab.creature.<ULID> = {
 ```
 
 - **No finished block.** Opening one replays it, so it always shows current rules. The list needs only `summary`, so it sends nothing.
-- **Reading it later.** `format` goes up only when an older reader would get it wrong. A release reads every format up to its own, and writes its own at the next save. A record that is newer, or that can't be read, is listed as such and left alone. The Lab never deletes or overwrites what it can't read.
+- **Reading it later.** `format` goes up only when an older reader would get it wrong. A release reads every format up to its own, and writes the lowest one that holds the record (2 only with `credits`, §5.2). A record that is newer, or that can't be read, is listed as such and left alone. The Lab never deletes or overwrites what it can't read.
 - **It's saved at the change,** when `hostStore` first reports it (`pending`), before the server answers. So a closed tab, an outage or a 429 loses nothing. If the server refuses the change, the last finished record is saved back.
 - **Two tabs on one creature:** a save first reads the stored `rev`. If it has moved, nothing is written: the tab says that the creature changed in another tab, and shows that version.
 - **No room, or storage is off:** say at once that the change isn't saved, and offer the PDF. Never fail quietly.
@@ -241,6 +241,41 @@ monsterlab.creature.<ULID> = {
 **Limits.** `/replay` is open to anyone: 300 per 5 minutes per address, a 128 KB body, 12 seconds each. A change is one replay, so five GMs behind one address can each make a change every 5 seconds. That's enough. At the limit the creature stays saved in the browser, and the page says that the numbers will catch up in a few minutes. Signed-in and signed-out people share the service's 50 requests at once. If its alarm ever shows crowding, `/replay` gets its own function.
 
 **Logs** never hold a creature's name or text, in Monster Lab or in pfsrd2-data-api: only the kind of step, published ids and the status. A test sends a marker word and looks for it in both.
+
+### 5.2 Making your own copy of a shared creature (`t2ubo`)
+
+Status: **ACCEPTED** (Devon, 2026-12-31), not built yet. Anyone may copy any shared creature, the author's changes included. That covers ones shared before the share form said so, and ones built from scratch. The button is 521-design's to review.
+
+The page of a shared creature gets *Make my own copy*. Signed in, the copy goes to the account; signed out, to the browser (§5.1). It's a separate creature from then on: the author's later edits, a withdrawal or a moderator hiding the source don't reach it, as with a placed copy.
+
+**It's made of steps, not of the finished block,** so the GM can change or take off what the author did, and an account still never stores a whole creature.
+
+- **`GET /creatures/{id}/shared` gains `copy: { base, steps, credits, copied }`,** only while the creature is listed, its replay is done and it has a finished block. Never for one that's hidden, whoever asks.
+- **`steps` are the applied ones,** with `on: true` and their ids. Steps that are off, waiting, failed or pending are never sent. A `group` left with one step loses its `group`, or `POST /creatures` would refuse the copy.
+- **This shows more than before for a creature built from scratch.** `/ref` already gives anyone the applied steps of one with a published base. An applied step can hold text that a later step replaced or removed, so the block doesn't show it. The share form says that others can copy the creature and the changes that made it.
+- **The page then uses the paths it has:** `POST /creatures`, or a new browser record. `copy_of` is a new ULID for each press, not the source's id: a retry makes no second copy, and a second press does make one.
+
+**Credits.** `credits: [{ title, author, year }]`, oldest first, is an optional part of a creature. `view()` and `/replay` add each to the licence with `CreditOwner`, shared or not, before the owner's own line.
+
+- **A copy gets** the source's credits, then the source's own line (its name, "Credit as" and year at that moment) if the source has one. An exact repeat is left out. They stay whatever is later switched off.
+- **They come from the client** in `POST /creatures`, `/replay` and the browser record, and are checked: title and author by the rules for a creature's name and "Credit as" (no email address), the year a whole number from 2026 to this one. A person can send false ones or leave them out. That's accepted: they could as well type the creature in, "Credit as" is free text already, and there's Report. A `copy_shared: <id>` that the server reads for itself would close nothing, because a browser's copy still comes in through `POST /creatures` on sign-in.
+- **No route changes them after that,** and nothing about the source goes with them: no creature id and no owner.
+- **At most 10.** A source whose copy would have more can't be copied: `copy` is `{ refused: "<why>" }`, and the page says it. None is ever dropped to make room.
+- **They aren't part of the replay key,** so they cost no replay. They are part of `copy_of`'s hash, only when there are any, so that ids made before stay the same.
+
+**Whose line a copy gets.** Today `Original()` says yes to anything from scratch and to any applied step that isn't a template or a printed option. On a copy, that would give someone who changed nothing a copyright line for the author's work.
+
+- **`copied`** is a list of hashes, one for each copied step: its `kind` and its `params` with sorted keys. The server makes it for `/shared`, and it's stored, sent and kept with `credits`.
+- **`Original()` leaves out a step whose hash is in `copied`,** and `base: null` alone no longer counts when there is a `copied`. So the copier gets a line once they add or change something of their own. Taking steps off, reordering, renaming and adding published templates don't count.
+- **The API returns `original`,** and the Sharing panel reads it instead of working it out again.
+
+**In the browser** (§5.1): the record gains `credits` and `copied`, and is then `format: 2`, because an older release would drop them at the next save. A record with neither is still written as 1, so going back a release doesn't lock people out of their other creatures. `hostStore` keeps only name, base and steps today: it has to carry both through each change, replay and refusal, and the copy on sign-in sends them.
+
+**In other apps** (needed for the same reason, and wrong today): an app that replays an altered library creature from its base and steps loses the author's line. Encounter Builder does this when a GM changes one it placed.
+
+- **`/ref`'s `json` carries `lab_credits`,** the same list, with the author's own line in it. It sits beside `lab`, so the ContentRef wrapper stays closed (content-ref.md) and the display ignores it. `/replay` puts it in its `json` too, when it was sent `credits`.
+- **Encounter Builder** puts `json.lab_credits` in `lab_record.credits` when it makes the record, and sends it to `/replay`.
+- **With a whole creature in `base.json`, `/replay` refuses `credits`:** the lines are in its licence already.
 
 ## 6. Hand-off to Encounter Builder
 
