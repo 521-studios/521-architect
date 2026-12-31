@@ -165,7 +165,7 @@ Opening it to every owner needs a report button, a way for an admin to take one 
 
 ### Open a copy, not the one you play
 
-Everything in an open module can be read: GM notes, secrets, what's behind each door. **The owner's own players can find it too.** Changes also show at once. So the Open box suggests making a copy first ("Make a copy to open"), and tidying that. It's a suggestion; opening the module itself works.
+Everything in an open module can be read: GM notes, secrets, what's behind each door. **The owner's own players can find it too.** Changes also show at once. So the Open box suggests making a copy first ("Make a copy to open"), and tidying that. A copy also gets new picture addresses: in a module that began as a Let's Roll game, they can contain that game's id. It's a suggestion; opening the module itself works.
 
 Runs, comments and the guest list never show, as for any guest (§2).
 
@@ -183,9 +183,12 @@ A module whose content isn't all remastered shows a warning that names each lega
 
 Encounter Builder shows no licence for the content in a module today. A published one needs it, so an open module, and any copy of one, gets a page **"Licences and credits"**, linked from the module's front page:
 
-1. **The author's own part:** "*<module>* by <name>", and what others may do with it (question 3 below).
-2. **The rules content:** each licence once (ORC, OGL), with the credit lines of every book the module uses. Every published entry carries its `license`, and so does a Monster Lab creature. The page gathers them when it's opened, so it's always right for the module as it stands. Monster Lab's `licence.js` already reads this shape.
-3. **Credits of what it was copied from.** A copy keeps the author's line in a new field, `credits`, which its owner can't remove, as in Monster Lab ([monster-lab.md §5.2](monster-lab.md)). It goes along when the copy is copied or shared.
+1. **The author's own part:** "*<module>* by <name>", and what others may do with it (question 3 below). That covers the author's text and maps only, never a creature someone else made in Monster Lab: those keep their maker's credit and licence.
+2. **The rules content:** each licence once (ORC, OGL), with the credit lines of every book the module uses. Every published entry carries its `license`, and so does a Monster Lab creature. The page gathers them when it's opened, so it follows the module as it stands. Monster Lab's `licence.js` already reads this shape.
+   - It reuses the entries the module's front page has already fetched, and fetches the rest: items made from a base, creatures' gear, templates, and creatures on random tables. An entry that can't be fetched is named on the page, never left out quietly.
+   - **Rules text typed into a room isn't linked to an entry,** so the page can't find its book. The owner adds those books by hand in the Open box, and the list is stored on the module.
+   - **If anything is under the OGL, the page includes the whole licence text.** The OGL's section 10 requires a copy of it with the content. Our data holds only its credit lines, so the text is a file in the app. An ORC notice points to its licence instead.
+3. **Credits of what it was copied from.** A copy keeps the author's line in a new field, `credits`, which its owner can't remove, as in Monster Lab ([monster-lab.md §5.2](monster-lab.md)). It goes along when the copy is copied or shared. Along a chain each author appears once, oldest first: an exact repeat is dropped. Books added by hand are copied too.
 
 Paizo's own setting, names and art aren't covered by the ORC. An example should avoid them, or it needs Paizo's Community Use notice first (`inm2a`).
 
@@ -198,12 +201,17 @@ Paizo's own setting, names and art aren't covered by the ORC. An example should 
 
 ### How it's built
 
-- **On the module:** `open: { at, credit }`, and `credits` on copies. **A list row:** `OPEN` / `MODULE#<id>`, written and removed in the same transaction. It's read to make the list, so nothing is scanned.
-- **Access:** `ModuleAccess` answers `read` for everyone, signed in or not, when `open` is set. Someone's own higher level wins. So every read route works unchanged, and every other route still refuses.
-- **Signed out:** only the module's read routes and `GET /api/app/examples` take a request with no token. A token that's refused is still refused, as in Monster Lab. One test walks every route with no token: only these answer, and only for an open module.
-- **The copy's last check** (§4) accepts a module that's still open, besides a member.
+- **On the module:** `open: { at, credit }`, the books added by hand, and `credits` on copies. **A list row:** `OPEN` / `MODULE#<id>`, written and removed in the same transaction. It's read to make the list, so nothing is scanned.
+- **Access:** `ModuleAccess` answers `read` for everyone, signed in or not, when `open` is set. Someone's own higher level wins. It also says how they got it: owner, guest, or only because it's open. Three places need that:
+  - **Invites** treat only an owner or a guest as already having the module. Otherwise nobody could accept an invite to an open one, and they'd lose it when it closes.
+  - **The name shown:** someone who is there only because it's open gets `open.credit`, never `owner_name`, which was typed for guests.
+  - **The copy's last check** (§4) looks for the guest's row, or for the `OPEN` row. It can't look inside the module's own row, which is stored as one block.
+- **Signed out:** the routes that take a request with no token are named one by one: `GET /api/app/examples`, the module, its rooms, one room, its chapters and its settings. "Read" alone isn't enough, because copying and leaving are marked that too. A token that's refused is still refused. One test walks every route with no token: only these answer, and only for an open module.
 - **No answer carries the owner's `sub`,** and nobody appears on the guest list, so the owner doesn't learn who read or copied it.
-- **In the browser,** "without signing in" means the local store today. An open module has to read from the server there. That's the largest piece of the web work.
+- **Two saves at once:** opening, closing and renaming each write the whole module row, so each writes only if the row is still the one it read. Otherwise a rename could undo a closing.
+- **Deleting:** `DeleteModule` removes the `OPEN` row early, with the guests, so that a copy in progress can't finish without its pictures. `forget` removes it too.
+- **In the web, signed out,** Encounter Builder needs a third state, between the sign-in screen and signed in: it opens a module's address, skips calls that need an account, carries on with a copy after sign-in, and drops an expired sign-in to read as signed out. It's one pull request of its own (encounter-builder, 2026-12-31).
+- **Large modules** could need hundreds of calls for the licences page. If one is opened, ask pfsrd2-data-api for a call that takes many ids and answers with their licences only.
 
 ### Turning it off
 
