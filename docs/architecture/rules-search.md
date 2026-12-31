@@ -24,7 +24,7 @@ that. `/search/suggest/unified` also stays until no app calls it.
 | Parameter | |
 |---|---|
 | `pairs=true` | One result per pair, as below |
-| `counts=true` | Adds `counts`. Works only with `pairs` |
+| `counts=<types>` | Adds a count for one button. Repeat it for each button: `counts=monsters,npcs&counts=feats`. Works only with `pairs` |
 | `level_min`, `level_max` | New on `/search`, both inclusive, same meaning as on suggest. `level=1-5` can't express a range that starts at -1 |
 | `limit` | At most 100 with `pairs` |
 | `edition`, `applicable_to` | 400 with `pairs`: they contradict rule 2 |
@@ -32,7 +32,7 @@ that. `/search/suggest/unified` also stays until no app calls it.
 
 ```json
 { "total": 34,
-  "counts": { "spells": 2, "rituals": 1 },
+  "counts": { "spells,rituals": 3, "feats": 2 },
   "results": [
     { "entry_id": "…", "name": "Force Barrage", "edition": "remastered", "type": "spells", "…": "…",
       "alternates": [ { "entry_id": "…", "name": "Magic Missile", "edition": "legacy", "…": "…" } ] } ] }
@@ -56,16 +56,17 @@ that. `/search/suggest/unified` also stays until no app calls it.
   matches in the text. Take the best half's place. Within each, by relevance, then
   name, then id. An item's variant names count as names and set `matched_variant` on the half that has them. `sort=price`
   uses the result's own price.
-- **`counts`** has one number per type: the total you would get with that type alone and the same query and filters. It
-  ignores `type`, so the buttons for types that aren't pressed have numbers too. The numbers don't add up to `total`
-  when a pair crosses types, so "All" shows `total`.
+- **`counts`** has one number per group of types asked for, under the group as it was sent: the total you would get with
+  only those types and the same query and filters. It ignores `type`, so the buttons that aren't pressed have numbers
+  too. A pair inside a group counts once (Orc Brute is a monster, its remaster an NPC). Never add groups up: a pair can
+  cross two of them. A type can be in one group only, otherwise it's a 400.
 - **No query and no filter** lists everything by name.
 - **400** for `counts` without `pairs`, a `limit` over 100 with `pairs`, or a level bound that isn't a whole number.
   `level` and the bounds together both apply. `total` is right on every page, also past the end. `pairs` on an index
   without entry ids is a 503.
 
 Tried on an index of data `9c6c4249`: most queries take under 20 ms, and the widest ("a", or everything) about 140 ms,
-and the same again for `counts`. Counts equal the single-type totals, and pages don't overlap. The method: find the matching rows
+and the same again for `counts`. Counts equal the totals of the same types alone, and pages don't overlap. The method: find the matching rows
 once, map each to its result through `alternates`, then rank. Joining `alternates` with an OR takes minutes.
 
 ## 3. The shared component (pfsrd2-display)
@@ -81,6 +82,7 @@ Two parts, so that a page with cards and a dropdown share the hard part:
 | `search(query, filters, { limit, offset, counts })` | Returns `{ results, total, counts? }`. A plain array still works, as one page. The app owns the URL and the types |
 | `edition` | Which edition leads |
 | `onEditionChange` | With it, the toggle shows. With `edition` alone, rows are led by that edition and there is no toggle. With neither, rows stay as the API sent them |
+| which counts to ask for | One group of types per button |
 | which filters show | Type buttons, level, traits, and an app's own, such as tradition or item category. Everything else is fixed by the app and not shown |
 | `onSelect(row)` | The half that was pressed, carrying the others. What happens next is the app's business |
 
