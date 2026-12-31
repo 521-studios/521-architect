@@ -37,6 +37,7 @@ Devon, 2026-12-31:
 
 1. The owner opens Share, types who it's for ("Sam"), picks a level and gets a link. The first time, they also type the name that people they invite will see. It's stored on the module.
 2. The guest opens the link and signs in, or makes an account. They see the module's name, the owner's name and the level. They check the name the owner typed for them, change it if they like, and accept.
+   - **Making an account can lose the link.** Sign-up goes through a mailed link, which may open in another browser and leads to the app's home page, without the token. The invite isn't used up, so the join page says: "New here? Make your account, then open this link again."
 3. The module appears in their list under "Shared with you", with the owner's name.
 
 - **The link** is `/#join=<token>`, as in Party Treasure: 32 random bytes, stored only as a sha256, sent only in request bodies and never logged. It lasts 14 days and is shown once. The owner can cancel it.
