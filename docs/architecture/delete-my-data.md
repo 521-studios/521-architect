@@ -29,7 +29,7 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 | membership-service | The person's profile, their list of games, and the games they run, for everyone in them: lets-roll can't resend a game whose GM is gone. It refuses, deleting nothing, while a game someone else runs still names the person | |
 | encounter-builder-api | `OWNER#` modules with their chapters, encounters and map images; `GM#` runs with their play state, and those runs' `LRGAME#` pointers, a migrated game's `DEFAULT` one included | |
 | party-treasure-api | Parties they run (§5 says which), at once and not after the usual 30 days; their `USER#` rows; their id on characters in other people's parties | The characters and the party's items |
-| dice-service | `USER#` rows (rolls, luck, webhook, dice), and each of those dice's own rows and statistics | Fairness totals, which name nobody |
+| dice-service | `USER#` rows (rolls, luck, webhook, dice), and each of those dice's own rows and statistics | Fairness totals, which name nobody, and the statistics of a die they released earlier, which nothing links to them. Rolls expire by themselves after 90 days, and the policy gives that number; luck counts never do |
 | monster-lab | Their creatures, shared ones included, and reports about those | Copies of a shared creature in other people's encounters and games, which may carry the author's "Credit as" name (below) |
 | report-service | **Built:** `DELETE /people/{sub}/reports`. A copy of a person's reports isn't | |
 | Mixpanel | The person's profile and events, through Mixpanel's own deletion request | |
