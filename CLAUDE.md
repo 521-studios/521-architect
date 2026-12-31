@@ -42,6 +42,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── labs.md                        # Shared Lab model: choices, .js records, embedding, export standard, Character Lab (fc82)
     │   ├── companions-snares-archetypes.md  # Character Lab: snares, animal companions, class archetypes (fc82.65/.56/.66)
     │   ├── entry-ids.md                   # pfsrd2 entry UUIDs; game_id becomes a secondary key (quck)
+    │   ├── rules-search.md                # One rules search for every app: pairs, counts, shared component (rkqgy)
     │   ├── lab-creatures-elsewhere.md     # Lab creatures in the rules reference, Let's Roll, EB (h1hn.20)
     │   ├── monster-lab-in-eb.md           # Monster Lab as EB's monster editor: templates, homebrew, runs (6rxs)
     │   ├── discord-reports.md             # Bug reports from Discord, sorted by a Claude with no tools (uc9hg)
