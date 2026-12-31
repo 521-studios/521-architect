@@ -119,11 +119,11 @@ Characters in other people's games stay, with no owner, as they do today. If the
    - every command in §3 works, and step 2 passed;
    - lets-roll's copy stays out of its log (`oh8o9.3.12`), and a deleted picture stops opening within an hour (`oh8o9.3.13`);
    - Let's Roll sends Mixpanel only the account number and the button pressed (`oh8o9.1`), and the profiles already there are cleared;
-   - **Mixpanel's support has dealt with past events.** We keep the usage history (Devon, 2026-12-30), so support is asked to take personal details out of it. Until they confirm, the policy's Mixpanel line isn't fully true;
+   - **Mixpanel's support has dealt with past events.** We keep the usage history (Devon, 2026-12-30), so support is asked to take personal details out of it. Or the policy says what Mixpanel used to get and that it's being removed (proposed 2026-12-31, infra-frontend #59): then the clean-up can come after publishing, but it still has to be done;
    - what the policy says about an administrator acting as someone is true of Let's Roll too. It says a reason is given, it ends within an hour, and the record is kept for a year. That is auth-service. Let's Roll asks for no reason, nothing ends a session on its own, and its records are never deleted (`oh8o9.5`);
    - Monster Lab's share form says that copies may keep the credit name (§3; `oh8o9.3.10`);
    - privacy@521studios.com reaches us (`oh8o9.4`);
    - Monster Lab works without a sign-in (`2kxzn`), or the policy's line about it comes out, and no log quotes a creature: not Monster Lab's, not pfsrd2-data-api's (monster-lab.md §5.1);
-   - no server log holds what people type, in searches or forms: pfsrd2-data-api logs only the path (`wyng6`) and Let's Roll logs field names without values (`ippp0`), and production's CloudFront and load balancer access logs are off, as staging's are. Otherwise the policy's server-logs line has to say so;
-   - "Report a problem" is live (`tpp4w`), or the policy's lines about it come out;
-   - Devon has approved the words, and everyone named in it has agreed to be.
+   - no server log holds what people type, in searches or forms: pfsrd2-data-api logs only the path (`wyng6`) and Let's Roll logs field names without values (`ippp0`), and production's CloudFront and load balancer access logs are off, as staging's are (521-infra checked production again on 2026-12-31). Lines logged before the fixes don't hold it up, and the policy doesn't mention them (Devon, 2026-12-31: only friends had used the apps);
+   - "Report a problem" is live (`tpp4w`), or the policy's lines about it come out. They come out for now (Devon, 2026-12-31), and go back in before the button is live;
+   - Devon has approved the words, and everyone named in it has agreed to be. Both done on 2026-12-31, except the new Mixpanel and Anthropic sentences in infra-frontend #59. Publishing needs a separate yes.
