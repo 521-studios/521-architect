@@ -24,14 +24,14 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 
 | App | Deleted | Stays |
 |---|---|---|
-| auth-service | The principal, its email claim, API tokens, sign-in sessions, refresh tokens, the uploaded picture, and later the Google link | Impersonation records, until their year is up. Sign-in counters, which expire in minutes |
+| auth-service | The principal, its email claim, API tokens, sign-in sessions, refresh tokens, the uploaded picture, and later the Google link | Impersonation records, until their year is up. Sign-in counters. They stop counting within minutes, but one can hold the email address, and DynamoDB may take a few days to remove an expired row |
 | lets-roll | The user, roles, games they run (§5), invitations and invite mails sent to their address, invite mails they sent, and the records of them acting as someone else | Their characters in other people's games, with no user, unless `CHARACTERS=delete`. Records of an administrator acting as one of those characters |
 | membership-service | The person's profile, their list of games, and the games they run, for everyone in them: lets-roll can't resend a game whose GM is gone. It refuses, deleting nothing, while a game someone else runs still names the person | |
 | encounter-builder-api | `OWNER#` modules with their chapters, encounters and map images; `GM#` runs with their play state, and those runs' `LRGAME#` pointers, a migrated game's `DEFAULT` one included | |
 | party-treasure-api | Parties they run (§5 says which), at once and not after the usual 30 days; their `USER#` rows; their id on characters in other people's parties | The characters and the party's items |
 | dice-service | `USER#` rows (rolls, luck, webhook, dice), and each of those dice's own rows and statistics | Fairness totals, which name nobody, and the statistics of a die they released earlier, which nothing links to them. Rolls expire by themselves after 90 days, and the policy gives that number; luck counts never do |
 | monster-lab | Their creatures, shared ones included, and reports about those | Copies of a shared creature in other people's encounters and games, which may carry the author's "Credit as" name (below) |
-| report-service | **Built:** `DELETE /people/{sub}/reports`. A copy of a person's reports isn't | |
+| report-service | Their reports and pictures, and the block on their sending more, if they have one. Two admin calls: `DELETE /people/{sub}/reports` and `DELETE /blocks/{sub}`. `cmd/person` only reads: it prints the copy, and says whether there is a block | |
 | Mixpanel | The person's profile and events, through Mixpanel's own deletion request | |
 
 wyrd and the rules data API keep nothing by person, as far as I found: only reports of bad names or bad data.
@@ -51,10 +51,10 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 
 1. **Check who's asking.** A mail's From line can be forged. Write to the address on the account and wait for an answer from there. Never act on the first mail alone.
 2. **Ask about games they run** (§5), and whether they want a copy. Any hand-over is finished before the next step.
-3. **List everything** in every app. Send the copy if they asked for one. Show Devon the counts and ask.
+3. **List everything** in every app. Send the copy if they asked for one. Two apps list pictures without including them: download `<issuer>/avatars/<id>.png` for auth-service, and give report-service's command `-pictures <new folder>`. Both have to be done before anything is deleted. Show Devon the counts and ask.
 4. **auth-service first,** so nobody can sign in and make more. Wait 15 minutes for the tokens already out to expire.
 5. **Then lets-roll,** which resends the games they only play in without them. Keep the `games_deleted` it prints: party-treasure-api needs them, as `-games` (§5). **Then the other apps,** in any order.
-6. **List again.** Every app should find nothing.
+6. **List again.** Every app should find nothing. Then run auth-service's `bin/leftover-pictures <env>`: it lists uploaded pictures that no account names, left when replacing one failed to delete the old one. `forget` can't find those, and nothing says whose they were. An upload under way can show up too, so list twice before deleting one.
 7. **Write down the sub and the date,** with no name or address, and answer the person. Delete the copy of their data. 30 days after answering, delete the mails about the request from every mailbox that privacy@ goes to, the sent ones and the bin included. Ask each person, and note that both have done it.
 
 ### Someone who was invited but never signed in
