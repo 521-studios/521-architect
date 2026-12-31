@@ -18,7 +18,7 @@ filters show, and what a pick does.
 
 ## 2. API: `GET /search?pairs=true`
 
-Without `pairs`, `/search` stays exactly as it is, both editions as separate rows. Let's Roll's condition picker needs
+Without `pairs`, `/search` stays as it is (but for the limit on `q`, section 2), both editions as separate rows. Let's Roll's condition picker needs
 that. `/search/suggest/unified` also stays until no app calls it.
 
 | Parameter | |
@@ -61,10 +61,12 @@ that. `/search/suggest/unified` also stays until no app calls it.
   too. A pair inside a group counts once (Orc Brute is a monster, its remaster an NPC). Never add groups up: a pair can
   cross two of them. A type can be in one group only, otherwise it's a 400.
 - **No query and no filter** lists everything by name.
-- **400** for `counts` without `pairs`, a `limit` over 100 with `pairs`, a `q` of more than 50 words with `pairs` (each
-  word costs time, and 4,000 of them took 79 seconds), or a level bound that isn't a whole number.
+- **400** for `counts` without `pairs`, a `limit` over 100 with `pairs`, or a level bound that isn't a whole number.
   `level` and the bounds together both apply. `total` is right on every page, also past the end. `pairs` on an index
   without entry ids is a 503.
+- **400 for a `q` over 200 characters**, on every search route, with or without `pairs`. It counts characters, not words,
+  because the index and the handler split words differently. The longest name has 83. Search boxes should set
+  `maxlength="200"`.
 
 Tried on an index of data `9c6c4249`: most queries take under 20 ms, and the widest ("a", or everything) about 140 ms,
 and the same again for `counts`. Counts equal the totals of the same types alone, and pages don't overlap. The method: find the matching rows
