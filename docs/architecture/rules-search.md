@@ -61,7 +61,8 @@ that. `/search/suggest/unified` also stays until no app calls it.
   too. A pair inside a group counts once (Orc Brute is a monster, its remaster an NPC). Never add groups up: a pair can
   cross two of them. A type can be in one group only, otherwise it's a 400.
 - **No query and no filter** lists everything by name.
-- **400** for `counts` without `pairs`, a `limit` over 100 with `pairs`, or a level bound that isn't a whole number.
+- **400** for `counts` without `pairs`, a `limit` over 100 with `pairs`, a `q` of more than 50 words with `pairs` (each
+  word costs time, and 4,000 of them took 79 seconds), or a level bound that isn't a whole number.
   `level` and the bounds together both apply. `total` is right on every page, also past the end. `pairs` on an index
   without entry ids is a 503.
 
