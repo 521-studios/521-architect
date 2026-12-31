@@ -34,6 +34,12 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 - **Notes on a value.** A number or an item can carry notes, such as "+1 vs. magic". A standing note is a `set` on the value's `notes`. A `bonus` with `on: roll` puts its `note` in the value's `modifiers`, where stat blocks already show "+2 vs. …".
 - **Several edits in a row to the same number are one step.** The screen PATCHes the last step instead of appending a new one.
 - **Undo and redo** cover step edits, switches and deletes. In v1 the SPA keeps that history in memory only; the server stores just the current steps.
+- **A creature can switch between its legacy and its remastered version** (`017w7`, Devon, 2026-12-31). The steps stay, and replay on the other base.
+  - `PATCH /creatures/{id}` takes `base`, on its own or with `name` and `params`, in one write. The new base must be the counterpart: either entry's `alternate_link` names the other (some link one way only), compared by game-obj and AoN id, and it may cross monsters and NPCs. Anything else is a 400, and so is a creature with no published base. If the rules API can't be reached to check, it's a 503 and nothing is saved.
+  - `params` is `{ "<step id>": <new params> }`, checked as a step's PATCH checks them. The screen uses it to move Elite and Weak to the new edition's version (§5). Other templates stay as picked.
+  - A step that doesn't fit waits, as always. The screen asks first, naming the steps that apply now and wouldn't after.
+  - The name follows only if the GM never changed it. Undo is the same call with the old base, name and params.
+  - Copies already placed in an encounter or a game don't change.
 - **Built from scratch:** `base` is null, and the first step is `roadmap`, which fills in the starting numbers.
 
 ### Step kinds (v1)
@@ -45,7 +51,7 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 | `bonus` | `target` (JSON Pointer, list items as `@<lab-id>`), `amount`, `on` = `value` or `roll`, `note?` | 521-engine |
 | `set` | `target`, `value` | 521-engine |
 | `add` / `remove` | `section`, `item` (hand-written) / `target` (`@<lab-id>`, as for `bonus`) | 521-engine (`hfw3`) |
-| `equip` / `unequip` | `item` (catalog or composed ref), `replaces?` (a Strike's lab-id) / `target` (a gear entry's lab-id) | 521-engine; cascades to Strikes, AC, speed (`o3q0`, encounter-lifecycle-bridge.md) |
+| `equip` / `unequip` | `item` (catalog or composed ref; stored as below), `replaces?` (the lab-id of a Strike, or of armor's or a shield's gear entry) / `target` (a gear entry's lab-id) | 521-engine; cascades to Strikes, AC, speed (`o3q0`, encounter-lifecycle-bridge.md) |
 | `training` | `skill` or `perception`, `rank` | 521-engine |
 | `level` | `by` (a difference, ±n), `mode` = `keep` or `move` (§3) | 521-engine with the by-level tables |
 | `roadmap` | `road_map`, `toughness`, `level` | 521-engine with the by-level tables |
@@ -60,6 +66,10 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
   - Licence and mixing come from `from` (§5). The picker first offers the donor's same-edition counterpart through `alternate_link` (h1hn.47). 1,797 of 4,563 published creatures have one. Without a link, the borrow goes ahead with no warning.
   - Donors are published creatures only: a Lab or community creature has no catalog entry for `from`. Borrowing a duplicate (darkvision onto a creature that has it) appends a second entry, and the picker warns.
   - **The full merge** (several parts, or a whole second creature) is a set of these `add` steps sharing a `group` (monster-lab-abilities.md §2), so it's one entry in the history and switches off whole. Single borrows stored now are groups of one.
+- **Runes on armor and shields** (`lnymc`, decided 2026-12-31, not built). An `equip` step may carry `runes` and a `material` beside its item's `game_id`, `version` and `name`. Each is a ref of the same kind plus what a gear line holds: `grade?`, and `choices?` on a rune.
+  - **Web and service compose the item the same way:** the published item, then each rune in order, then the material, through pfsrd2-data-api's `/entries/{item}/apply/{effect}`. The engine gets the finished item. One the API refuses makes the step fail, with its reason.
+  - **Changing the runes on armor or a shield the creature has is a swap for the same item** (`replaces`), so AC and saves move by the difference. It isn't a name change, as it is for a weapon: taking armor off reads its runes from the line's name, so a suit that was only renamed would take off AC it never gave.
+  - **Each rune's and material's book is credited,** and counts towards "mixed" (§5).
 - **`template` uses the ContentRef spec shape** (content-ref.md, Kinds): `{kind:"template", id, on, v:1, params:{game_id, version, name, selections?}}`. EB still writes the legacy `{template_game_id, template_name}`, and lets-roll's `ResolvedCreature` reads only that today. Teaching it the spec form is h1hn.7's lets-roll part, and it must ship before the Lab hands any ref to EB.
 - **Elite and Weak are ordinary `template` steps** and run in stack order through `/templates/apply`, like any other template. The design sketch applied them last and allowed only one; stack order is more consistent, and monster-lab agrees. 521-engine to confirm (h1hn.5).
   - **A family or another template goes under Elite and Weak** (5fixa, not built yet). Elite and Weak change a finished creature's numbers, so an ability a family adds after them misses their +2 to its DC and +2 or +4 to its damage. The app puts the new step just before the first Elite or Weak in the list, switched on or off: one that's off may be switched on again later (`eo0q9`). One that came with a printed option stays where it is, and the new step goes at the end. The engines still run steps in the order given, and saved creatures keep theirs.
@@ -174,6 +184,7 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
   - `GET /creatures/{id}/replay?until=<step>` (before and after, for the stack view);
   - `GET /creatures/{id}/ref` (the EB hand-off, §6).
   - Every write replays and returns the creature. Saves happen as you change: there's no Save.
+  - `POST /creatures` also takes `steps` and `copy_of`, for a creature made in the browser (§5.1).
 - **Scopes:** `ml.read` and `ml.write` for user tokens and PATs (public-api.md; added to auth-service's `userScopeApps`, h1hn.3). There's an OpenAPI spec.
 - **Public and community:** decided by Devon on 2026-12-23 (h1hn.8, h1hn.9). Any creature can be shared, carrying its base's licence. A shared creature is listed and readable by anyone. There's a Report button, Devon can hide a creature, and its author can withdraw it. Placed copies stay as they are. See lab-creatures-elsewhere.md §5.
 - **Editions and licences** (h1hn.31; mixing allowed by Devon on 2026-12-24, h1hn.44, and sharing a mixed creature on 2026-12-30, `0zatt`, not built yet). A creature's edition is its base's, or the road map's `edition` for one built from scratch: Remastered (ORC, crediting GM Core) or Legacy (OGL, crediting the Gamemastery Guide).
@@ -196,6 +207,40 @@ Skills and Perception carry a `rank` (untrained, trained, expert, master, legend
     2. **What is under which licence,** as one more section, only on a mixed creature. It has a part per licence, "Under the ORC License" and "Under the Open Game License", each listing its pieces with their books: the base, and each applied piece that brings a licence. None of it has a `license` key, which marks a whole licence. Replay writes it fresh each time from the same pieces that decide mixed, so switching a step off takes its name out. A creature that arrives already mixed (`base.json`, or a Lab copy) keeps the names in its own section, and new ones join them; if it has none, it's named as a whole under both.
     3. **The owner's copyright line,** in both licences, when it's shared (built: monster-lab #30).
     - The Sharing panel says that both licences apply and which pieces are under which. It's information, not a fault to fix.
+
+### 5.1 Without a sign-in: creatures kept in the browser (`2kxzn`, Devon, 2026-12-31)
+
+Signed out, the Lab's site is one more host (labs.md §4): it runs the editor with `hostStore`, works creatures out with `POST /replay`, and keeps them in `localStorage`. The server stores none of it.
+
+**What is stored.** One key per creature, so two tabs on two creatures never overwrite each other:
+
+```
+monsterlab.creature.<ULID> = {
+  format: 1,                     # of this record
+  id, name, base, steps,         # what the replay takes; steps carry their own v
+  updated, rev,                  # rev goes up by 1 on each save
+  summary: { level, traits, size, mixed }   # for the list; from the last replay
+}
+```
+
+- **No finished block.** Opening one replays it, so it always shows current rules. The list needs only `summary`, so it sends nothing.
+- **Reading it later.** `format` goes up only when an older reader would get it wrong. A release reads every format up to its own, and writes its own at the next save. A record that is newer, or that can't be read, is listed as such and left alone. The Lab never deletes or overwrites what it can't read.
+- **It's saved at the change,** when `hostStore` first reports it (`pending`), before the server answers. So a closed tab, an outage or a 429 loses nothing. If the server refuses the change, the last finished record is saved back.
+- **Two tabs on one creature:** a save first reads the stored `rev`. If it has moved, nothing is written: the tab says that the creature changed in another tab, and shows that version.
+- **No room, or storage is off:** say at once that the change isn't saved, and offer the PDF. Never fail quietly.
+- **Browsers clear storage on their own.** Safari does after about a week without a visit. The notice says that the browser may delete the creatures, not only the GM. The Lab also calls `navigator.storage.persist()`, which some browsers honour.
+
+**Keeping them apart from an account** (521-Auth's rules, on the ticket): only creatures made signed out go in the browser. Where a creature lives is fixed when it's made. Browser ones open at `?local=<id>`, never `?c=`. An account's creatures, list and name never go in browser storage, even when a sign-in runs out.
+
+**Copying them on sign-in.** The site lists them by name, unticked, as made in this browser. For each one ticked, it sends `POST /creatures` with `{ name, base, steps, copy_of: "<browser id>" }`:
+
+- The server checks the steps as `/replay` does, sets the owner, and replays. It trusts nothing else.
+- **A retry makes no second copy.** With `copy_of`, the new creature's id is a hash of the owner, `copy_of`, name, base and steps, in ULID form. If the owner already has a creature with that id, the server returns it (200) and writes nothing. If the browser's one was changed since, the hash differs, so it's a new creature and no work is lost.
+- The browser's one is removed only after the server has answered for it, and only if the person chose that. It checks `rev` first: one changed since it was sent stays.
+
+**Limits.** `/replay` is open to anyone: 300 per 5 minutes per address, a 128 KB body, 12 seconds each. A change is one replay, so five GMs behind one address can each make a change every 5 seconds. That's enough. At the limit the creature stays saved in the browser, and the page says that the numbers will catch up in a few minutes. Signed-in and signed-out people share the service's 50 requests at once. If its alarm ever shows crowding, `/replay` gets its own function.
+
+**Logs** never hold a creature's name or text, in Monster Lab or in pfsrd2-data-api: only the kind of step, published ids and the status. A test sends a marker word and looks for it in both.
 
 ## 6. Hand-off to Encounter Builder
 

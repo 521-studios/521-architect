@@ -117,5 +117,6 @@ Characters in other people's games stay, with no owner, as they do today. If the
    - what the policy says about an administrator acting as someone is true of Let's Roll too. It says a reason is given, it ends within an hour, and the record is kept for a year. That is auth-service. Let's Roll asks for no reason, nothing ends a session on its own, and its records are never deleted (`oh8o9.5`);
    - Monster Lab's share form says that copies may keep the credit name (§3; `oh8o9.3.10`);
    - privacy@521studios.com reaches us (`oh8o9.4`);
+   - Monster Lab works without a sign-in (`2kxzn`), or the policy's line about it comes out, and no log quotes a creature: not Monster Lab's, not pfsrd2-data-api's (monster-lab.md §5.1);
    - "Report a problem" is live (`tpp4w`), or the policy's lines about it come out;
    - Devon has approved the words, and everyone named in it has agreed to be.
