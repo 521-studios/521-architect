@@ -171,19 +171,33 @@ Everything in an open module can be read: GM notes, secrets, what's behind each 
 
 Runs, comments and the guest list never show, as for any guest (§2).
 
+### Two licences, side by side
+
+**The story is CC BY 4.0 and the game rules are ORC.** They can't both be CC BY:
+
+- **Rules built on ORC rules must go out under the ORC License, with no other terms on them** (its section II.b). Its official answers say ORC material can't be put under CC BY. So a creature, hazard, item or rule the owner made or changed for Pathfinder is ORC. So are checks, DCs and effects typed into a room's text.
+- **What the ORC calls Reserved Material stays the author's,** to offer under other terms (sections I.h and V.a): story, characters, places, names, read-aloud text, maps and pictures. That's the part under CC BY.
+- **Where the line is unclear, the ORC's own definition decides** (section III.c). Nobody has to mark each sentence.
+- **OGL content stays under the OGL.** Its section 2 allows no other terms on it, section 8 wants it clearly marked, and section 10 wants the whole licence text included. **Our example should have none.** The Open box warns about each such piece.
+
+Sources: [the ORC License and its answers document](https://azoralaw.com/orclicense/), read 2026-12-31. This is our reading, not a lawyer's.
+
 ### What the owner confirms
 
 The box won't open the module until these are filled in or ticked:
 
 - **The name to credit,** typed for this. Strangers see it, so it starts empty and doesn't take the name typed for guests. For our example it's "Devon Jones, 521 Studios", and the page writes the "By".
-- **What isn't the owner's.** The box shows the licences page (below), which lists the rules content and Monster Lab creatures by itself. The owner adds by hand what it can't find: each with a name, its licence and its credit line.
-- **The licence, with this text to tick:**
+- **The names that are the owner's own:** the main characters, places and groups in the story. The ORC notice has to name them (below).
+- **Other people's work.** The box shows the licences page (below), which finds the books and Monster Lab creatures by itself. The owner adds by hand what it can't find: each with a name, its licence and its credit line.
+- **The licences, with this text to tick:**
 
-> I'm publishing my text, maps and pictures in this module under Creative Commons Attribution 4.0 (CC BY 4.0). Anyone may copy them, change them, share them and sell them, as long as they credit me.
+> The story, characters, places, descriptions, maps and pictures in this module are published under Creative Commons Attribution 4.0 (CC BY 4.0). Anyone may copy them, change them, share them and sell them, as long as they credit me.
 >
-> **I can't take this back.** If I close or delete the module, people who already have it can keep using it under this licence.
+> The game rules, including creatures and hazards I made or changed, are under the ORC License (or the OGL where listed). Anyone may use those too, and sell what they make with them, under that licence's terms.
 >
-> Everything in this module is mine to license this way, except what's listed under "Not covered by this licence". That stays under its own licence, and I've checked that the list is complete.
+> **I can't take this back.** If I close or delete the module, people can keep using what was published, under these licences.
+>
+> Everything here is mine to publish this way, except the work of others listed on the licences page. That stays under its own licence, and I've checked that the list is complete.
 >
 > This also covers what's added while the module is open, by me or by anyone I let write in it. I have their agreement.
 
@@ -191,7 +205,7 @@ The box won't open the module until these are filled in or ticked:
 
 The module stores when the text was ticked and which version of it. If the text changes later, modules already open keep the version they were opened with.
 
-While a module is open, its Share box says so when the owner gives someone the Write level: "This module is open to everyone. What they write is published under CC BY 4.0. Ask them first."
+While a module is open, its Share box says so when the owner gives someone the Write level: "This module is open to everyone. What they write is published too, for anyone to use and sell. Ask them first."
 
 A module whose content isn't all remastered shows a warning that names each legacy piece. It doesn't stop the owner. (Devon's rule for the first example is Pathfinder 2e, remastered.)
 
@@ -199,15 +213,24 @@ A module whose content isn't all remastered shows a warning that names each lega
 
 Encounter Builder shows no licence for the content in a module today. A published one needs it, so an open module, and any copy of one, gets a page **"Licences and credits"**, linked from the module's front page:
 
-1. **The author's own part:** "*<module>*. By <name>. Text, maps and pictures: CC BY 4.0", with a link to https://creativecommons.org/licenses/by/4.0/. For our example the name reads "By Devon Jones, 521 Studios".
-2. **"Not covered by this licence":** everything below stays under its own licence.
-   - Every Monster Lab creature, the owner's own included, with its maker's credit and licence (ORC or OGL).
-   - What the owner listed by hand.
-   - The rules content: each licence once (ORC, OGL), with the credit lines of every book the module uses. Every published entry carries its `license`, and so does a Monster Lab creature. The page gathers them when it's opened, so it follows the module as it stands. Monster Lab's `licence.js` already reads this shape.
-     - It reuses the entries the module's front page has already fetched, and fetches the rest: items made from a base, creatures' gear, templates, and creatures on random tables. An entry that can't be fetched is named on the page, never left out quietly.
-     - **Rules text typed into a room isn't linked to an entry,** so the page can't find its book. The owner adds those books by hand in the Open box, in the same list.
-     - **If anything is under the OGL, the page includes the whole licence text.** The OGL's section 10 requires a copy of it with the content. Every OGL entry already carries the full text in its `license`, so the page takes it from there, once. An ORC notice points to its licence instead.
-3. **Credits of what it was copied from.** A copy keeps the author's line, with the licence and its link, in a new field, `credits`, which its owner can't remove, as in Monster Lab ([monster-lab.md §5.2](monster-lab.md)). It goes along when the copy is copied or shared. Along a chain each author appears once, oldest first: an exact repeat is dropped. What was listed by hand is copied too. The copy's page says "Based on *<module>*. By <name>, CC BY 4.0. This copy may have been changed.", because the licence asks for changes to be marked. It claims no licence for what the copy's owner adds: that's theirs.
+1. **Story and pictures.** "The story, characters, places, descriptions, maps and pictures are CC BY 4.0. The game rules, including creatures and hazards the author made or changed, are under the ORC License (or the OGL where listed)." Then the credit: "*<module>*, © <year>, by <name>", with a link to https://creativecommons.org/licenses/by/4.0/. For our example the name reads "by Devon Jones, 521 Studios".
+2. **Game rules: the ORC notice,** with the four parts the ORC License requires (section III):
+   - **ORC Notice,** word for word: "This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein." With a link to https://azoralaw.com/orclicense/.
+   - **Attribution:** "This product is based on the following Licensed Material:", then the full credit line of every book and Monster Lab creature under the ORC. An entry's own "Attributing us" line counts as one of them, so Pathfinder Open Reference is credited too. Then "If you use our Licensed Material in your own published works, please credit us as follows: *<module>*, © <year>, by <name>."
+   - **Reserved Material:** "Reserved Material elements in this product include, but may not be limited to: <the names the owner typed>, and all elements designated as Reserved Material under the ORC License. The author also offers their own Reserved Material under CC BY 4.0. This doesn't change the licence of the game rules."
+   - **Expressly Designated Licensed Material:** "None."
+3. **Other people's work:** what the owner listed by hand, each with its licence and credit. If anything is under the OGL, it's named here piece by piece, with its books' credit lines and the whole licence text, once. Every OGL entry already carries that text in its `license`.
+4. **What it was copied from,** on a copy only (below).
+
+**Where the lines come from.** Every published entry carries its `license`, and so does a Monster Lab creature. The page gathers them when it's opened, so it follows the module as it stands. Monster Lab's `licence.js` reads this shape, but its `booksIn` gives only the books' names and skips "Attributing us". This page needs the full lines.
+
+- It reuses the entries the module's front page has already fetched, and fetches the rest: items made from a base, creatures' gear, templates, and creatures on random tables. An entry that can't be fetched is named on the page, never left out quietly.
+- **Rules text typed into a room, and creatures made in Encounter Builder, aren't linked to a book.** The owner adds those books by hand in the Open box. A book listed under the ORC goes into the notice's Attribution, any other into part 3.
+
+**Copies.** A copy keeps the author's line, with both licences, their links and the names typed, in a new field, `credits`, which its owner can't remove, as in Monster Lab ([monster-lab.md §5.2](monster-lab.md)). It goes along when the copy is copied or shared. Along a chain each author appears once, oldest first: an exact repeat is dropped. What was listed by hand is copied too.
+
+- The copy's page says "Based on *<module>*, © <year>, by <name>. Story and pictures CC BY 4.0, game rules ORC. This copy may have been changed." CC BY asks for changes to be marked. The same line goes into the copy's ORC Attribution.
+- **What the copy's owner adds:** their story and pictures are theirs, and the page claims no licence for them. Game rules they add are under the ORC License when they share the copy, because they're built on ORC rules, and the page says so. They're credited as "the owner of this copy": the ORC allows an anonymous credit.
 
 Paizo's own setting, names and art aren't covered by the ORC. An example should avoid them, or it needs Paizo's Community Use notice first (`inm2a`).
 
@@ -223,7 +246,7 @@ Paizo's own setting, names and art aren't covered by the ORC. An example should 
 - **Two steps, after sharing's steps 1 and 2:**
   1. **Signed in:** opening and closing, what the owner confirms, "Licences and credits", the list for signed-in people, copying with `credits`.
   2. **Signed out:** the routes with no token and the web's third state (both below).
-- **On the module:** `open: { at, credit, licence, terms }`, where `licence` is `CC-BY-4.0` and `terms` is the version of the text ticked; `not_covered`, the list made by hand (`name`, `licence`, `credit`); and `credits` on copies. **A list row:** `OPEN` / `MODULE#<id>`, written and removed in the same transaction. It's read to make the list, so nothing is scanned.
+- **On the module:** `open: { at, credit, licence, reserved, terms }`, where `licence` is `CC-BY-4.0` (the story and pictures), `reserved` is the names typed and `terms` is the version of the text ticked; `others_work`, the list made by hand (`name`, `licence`, `credit`); and `credits` on copies. The rules' licence isn't stored: it follows from the content. **A list row:** `OPEN` / `MODULE#<id>`, written and removed in the same transaction. It's read to make the list, so nothing is scanned.
 - **Access:** `ModuleAccess` answers `read` for everyone, signed in or not, when `open` is set. Someone's own higher level wins. It also says how they got it: owner, guest, or only because it's open. Three places need that:
   - **Invites** treat only an owner or a guest as already having the module. Otherwise nobody could accept an invite to an open one, and they'd lose it when it closes.
   - **The name shown:** someone who is there only because it's open gets `open.credit`, never `owner_name`, which was typed for guests.
@@ -237,7 +260,7 @@ Paizo's own setting, names and art aren't covered by the ORC. An example should 
 
 ### Turning it off
 
-The owner closes it, and it's gone at once for everyone who hasn't copied it. Copies stay, with their credit, and the licence can't be withdrawn from anyone who has the module. Deleting the module or the owner's account does the same. A picture someone saved the address of can last up to an hour in the cache after it's deleted, and as long as the module exists if it's only closed.
+The owner closes it, and it's gone at once for everyone who hasn't copied it. Copies stay, with their credit, and neither licence can be withdrawn. Deleting the module or the owner's account does the same. A picture someone saved the address of can last up to an hour in the cache after it's deleted, and as long as the module exists if it's only closed.
 
 ### Cost
 
@@ -253,5 +276,5 @@ The policy needs no change while only admins can open one: it's our own name on 
 
 1. **Who can open a module to everyone:** only the two admins.
 2. **Reading without signing in:** yes, as a second step after signed-in reading. Copying needs an account.
-3. **The licence for the example's own text and maps:** CC BY 4.0, which also lets others sell it. Devon chose it over BY-NC 4.0.
+3. **The licence for the example's own text and maps:** CC BY 4.0, which also lets others sell it. Devon chose it over BY-NC 4.0. It covers the story, descriptions, maps and pictures. The game rules are ORC, because the ORC License requires it. The text the owner ticks goes to Devon before it's built.
 4. **The credit:** "By Devon Jones, 521 Studios".
