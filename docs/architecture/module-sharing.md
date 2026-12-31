@@ -46,7 +46,7 @@ Devon, 2026-12-31:
 - **At most 20 people and open invites for each module.**
 - **Names are typed, never looked up.** auth-service has no names, and membership-service has usernames only for people in a Let's Roll game. No answer carries another person's `sub` or email. The owner's list names each member by an id made for that module.
 
-There is no public link and no page that lists shared modules. A module can hold text from a published adventure, so it goes only to people the owner chose. The Share box says: "Only share what you have the right to share. People you invite can make their own copy, and share that."
+Sharing has no public link. A module can hold text from a published adventure, so it goes only to people the owner chose. Example modules open to everyone are a separate thing, for admins only: §11 (proposed). The Share box says: "Only share what you have the right to share. People you invite can make their own copy, and share that."
 
 ## 4. Making a copy
 
@@ -146,7 +146,82 @@ Each step offers only the levels that work. The API goes out before the web in e
 
 ## 10. Not planned
 
-- Public modules, or a link that anyone can use.
+- Anyone but an admin opening a module to everyone (§11), or a link that anyone can use.
 - Running someone else's module without a copy.
 - Handing a module to a new owner: they make a copy.
 - Picking a guest from the people in your Let's Roll games. membership-service could answer that later, if links turn out to be a nuisance.
+
+## 11. Example modules, open to everyone (proposed, `r8kxw`)
+
+Devon, 2026-12-31: "I want to be able to mark a module as shareable to anyone, so it's there as something people can copy as an example adventure."
+
+**In short:** an admin opens one of their own modules to everyone. It appears under "Example adventures" in Encounter Builder. Anyone can read it, and anyone signed in can make their own copy, which they edit and run. It needs step 1 (§7) and nothing after it.
+
+### Who can open one
+
+**Only an admin, and only their own module.** An open module is published by our site, so one of us must have looked at it. An admin is someone with the `admin` role on auth-service, which the sign-in token carries. Encounter Builder checks it as Monster Lab does. A personal token or an admin token carries no roles, so a script can't open one.
+
+Opening it to every owner needs a report button, a way for an admin to take one down, and rules on what may be published. That's not planned until someone asks.
+
+### Open a copy, not the one you play
+
+Everything in an open module can be read: GM notes, secrets, what's behind each door. **The owner's own players can find it too.** Changes also show at once. So the Open box suggests making a copy first ("Make a copy to open"), and tidying that. It's a suggestion; opening the module itself works.
+
+Runs, comments and the guest list never show, as for any guest (§2).
+
+### What the owner confirms
+
+The box won't open the module until these are filled in or ticked:
+
+- **The name to credit,** typed for this. Strangers see it, so it starts empty and doesn't take the name typed for guests.
+- **"I wrote this text and drew these pictures, or have the right to publish them here."** No text, maps or art from a published adventure.
+- **The licences page has been read** (below). It says which books the module draws on.
+
+A module whose content isn't all remastered shows a warning that names each legacy piece. It doesn't stop the owner. (Devon's rule for the first example is Pathfinder 2e, remastered.)
+
+### Licences and credits
+
+Encounter Builder shows no licence for the content in a module today. A published one needs it, so an open module, and any copy of one, gets a page **"Licences and credits"**, linked from the module's front page:
+
+1. **The author's own part:** "*<module>* by <name>", and what others may do with it (question 3 below).
+2. **The rules content:** each licence once (ORC, OGL), with the credit lines of every book the module uses. Every published entry carries its `license`, and so does a Monster Lab creature. The page gathers them when it's opened, so it's always right for the module as it stands. Monster Lab's `licence.js` already reads this shape.
+3. **Credits of what it was copied from.** A copy keeps the author's line in a new field, `credits`, which its owner can't remove, as in Monster Lab ([monster-lab.md §5.2](monster-lab.md)). It goes along when the copy is copied or shared.
+
+Paizo's own setting, names and art aren't covered by the ORC. An example should avoid them, or it needs Paizo's Community Use notice first (`inm2a`).
+
+### Where people find it
+
+- **Signed in:** "Example adventures", below the person's own modules and "Shared with you". With no modules yet, it comes first, in place of "No modules yet" alone: that's when an example helps most.
+- **Signed out:** the same list on the first screen, and the module opens to read. "Make my own copy" asks them to sign in, and carries on afterwards. A copy kept only in the browser isn't planned: the pictures belong to an account.
+- The page has an address that can be sent to someone.
+- Reporting a problem with one uses the "Report a problem" button. An admin reads those already.
+
+### How it's built
+
+- **On the module:** `open: { at, credit }`, and `credits` on copies. **A list row:** `OPEN` / `MODULE#<id>`, written and removed in the same transaction. It's read to make the list, so nothing is scanned.
+- **Access:** `ModuleAccess` answers `read` for everyone, signed in or not, when `open` is set. Someone's own higher level wins. So every read route works unchanged, and every other route still refuses.
+- **Signed out:** only the module's read routes and `GET /api/app/examples` take a request with no token. A token that's refused is still refused, as in Monster Lab. One test walks every route with no token: only these answer, and only for an open module.
+- **The copy's last check** (§4) accepts a module that's still open, besides a member.
+- **No answer carries the owner's `sub`,** and nobody appears on the guest list, so the owner doesn't learn who read or copied it.
+- **In the browser,** "without signing in" means the local store today. An open module has to read from the server there. That's the largest piece of the web work.
+
+### Turning it off
+
+The owner closes it, and it's gone at once for everyone who hasn't copied it. Copies stay, with their credit. Deleting the module or the owner's account does the same. A picture someone saved the address of can last up to an hour in the cache after it's deleted, and as long as the module exists if it's only closed.
+
+### Cost
+
+Each copy has its own pictures (§4), so deleting the original can't break it. A copy costs some S3 storage and a few hundred writes. An example should be small: a few chapters, not 300 rooms. Copies made while signed in are no more than someone can store today by making modules, so there's no limit in the first version. Log each copy of an open module with its id, so we can see how often it happens.
+
+Reading while signed out costs one Lambda call for each list. If someone abuses it, CloudFront can cache those answers for a minute, since they're the same for everyone.
+
+### Privacy policy
+
+The policy needs no change while only admins can open one: it's our own name on our own module. A person who copies one has an ordinary module.
+
+### Questions for Devon
+
+1. **Who can open a module to everyone?** Recommended: only the two admins.
+2. **Can people read one without signing in?** Recommended: yes, and copying needs an account. Signed-in readers come first, and signed-out ones as a second step.
+3. **What may people do with the example's own text and maps?** Recommended: Creative Commons BY-NC 4.0: copy it, change it and share it with credit, but not sell it. The other choices are BY 4.0, which also lets them sell it, or "for your own games only".
+4. **Under what name?** Recommended: "521 Studios", so no person's name is needed.
