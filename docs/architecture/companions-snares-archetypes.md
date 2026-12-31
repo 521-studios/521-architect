@@ -58,9 +58,12 @@ These need `saving_throw` and `damage` on the record (PFSRD2-Parser-lit9). Until
 A companion has its own attributes, ranks, Hit Points, Strikes and level, and it "calculates its modifiers and DCs just as you do" (p. 206). So it's **a second build with the same engine code**, not more nodes on the owner. Both would otherwise need nodes called `ac` and `skills.stealth`.
 
 - **The answers stay with the owner.** The companion's type, size, name, advancement and barding are ordinary choices on the owner's records, saved in the owner's steps. There's one file, one undo history and one export.
-- **A record can carry rules for the companion,** in a block named `companion` with its own `nodes` and `effects`. The owner's build collects them. When it's done, the engine builds the companion from a companion root record plus those blocks.
-- **Values go one way:** the owner's level and switches go to the companion. Nothing the companion works out comes back, so there can be no loop.
-- **Every part still has a source.** The companion's `explain()` names the owner's application that brought each part, so tapping a number, crossing out, red and blue all work as on the owner.
+- **A record can carry rules for the companion,** in a block named `companion` with its own `nodes` and `effects`. The owner's build collects them. When it's done, the engine builds the companion from a companion root record plus those blocks, each under its owner application's path.
+  - **A choice can have a `companion` block too,** with `{pick}` filled in. `size` needs it, because its effect is on the companion.
+  - **Marks come from the owner.** The second build must not mark these blocks as "given". A part is red on the companion when the owner's application that brought it is red, and blue once that is approved.
+  - A homemade record may have the block. The checks on homemade records cover it, and their size limits count both builds together.
+- **Values go one way:** the owner's level and shared switches go to the companion. Nothing the companion works out comes back, so there can be no loop. The companion's stage is a node on the owner, one for each companion, because the support benefit on the owner's sheet reads it.
+- **Every part still has a source.** The companion's `explain()` names the owner's application that brought each part, so tapping a number, crossing out, red and blue all work as on the owner. A step that crosses out a companion's line, or puts barding on it, has one status: that of the build it applied to.
 
 `character.companions` is a list. An entry has the companion's name, type, stage and a `stat_block` in the creature shape, so pfsrd2-display draws it with no new block, and Encounter Builder and Let's Roll can read it.
 
@@ -88,14 +91,15 @@ The numbers are pp. 206 and 211. They come from the engine, not the data:
 - A stage taken without the one before it is marked, never blocked.
 - **Dice in the type's text follow the stage.** A support benefit or advanced maneuver that prints two values shows the one that applies, with the full text one tap away.
 - **Item bonuses count only for AC and Speed,** and at most +3 to AC. Any other is dropped, and `explain()` says why.
-- **Barding** is an `equip` step with `for`, naming the companion.
+- **Barding** is an `equip` step with `for`, naming the companion. The engine ignores `for` today and would put the barding on the owner, so no host saves it until the engine reads it.
 
 ### Hunt Prey and the hunter's edge
 
 *Animal Companion* gives a Ranger's companion Hunt Prey's benefits and your edge's (p. 127, under "Ranger"). The edge isn't written twice: the feat applies **the same edge record** to the companion.
 
 - **The 17th-level part stays off** until *Masterful Companion*. In the edge record, each line that Masterful Hunter gives is tagged `part: 'masterful_hunter'`. A level check isn't enough: Precision's own 19th-level die belongs to the edge, but its third hit belongs to Masterful Hunter.
-- **A switch belongs to one creature or to both.** "Your hunted prey" is shared, because it's the same prey: turning it on changes both blocks. "First hit in a round" is separate for each. A record says which switches are shared; the default is separate.
+- **A switch belongs to one creature or to both.** "Your hunted prey" is shared, because it's the same prey: turning it on changes both blocks. "First hit in a round" is separate for each. The companion root lists the shared ones, today only "your hunted prey"; every other switch is separate.
+  - `play()` takes the companion's own switches, damage types and conditions beside the owner's. A shared switch is offered if either creature reads it.
 - A Druid's companion gets none of this, because the feat prints it for Rangers only.
 
 ### What the companion does for you
