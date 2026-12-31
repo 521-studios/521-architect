@@ -22,7 +22,7 @@ So this is mostly a matter of finding it, plus the cases below.
 | A | Finding it | behind two clicks, and nothing says "template" | §3 |
 | B | A monster the GM wrote, or one made from scratch in the Lab | no editor and no templates | §4 |
 | C | In a run | the stat block is read-only | §5 |
-| D | A monster on a random table | the older picker, same templates, but no choices inside a template | leave for now: the API keeps no `lab_record` there |
+| D | A monster on a random table | the older picker, same templates, but no choices inside a template | §5a |
 
 ## 3. Finding it (A)
 
@@ -59,6 +59,18 @@ A run holds play state, and the module holds the monsters (modules-and-parties.m
 
 A released encounter stays read-only either way.
 
+A creature rolled from a random table stays read-only in a run too: the button finds the module's row by its id, and a table's rows have none. Change it on the table, in the module (§5a).
+
+## 5a. On a random table (D)
+
+**Decided (521-Architect, 2026-12-31, `i8je`): a table's creature keeps `lab_record`, and opens in the same editor as any other row.** The older picker and its stat tweaks go away. Only what reads old rows stays. Homebrew follows §4.
+
+- **The API checks a table row's record as it does a creature row's:** an object, at most 96 KB. The error names the table row.
+- **A stale record is found by content,** because a table's rows have no ids. A record that a save left alone is dropped when no old row of the same table had that record with that creature. A change to only the pronouns, alignment or initiative note keeps it.
+- **A rolled copy keeps the record.** Row names are built from it ("Elite Goblin Warrior"), in the pull and on the web. The copies are made on read and never stored.
+- **A late change finds its row by a key that only the web has.** Encounter Builder gives each table row one when the encounter loads or the row is added, and never saves it. After a reload the row is found by its content, and must still hold the same creature. If the row is gone, the change is dropped and the GM is told.
+- **Size:** as in §4. The 1 MiB cap on a save counts table creatures too.
+
 ## 6. Who owns what
 
 - **Encounter Builder owns the row.** It stores `lab_record` and `ref`, always written together.
@@ -71,6 +83,9 @@ A released encounter stays read-only either way.
 1. **521-Design:** the screens. Done 2026-12-28 (`6rxs.1`); each PR still goes past 521-Design.
 2. **monster-lab:** the `start` prop, then `{json}` as a base, in the editor and in `/api/ml/replay`, with the finished name.
 3. **encounter-builder:** the button (after the `start` prop), the run's button, then homebrew rows. The API's checks on `lab_record` don't change.
+   Then random tables (D, `i8je`): the API first, which keeps the record on a table's creatures, then the web.
 4. **Together on staging,** for a published monster, a homebrew one and one in a run: add Elite and one template that asks for a choice, reload, check the XP, add it to combat in Let's Roll, and check the name, HP and stat block there. Then take the template off and check that the original is back.
+
+For D, do the same with a creature on a table, and roll it in a run before adding it to combat.
 
 A and C don't wait for B.
