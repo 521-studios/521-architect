@@ -115,7 +115,7 @@ In auth-service's table:
 
 Log lines:
 - `IMPERSONATION_STARTED actor= target= client= sid=` at start, and `IMPERSONATION_EXCHANGED sid= jti=` on each exchange (zitadel's `Create` hook).
-- In prod, a metric filter on `IMPERSONATION_STARTED` with an alarm that publishes to the account's one shared alarm topic, `521studios-<env>-alarms` (Devon, 2026-12-27; auth-service #42). This uses the same pattern as `END_SESSIONS_FAILED`. Every start is rare and should be seen. The topic has no subscriber until Discord is connected (`53mv`), so until then a start raises the alarm in CloudWatch but notifies nobody.
+- In prod, a metric filter on `IMPERSONATION_STARTED` with an alarm that publishes to the account's one shared alarm topic, `521studios-<env>-alarms` (Devon, 2026-12-27; auth-service #42). This uses the same pattern as `END_SESSIONS_FAILED`. Every start is rare and should be seen. The topic posts to Discord (`53mv`, live since 2026-12-28).
 
 Apps log `act.sub` beside `sub` on every write they log, so an impersonated change can always be told from the user's own.
 
@@ -138,5 +138,5 @@ There's no entry UI in the apps. An impersonator reaches the account page throug
 
 1. **Session length: 1 hour** (lets-roll's is 8). It's short because this is for reproducing a bug, and starting again is cheap. Say if you want it longer.
 2. **Who grants the role in prod: you only**, through the CLI. Nothing carries over from lets-roll's `impersonator` user role.
-3. **Alarm on every prod start**, sent to the shared alarm topic, with no email (Devon, 2026-12-27). It notifies nobody until Discord is connected (`53mv`).
+3. **Alarm on every prod start**, sent to the shared alarm topic, with no email (Devon, 2026-12-27). It posts to Discord (`53mv`).
 4. **Targets aren't told.** lets-roll doesn't tell them either. A "recent support access" list on the target's own account page could come later if you want one.
