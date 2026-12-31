@@ -13,11 +13,12 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 
 ## 2. The command
 
-`forget -table <table> -sub <sub>` in each Go repo, beside its other commands. lets-roll has a rake task that does the same: `person:forget[sub]`, with `DELETE=yes` to delete.
+`forget -table <table> -sub <sub>` in each Go repo, beside its other commands. lets-roll has a rake task that does the same: `person:forget[sub]`, with `DELETE=yes` to delete. It runs as an ECS task, so whatever it prints goes to the service's log.
 
 - **With no other flag it only reads:** it prints every item that belongs to the person as JSON, and a count of each kind on stderr.
 - **`-delete`** removes them. It can be run again after a failure, and a second run finds nothing.
 - **It logs the sub and counts,** never an email or anything the person typed.
+- **lets-roll's copy must not go through its log** (`oh8o9.3.12`, not built yet). The staging run on 2026-12-31 put the whole copy in CloudWatch, where production keeps it for 90 days, and the count on stderr broke the JSON. So the task will send the copy to a presigned S3 upload address, given to it as `COPY_TO`, and print only counts and game ids. The address allows one upload and soon expires, so the task needs no new permission. The bucket is private and deletes its files after 7 days. **Until that's built, don't list a real person in lets-roll.**
 - **Test:** two people with data in the same table. Forgetting one leaves nothing that names them, and leaves the other's items unchanged.
 
 ## 3. What each app holds
@@ -31,7 +32,7 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 | party-treasure-api | Parties they run (§5 says which), at once and not after the usual 30 days; their `USER#` rows; their id on characters in other people's parties | The characters and the party's items |
 | dice-service | `USER#` rows (rolls, luck, webhook, dice), and each of those dice's own rows and statistics | Fairness totals, which name nobody, and the statistics of a die they released earlier, which nothing links to them. Rolls expire by themselves after 90 days, and the policy gives that number; luck counts never do |
 | monster-lab | Their creatures, shared ones included, and reports about those | Copies of a shared creature in other people's encounters and games, which may carry the author's "Credit as" name (below) |
-| report-service | Their reports and pictures, and the block on their sending more, if they have one. Two admin calls: `DELETE /people/{sub}/reports` and `DELETE /blocks/{sub}`. `cmd/person` only reads: it prints the copy, and says whether there is a block | |
+| report-service | Their reports and pictures, and the block on their sending more, if they have one. Two admin calls: `DELETE /people/{sub}/reports` and `DELETE /blocks/{sub}`. `cmd/person` only reads: it prints the copy, and says whether there is a block | A count of how many reports they sent that day, with their sub. It expires after about two days, and DynamoDB may take a few more to remove it. The copy leaves it out |
 | Mixpanel | The person's profile and events, through Mixpanel's own deletion request | |
 
 wyrd and the rules data API keep nothing by person, as far as I found: only reports of bad names or bad data.
@@ -42,20 +43,27 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 
 **Mail to privacy@521studios.com** (`oh8o9.4`) is kept in two kinds of place, and holds the person's address, name and whatever they wrote:
 - **The copy our mail service stores in S3** goes by itself 30 days after the mail arrives. The bucket isn't versioned, and the forwarder's log has no address or subject. Nothing to do by hand.
-- **The forwarded mail, and our answers,** are in the mailbox of each person it's forwarded to (two people, since 2026-12-31), until each of them deletes them: step 7 of §4.
+- **The forwarded mail, and our answers,** are in the mailbox of each person it's forwarded to (two people, since 2026-12-31), until each of them deletes them: step 8 of §4.
 - **The notice in our Discord alerts channel** says only that a mail came. It must never carry the sender, the subject or the text, or Discord would hold them too.
 
 **Pictures in S3:** a versioned bucket keeps a deleted file as an old version. 521-infra checks the buckets that hold map images and account pictures: versioning is off, or old versions expire within 35 days.
+
+**Pictures in CloudFront:** deleting the file isn't enough. CloudFront keeps account pictures and Encounter Builder's images for up to a year, and on staging both still opened after the deletion (2026-12-31). Removing or replacing a picture in the apps has the same gap, from reading the code.
+
+- **The fix is a shorter time in CloudFront** (`oh8o9.3.13`, not built yet): at most an hour for `/avatars/*` and `/maps/*`. It covers people who remove a picture themselves, and no service needs permission to clear a cache.
+- **Until then, clear them by hand:** step 6 of §4.
+- A browser that has already shown a picture can keep its own copy. We can't reach those.
 
 ## 4. Doing one
 
 1. **Check who's asking.** A mail's From line can be forged. Write to the address on the account and wait for an answer from there. Never act on the first mail alone.
 2. **Ask about games they run** (§5), and whether they want a copy. Any hand-over is finished before the next step.
-3. **List everything** in every app. Send the copy if they asked for one. Two apps list pictures without including them: download `<issuer>/avatars/<id>.png` for auth-service, and give report-service's command `-pictures <new folder>`. Both have to be done before anything is deleted. Show Devon the counts and ask.
+3. **List everything** in every app, lets-roll first: party-treasure-api's list needs its `games_to_delete`, as `-games`. Without them it misses parties linked to those games. Note the account picture's id and the ids of the Encounter Builder modules, for step 6. Send the copy if they asked for one. Two apps list pictures without including them: download `<issuer>/avatars/<id>.png` for auth-service, and give report-service's command `-pictures <new folder>`. Both have to be done before anything is deleted. Show Devon the counts and ask.
 4. **auth-service first,** so nobody can sign in and make more. Wait 15 minutes for the tokens already out to expire.
-5. **Then lets-roll,** which resends the games they only play in without them. Keep the `games_deleted` it prints: party-treasure-api needs them, as `-games` (§5). **Then the other apps,** in any order.
-6. **List again.** Every app should find nothing. Then run auth-service's `bin/leftover-pictures <env>`: it lists uploaded pictures that no account names, left when replacing one failed to delete the old one. `forget` can't find those, and nothing says whose they were. An upload under way can show up too, so list twice before deleting one.
-7. **Write down the sub and the date,** with no name or address, and answer the person. Delete the copy of their data. 30 days after answering, delete the mails about the request from every mailbox that privacy@ goes to, the sent ones and the bin included. Ask each person, and note that both have done it.
+5. **Then lets-roll,** which resends the games they only play in without them. Keep the `games_deleted` it prints: party-treasure-api needs them, as `-games` (§5). **Then the other apps,** in any order. report-service refuses for an hour after the person's last report (409 `too_recent`): try again at the `retry_at` it gives.
+6. **Clear the pictures from CloudFront,** until `oh8o9.3.13` is live: invalidate `/avatars/<id>.png` on the auth distribution, and `/maps/<module id>/*` on Encounter Builder's for each deleted module. It took about 22 seconds on staging. Then open one of each: it should answer 403.
+7. **List again,** with the same `-games`. Every app should find nothing. Then run auth-service's `bin/leftover-pictures <env>`: it lists uploaded pictures that no account names, left when replacing one failed to delete the old one. `forget` can't find those, and nothing says whose they were. An upload under way can show up too, so list twice before deleting one.
+8. **Write down the sub and the date,** with no name or address, and answer the person. Delete the copy of their data. 30 days after answering, delete the mails about the request from every mailbox that privacy@ goes to, the sent ones and the bin included. Ask each person, and note that both have done it.
 
 ### Someone who was invited but never signed in
 
@@ -100,6 +108,7 @@ Characters in other people's games stay, with no owner, as they do today. If the
 2. One full run on staging with a made-up person who has something in every app.
 3. The policy goes live, once everything it says is true:
    - every command in §3 works, and step 2 passed;
+   - lets-roll's copy stays out of its log (`oh8o9.3.12`), and a deleted picture stops opening within an hour (`oh8o9.3.13`);
    - Let's Roll sends Mixpanel only the account number and the button pressed (`oh8o9.1`), and the profiles already there are cleared;
    - **Mixpanel's support has dealt with past events.** We keep the usage history (Devon, 2026-12-30), so support is asked to take personal details out of it. Until they confirm, the policy's Mixpanel line isn't fully true;
    - what the policy says about an administrator acting as someone is true of Let's Roll too. It says a reason is given, it ends within an hour, and the record is kept for a year. That is auth-service. Let's Roll asks for no reason, nothing ends a session on its own, and its records are never deleted (`oh8o9.5`);
