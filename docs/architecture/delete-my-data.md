@@ -18,7 +18,7 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 - **With no other flag it only reads:** it prints every item that belongs to the person as JSON, and a count of each kind on stderr.
 - **`-delete`** removes them. It can be run again after a failure, and a second run finds nothing.
 - **It logs the sub and counts,** never an email or anything the person typed.
-- **lets-roll's copy must not go through its log** (`oh8o9.3.12`, not built yet). The staging run on 2026-12-31 put the whole copy in CloudWatch, where production keeps it for 90 days, and the count on stderr broke the JSON. So the task will send the copy to a presigned S3 upload address, given to it as `COPY_TO`, and print only counts and game ids. The address allows one upload and soon expires, so the task needs no new permission. The bucket is private and deletes its files after 7 days. **Until that's built, don't list a real person in lets-roll.**
+- **lets-roll's copy must not go through its log** (`oh8o9.3.12`, not built yet). The staging run on 2026-12-31 put the whole copy in CloudWatch, where production keeps it for 90 days, and the count on stderr broke the JSON. So the task will send the copy to a presigned S3 upload address, given to it as `COPY_TO`, and print only counts and game ids. The address can only write that one file, and it soon expires, so the task needs no new permission. The bucket is private and deletes its files after 7 days. **Until that's built, don't list a real person in lets-roll.**
 - **Test:** two people with data in the same table. Forgetting one leaves nothing that names them, and leaves the other's items unchanged.
 
 ## 3. What each app holds
