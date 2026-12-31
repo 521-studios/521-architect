@@ -237,7 +237,7 @@ One step answers one pick:
 
 Devon (2026-12-27): "we need to let people break the rules. We need to *note* where they broke the rules, but a GM at the table can say "yeah, you can have x"."
 
-A pick outside the list, or one whose prerequisites aren't met, is allowed and marked. This is the GM-freedom rule (521-engine docs 09 and 10). The mark stays on the sheet, in red, beside what it's about (§3). The person can add a reason to the step (`why`: "GM said yes"), which shows with the mark and never removes it. In pfsrd2-data 4,717 of 7,838 feats have a prerequisite, and it's prose ("expert in *Athletics*"), so at first the screen shows the text and checks nothing.
+A pick outside the list, or one whose prerequisites aren't met, is allowed and marked. This is the GM-freedom rule (521-engine docs 09 and 10). The mark stays on the sheet, in red, beside what it's about (§3). The person can add a reason to the step (`why`: "GM said yes"), which shows with the mark and never removes it. In pfsrd2-data 4,717 of 7,838 feats have a prerequisite, and it's prose ("expert in *Athletics*"). 521-engine reads what it can (`withPrerequisites`, engine doc 14 §4): a picked feat that lacks one gets the mark, as of the level it was taken. What it can't read, or can't be sure of, comes back as `unread`, and the screen shows it beside the feat as "not checked".
 
 ### Adding what no slot offers
 
