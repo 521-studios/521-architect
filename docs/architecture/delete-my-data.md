@@ -118,5 +118,6 @@ Characters in other people's games stay, with no owner, as they do today. If the
    - Monster Lab's share form says that copies may keep the credit name (§3; `oh8o9.3.10`);
    - privacy@521studios.com reaches us (`oh8o9.4`);
    - Monster Lab works without a sign-in (`2kxzn`), or the policy's line about it comes out, and no log quotes a creature: not Monster Lab's, not pfsrd2-data-api's (monster-lab.md §5.1);
+   - no server log holds what people type, in searches or forms: pfsrd2-data-api logs only the path (`wyng6`) and Let's Roll logs field names without values (`ippp0`), and production's CloudFront and load balancer access logs are off, as staging's are. Otherwise the policy's server-logs line has to say so;
    - "Report a problem" is live (`tpp4w`), or the policy's lines about it come out;
    - Devon has approved the words, and everyone named in it has agreed to be.
