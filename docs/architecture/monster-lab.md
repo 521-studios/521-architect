@@ -244,7 +244,7 @@ monsterlab.creature.<ULID> = {
 
 ### 5.2 Making your own copy of a shared creature (`t2ubo`)
 
-Status: **PROPOSED** (521-architect, 2026-12-31, asked for by monster-lab). It waits for Devon's yes that anyone may copy a shared creature, changes included. The button is 521-design's to review.
+Status: **ACCEPTED** (Devon, 2026-12-31), not built yet. Anyone may copy any shared creature, the author's changes included. That covers ones shared before the share form said so, and ones built from scratch. The button is 521-design's to review.
 
 The page of a shared creature gets *Make my own copy*. Signed in, the copy goes to the account; signed out, to the browser (§5.1). It's a separate creature from then on: the author's later edits, a withdrawal or a moderator hiding the source don't reach it, as with a placed copy.
 
