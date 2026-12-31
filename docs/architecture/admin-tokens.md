@@ -74,7 +74,7 @@ A longer job trades again, which writes another record. `act_as` or `reason` wit
 A token with `act` already works in the apps' PAT checks. What's missing:
 
 1. **Refuse sharing and joining** when the token has `act`: 403, `error: "not_while_acting"`. This covers the browser's impersonation too, which has the same gap today.
-   - Encounter Builder: making a module invite, and accepting one.
+   - Encounter Builder: making a module invite, and accepting one ([module-sharing.md](module-sharing.md), being built).
    - Party Treasure: making the party's invite link, and claiming one.
    - Monster Lab: sharing a creature with everyone, or changing its credit.
    - Taking sharing away stays allowed, since that may be the fix.
@@ -105,7 +105,7 @@ The record says who, when, why, which app, and whether it could write. **What wa
 2. **Each production job needs Devon's yes, through the PM.** The request names the people, the apps, read or write, and what will change. The yes covers that job and nothing found on the way.
 3. One session does the job. It doesn't pass either token to another session or a subagent.
 4. It ends the token when the job is done, and the PM checks the records against what was asked.
-5. On staging, a lane may use one for test accounts without asking. Staging holds real people's accounts too, and those follow rule 2.
+5. On staging, a lane may use one for test accounts without asking. A real person's account on staging follows rule 2.
 
 **What these rules don't stop:** every Claude on the same machine runs as the same user, so any of them could read the file during that hour. A short life, one job at a time and the record are the protection.
 
