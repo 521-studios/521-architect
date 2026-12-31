@@ -132,7 +132,7 @@ Each step offers only the levels that work. The API goes out before the web in e
 - The person's copy of their data leaves out other people's names, `sub`s and comments.
 - `forget` refuses today if a module has a run by someone else. That can't happen here either, so the check stays.
 
-**The privacy policy** needs these lines (Devon approved the words, 2026-12-31). They're published before or with step 1, and stay out of the page if it's published before sharing exists. The parts about comments go in with step 3:
+**The privacy policy** needs these lines (Devon approved the words, 2026-12-31). They're published before or with step 1, and stay out of the page if it's published before sharing exists. The last sentence, about what you wrote into the module, goes in with step 2, and the parts about comments with step 3. The draft for step 1 is infra-frontend #57:
 - Under "What you make": "If you share an Encounter Builder module, the people you invite can see everything in it, and the name you typed for them to see. They can make their own copy, change it and share it. If you're invited, the module's owner sees the name you gave, and people who can comment see it on your comments."
 - Under "Seeing, changing and deleting it": "An Encounter Builder module you've shared is deleted for everyone you invited, but copies they've made stay. In modules other people shared with you, we delete your name and your comments. What you wrote into the module itself stays."
 
