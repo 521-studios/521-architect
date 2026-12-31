@@ -186,7 +186,7 @@ Sources: [the ORC License and its answers document](https://azoralaw.com/orclice
 
 The box won't open the module until these are filled in or ticked:
 
-- **The name to credit,** typed for this. Strangers see it, so it starts empty and doesn't take the name typed for guests. For our example it's "Devon Jones, 521 Studios", and the page writes the "By".
+- **Who holds the copyright,** and **who publishes it:** two fields, typed for this. Strangers see them, so they start empty and don't take the name typed for guests. The holder is required, and the publisher may be left out. The page builds one **credit line** from them, with the year the module was opened, and the box shows it as they type. For our example: "© 2027 Devon Jones. Published by 521 Studios."
 - **The names that are the owner's own:** the main characters, places and groups in the story. The ORC notice has to name them (below).
 - **Other people's work.** The box shows the licences page (below), which finds the books and Monster Lab creatures by itself. The owner adds by hand what it can't find: each with a name, its licence and its credit line.
 - **The licences, with this text to tick:**
@@ -213,10 +213,10 @@ A module whose content isn't all remastered shows a warning that names each lega
 
 Encounter Builder shows no licence for the content in a module today. A published one needs it, so an open module, and any copy of one, gets a page **"Licences and credits"**, linked from the module's front page:
 
-1. **Story and pictures.** "The story, characters, places, descriptions, maps and pictures are CC BY 4.0. The game rules, including creatures and hazards the author made or changed, are under the ORC License (or the OGL where listed)." Then the credit: "*<module>*, © <year>, by <name>", with a link to https://creativecommons.org/licenses/by/4.0/. For our example the name reads "by Devon Jones, 521 Studios".
+1. **Story and pictures.** "The story, characters, places, descriptions, maps and pictures are CC BY 4.0. The game rules, including creatures and hazards the author made or changed, are under the ORC License (or the OGL where listed)." Then the module's name and its credit line, "*<module>*. © <year> <holder>. Published by <publisher>.", with a link to https://creativecommons.org/licenses/by/4.0/.
 2. **Game rules: the ORC notice,** with the four parts the ORC License requires (section III):
    - **ORC Notice,** word for word: "This product is licensed under the ORC License located at the Library of Congress at TX 9-307-067 and available online at various locations. All warranties are disclaimed as set forth therein." With a link to https://azoralaw.com/orclicense/.
-   - **Attribution:** "This product is based on the following Licensed Material:", then the full credit line of every book and Monster Lab creature under the ORC. An entry's own "Attributing us" line counts as one of them, so Pathfinder Open Reference is credited too. Then "If you use our Licensed Material in your own published works, please credit us as follows: *<module>*, © <year>, by <name>."
+   - **Attribution:** "This product is based on the following Licensed Material:", then the full credit line of every book and Monster Lab creature under the ORC. An entry's own "Attributing us" line counts as one of them, so Pathfinder Open Reference is credited too. Then "If you use our Licensed Material in your own published works, please credit us as follows: *<module>*. <credit line>"
    - **Reserved Material:** "Reserved Material elements in this product include, but may not be limited to: <the names the owner typed>, and all elements designated as Reserved Material under the ORC License. The author also offers their own Reserved Material under CC BY 4.0. This doesn't change the licence of the game rules."
    - **Expressly Designated Licensed Material:** "None."
 3. **Other people's work:** what the owner listed by hand, each with its licence and credit. If anything is under the OGL, it's named here piece by piece, with its books' credit lines and the whole licence text, once. Every OGL entry already carries that text in its `license`.
@@ -229,7 +229,7 @@ Encounter Builder shows no licence for the content in a module today. A publishe
 
 **Copies.** A copy keeps the author's line, with both licences, their links and the names typed, in a new field, `credits`, which its owner can't remove, as in Monster Lab ([monster-lab.md §5.2](monster-lab.md)). It goes along when the copy is copied or shared. Along a chain each author appears once, oldest first: an exact repeat is dropped. What was listed by hand is copied too.
 
-- The copy's page says "Based on *<module>*, © <year>, by <name>. Story and pictures CC BY 4.0, game rules ORC. This copy may have been changed." CC BY asks for changes to be marked. The same line goes into the copy's ORC Attribution.
+- The copy's page says "Based on *<module>*. <credit line> Story and pictures CC BY 4.0, game rules ORC. This copy may have been changed." CC BY asks for changes to be marked. The same line goes into the copy's ORC Attribution.
 - **What the copy's owner adds:** their story and pictures are theirs, and the page claims no licence for them. Game rules they add are under the ORC License when they share the copy, because they're built on ORC rules, and the page says so. They're credited as "the owner of this copy": the ORC allows an anonymous credit.
 
 Paizo's own setting, names and art aren't covered by the ORC. An example should avoid them, or it needs Paizo's Community Use notice first (`inm2a`).
@@ -246,10 +246,10 @@ Paizo's own setting, names and art aren't covered by the ORC. An example should 
 - **Two steps, after sharing's steps 1 and 2:**
   1. **Signed in:** opening and closing, what the owner confirms, "Licences and credits", the list for signed-in people, copying with `credits`.
   2. **Signed out:** the routes with no token and the web's third state (both below).
-- **On the module:** `open: { at, credit, licence, reserved, terms }`, where `licence` is `CC-BY-4.0` (the story and pictures), `reserved` is the names typed and `terms` is the version of the text ticked; `others_work`, the list made by hand (`name`, `licence`, `credit`); and `credits` on copies. The rules' licence isn't stored: it follows from the content. **A list row:** `OPEN` / `MODULE#<id>`, written and removed in the same transaction. It's read to make the list, so nothing is scanned.
+- **On the module:** `open: { at, holder, publisher, licence, reserved, terms }`, where `holder` and `publisher` are the names typed for the credit line, `licence` is `CC-BY-4.0` (the story and pictures), `reserved` is the owner's own names from the story and `terms` is the version of the text ticked; `others_work`, the list made by hand (`name`, `licence`, `credit`); and `credits` on copies. The rules' licence isn't stored: it follows from the content. **A list row:** `OPEN` / `MODULE#<id>`, written and removed in the same transaction. It's read to make the list, so nothing is scanned.
 - **Access:** `ModuleAccess` answers `read` for everyone, signed in or not, when `open` is set. Someone's own higher level wins. It also says how they got it: owner, guest, or only because it's open. Three places need that:
   - **Invites** treat only an owner or a guest as already having the module. Otherwise nobody could accept an invite to an open one, and they'd lose it when it closes.
-  - **The name shown:** someone who is there only because it's open gets `open.credit`, never `owner_name`, which was typed for guests.
+  - **The name shown:** someone who is there only because it's open gets `open.holder`, never `owner_name`, which was typed for guests.
   - **The copy's last check** (§4) looks for the guest's row, or for the `OPEN` row. It can't look inside the module's own row, which is stored as one block.
 - **Signed out:** the routes that take a request with no token are named one by one: `GET /api/app/examples`, the module, its rooms, one room, its chapters and its settings. "Read" alone isn't enough, because copying and leaving are marked that too. A token that's refused is still refused. One test walks every route with no token: only these answer, and only for an open module.
 - **No answer carries the owner's `sub`,** and nobody appears on the guest list, so the owner doesn't learn who read or copied it.
@@ -276,5 +276,5 @@ The policy needs no change while only admins can open one: it's our own name on 
 
 1. **Who can open a module to everyone:** only the two admins.
 2. **Reading without signing in:** yes, as a second step after signed-in reading. Copying needs an account.
-3. **The licence for the example's own text and maps:** CC BY 4.0, which also lets others sell it. Devon chose it over BY-NC 4.0. It covers the story, descriptions, maps and pictures. The game rules are ORC, because the ORC License requires it. The text the owner ticks goes to Devon before it's built.
-4. **The credit:** "By Devon Jones, 521 Studios".
+3. **The licence for the example's own text and maps:** CC BY 4.0, which also lets others sell it. Devon chose it over BY-NC 4.0. It covers the story, descriptions, maps and pictures. The game rules are ORC, because the ORC License requires it. Devon accepted the text the owner ticks, word for word.
+4. **The credit:** "© 2027 Devon Jones. Published by 521 Studios." The copyright is in Devon's own name. This replaces the first answer, "By Devon Jones, 521 Studios".
