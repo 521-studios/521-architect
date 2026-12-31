@@ -175,7 +175,8 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
   - **Which skills:** Aberration, Astral, Dream, Ethereal, Ooze, Spirit and Time: Occultism. Animal, Fey, Fungus and Plant: Nature. Beast and Elemental: Arcana and Nature. Celestial, Fiend, Monitor, Petitioner, Shade and Undead: Religion. Construct: Arcana and Crafting. Dragon: Arcana. Humanoid: Society.
   - **When:** once, at the end of a whole family, template or GM's step, by comparing the types before and after. A type that went takes its entry with it; a type that came gets one, in alphabetical order, unless there's one already. Every other entry stays as it is. Working it out after each change instead would lose the DC when one change removes Humanoid and a later one adds Undead.
   - **The new entry's DC** is the one the other entries have by then, so level and rarity are already in it. The skill links are the creature's edition's.
-  - **A creature with no Recall Knowledge line gets none.**
+  - **When the last entry goes, the list stays, empty.** A GM can swap a type by hand in two steps: remove Humanoid, then add Undead. `knowledge: []` means it had a line, so the next type gets an entry, with a DC worked out from level and rarity (uncommon +2, rare +5, unique +10; 3,659 of the 3,660 printed ones are exactly that). A DC the GM had changed by hand is lost in that case only. With no level, or one outside -1 to 25, nothing is added.
+  - **A creature with no `knowledge` at all gets none.**
 - **HP from Con** uses the level at that point in the replay, so replay can't loop.
 - **The encounter budget uses `level`,** the level on the block (Devon, 2026-12-22). The same rule covers catalog creatures, and EB needs no level maths of its own. `read_level` rides along for display.
 
