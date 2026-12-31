@@ -46,7 +46,7 @@ Devon, 2026-12-31:
 - **At most 20 people and open invites for each module.**
 - **Names are typed, never looked up.** auth-service has no names, and membership-service has usernames only for people in a Let's Roll game. No answer carries another person's `sub` or email. The owner's list names each member by an id made for that module.
 
-Sharing has no public link. A module can hold text from a published adventure, so it goes only to people the owner chose. Example modules open to everyone are a separate thing, for admins only: §11 (proposed). The Share box says: "Only share what you have the right to share. People you invite can make their own copy, and share that."
+Sharing has no public link. A module can hold text from a published adventure, so it goes only to people the owner chose. Example modules open to everyone are a separate thing, for admins only: §11. The Share box says: "Only share what you have the right to share. People you invite can make their own copy, and share that."
 
 ## 4. Making a copy
 
@@ -151,11 +151,13 @@ Each step offers only the levels that work. The API goes out before the web in e
 - Handing a module to a new owner: they make a copy.
 - Picking a guest from the people in your Let's Roll games. membership-service could answer that later, if links turn out to be a nuisance.
 
-## 11. Example modules, open to everyone (proposed, `r8kxw`)
+## 11. Example modules, open to everyone (`r8kxw`)
+
+Status: **ACCEPTED** (Devon, 2026-12-31, decisions at the end), not built yet.
 
 Devon, 2026-12-31: "I want to be able to mark a module as shareable to anyone, so it's there as something people can copy as an example adventure."
 
-**In short:** an admin opens one of their own modules to everyone. It appears under "Example adventures" in Encounter Builder. Anyone can read it, and anyone signed in can make their own copy, which they edit and run. It needs step 1 (§7) and nothing after it.
+**In short:** an admin opens one of their own modules to everyone. It appears under "Example adventures" in Encounter Builder. Anyone can read it, and anyone signed in can make their own copy, which they edit and run. It's built after sharing's steps 1 and 2 (§7), in two steps of its own (below).
 
 ### Who can open one
 
@@ -173,9 +175,23 @@ Runs, comments and the guest list never show, as for any guest (§2).
 
 The box won't open the module until these are filled in or ticked:
 
-- **The name to credit,** typed for this. Strangers see it, so it starts empty and doesn't take the name typed for guests.
-- **"I wrote this text and drew these pictures, or have the right to publish them here."** No text, maps or art from a published adventure.
-- **The licences page has been read** (below). It says which books the module draws on.
+- **The name to credit,** typed for this. Strangers see it, so it starts empty and doesn't take the name typed for guests. For our example it's "Devon Jones, 521 Studios", and the page writes the "By".
+- **What isn't the owner's.** The box shows the licences page (below), which lists the rules content and Monster Lab creatures by itself. The owner adds by hand what it can't find: each with a name, its licence and its credit line.
+- **The licence, with this text to tick:**
+
+> I'm publishing my text, maps and pictures in this module under Creative Commons Attribution 4.0 (CC BY 4.0). Anyone may copy them, change them, share them and sell them, as long as they credit me.
+>
+> **I can't take this back.** If I close or delete the module, people who already have it can keep using it under this licence.
+>
+> Everything in this module is mine to license this way, except what's listed under "Not covered by this licence". That stays under its own licence, and I've checked that the list is complete.
+>
+> This also covers what's added while the module is open, by me or by anyone I let write in it. I have their agreement.
+
+**What can't be in it at all:** text, maps or art from a published adventure, and anything whose terms don't let us publish it. Check maps and pictures made with bought art or a map-making tool: their terms often allow using the finished map but not letting others reuse and sell it. Such a picture is listed with its own terms if they allow publishing it here, or left out.
+
+The module stores when the text was ticked and which version of it. If the text changes later, modules already open keep the version they were opened with.
+
+While a module is open, its Share box says so when the owner gives someone the Write level: "This module is open to everyone. What they write is published under CC BY 4.0. Ask them first."
 
 A module whose content isn't all remastered shows a warning that names each legacy piece. It doesn't stop the owner. (Devon's rule for the first example is Pathfinder 2e, remastered.)
 
@@ -183,12 +199,15 @@ A module whose content isn't all remastered shows a warning that names each lega
 
 Encounter Builder shows no licence for the content in a module today. A published one needs it, so an open module, and any copy of one, gets a page **"Licences and credits"**, linked from the module's front page:
 
-1. **The author's own part:** "*<module>* by <name>", and what others may do with it (question 3 below). That covers the author's text and maps only, never a creature someone else made in Monster Lab: those keep their maker's credit and licence.
-2. **The rules content:** each licence once (ORC, OGL), with the credit lines of every book the module uses. Every published entry carries its `license`, and so does a Monster Lab creature. The page gathers them when it's opened, so it follows the module as it stands. Monster Lab's `licence.js` already reads this shape.
-   - It reuses the entries the module's front page has already fetched, and fetches the rest: items made from a base, creatures' gear, templates, and creatures on random tables. An entry that can't be fetched is named on the page, never left out quietly.
-   - **Rules text typed into a room isn't linked to an entry,** so the page can't find its book. The owner adds those books by hand in the Open box, and the list is stored on the module.
-   - **If anything is under the OGL, the page includes the whole licence text.** The OGL's section 10 requires a copy of it with the content. Every OGL entry already carries the full text in its `license`, so the page takes it from there, once. An ORC notice points to its licence instead.
-3. **Credits of what it was copied from.** A copy keeps the author's line in a new field, `credits`, which its owner can't remove, as in Monster Lab ([monster-lab.md §5.2](monster-lab.md)). It goes along when the copy is copied or shared. Along a chain each author appears once, oldest first: an exact repeat is dropped. Books added by hand are copied too.
+1. **The author's own part:** "*<module>*. By <name>. Text, maps and pictures: CC BY 4.0", with a link to https://creativecommons.org/licenses/by/4.0/. For our example the name reads "By Devon Jones, 521 Studios".
+2. **"Not covered by this licence":** everything below stays under its own licence.
+   - Every Monster Lab creature, the owner's own included, with its maker's credit and licence (ORC or OGL).
+   - What the owner listed by hand.
+   - The rules content: each licence once (ORC, OGL), with the credit lines of every book the module uses. Every published entry carries its `license`, and so does a Monster Lab creature. The page gathers them when it's opened, so it follows the module as it stands. Monster Lab's `licence.js` already reads this shape.
+     - It reuses the entries the module's front page has already fetched, and fetches the rest: items made from a base, creatures' gear, templates, and creatures on random tables. An entry that can't be fetched is named on the page, never left out quietly.
+     - **Rules text typed into a room isn't linked to an entry,** so the page can't find its book. The owner adds those books by hand in the Open box, in the same list.
+     - **If anything is under the OGL, the page includes the whole licence text.** The OGL's section 10 requires a copy of it with the content. Every OGL entry already carries the full text in its `license`, so the page takes it from there, once. An ORC notice points to its licence instead.
+3. **Credits of what it was copied from.** A copy keeps the author's line, with the licence and its link, in a new field, `credits`, which its owner can't remove, as in Monster Lab ([monster-lab.md §5.2](monster-lab.md)). It goes along when the copy is copied or shared. Along a chain each author appears once, oldest first: an exact repeat is dropped. What was listed by hand is copied too. The copy's page says "Based on *<module>*. By <name>, CC BY 4.0. This copy may have been changed.", because the licence asks for changes to be marked. It claims no licence for what the copy's owner adds: that's theirs.
 
 Paizo's own setting, names and art aren't covered by the ORC. An example should avoid them, or it needs Paizo's Community Use notice first (`inm2a`).
 
@@ -201,7 +220,10 @@ Paizo's own setting, names and art aren't covered by the ORC. An example should 
 
 ### How it's built
 
-- **On the module:** `open: { at, credit }`, the books added by hand, and `credits` on copies. **A list row:** `OPEN` / `MODULE#<id>`, written and removed in the same transaction. It's read to make the list, so nothing is scanned.
+- **Two steps, after sharing's steps 1 and 2:**
+  1. **Signed in:** opening and closing, what the owner confirms, "Licences and credits", the list for signed-in people, copying with `credits`.
+  2. **Signed out:** the routes with no token and the web's third state (both below).
+- **On the module:** `open: { at, credit, licence, terms }`, where `licence` is `CC-BY-4.0` and `terms` is the version of the text ticked; `not_covered`, the list made by hand (`name`, `licence`, `credit`); and `credits` on copies. **A list row:** `OPEN` / `MODULE#<id>`, written and removed in the same transaction. It's read to make the list, so nothing is scanned.
 - **Access:** `ModuleAccess` answers `read` for everyone, signed in or not, when `open` is set. Someone's own higher level wins. It also says how they got it: owner, guest, or only because it's open. Three places need that:
   - **Invites** treat only an owner or a guest as already having the module. Otherwise nobody could accept an invite to an open one, and they'd lose it when it closes.
   - **The name shown:** someone who is there only because it's open gets `open.credit`, never `owner_name`, which was typed for guests.
@@ -215,7 +237,7 @@ Paizo's own setting, names and art aren't covered by the ORC. An example should 
 
 ### Turning it off
 
-The owner closes it, and it's gone at once for everyone who hasn't copied it. Copies stay, with their credit. Deleting the module or the owner's account does the same. A picture someone saved the address of can last up to an hour in the cache after it's deleted, and as long as the module exists if it's only closed.
+The owner closes it, and it's gone at once for everyone who hasn't copied it. Copies stay, with their credit, and the licence can't be withdrawn from anyone who has the module. Deleting the module or the owner's account does the same. A picture someone saved the address of can last up to an hour in the cache after it's deleted, and as long as the module exists if it's only closed.
 
 ### Cost
 
@@ -227,9 +249,9 @@ Reading while signed out costs one Lambda call for each list. If someone abuses 
 
 The policy needs no change while only admins can open one: it's our own name on our own module. A person who copies one has an ordinary module.
 
-### Questions for Devon
+### Decisions (Devon, 2026-12-31)
 
-1. **Who can open a module to everyone?** Recommended: only the two admins.
-2. **Can people read one without signing in?** Recommended: yes, and copying needs an account. Signed-in readers come first, and signed-out ones as a second step.
-3. **What may people do with the example's own text and maps?** Recommended: Creative Commons BY-NC 4.0: copy it, change it and share it with credit, but not sell it. The other choices are BY 4.0, which also lets them sell it, or "for your own games only".
-4. **Under what name?** Recommended: "521 Studios", so no person's name is needed.
+1. **Who can open a module to everyone:** only the two admins.
+2. **Reading without signing in:** yes, as a second step after signed-in reading. Copying needs an account.
+3. **The licence for the example's own text and maps:** CC BY 4.0, which also lets others sell it. Devon chose it over BY-NC 4.0.
+4. **The credit:** "By Devon Jones, 521 Studios".
