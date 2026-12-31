@@ -18,7 +18,10 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 - **With no other flag it only reads:** it prints every item that belongs to the person as JSON, and a count of each kind on stderr.
 - **`-delete`** removes them. It can be run again after a failure, and a second run finds nothing.
 - **It logs the sub and counts,** never an email or anything the person typed.
-- **lets-roll's copy must not go through its log** (`oh8o9.3.12`; live and tested on staging since 2026-12-31, not in production yet). The first staging run put the whole copy in CloudWatch, where production keeps it for 90 days, and the count on stderr broke the JSON. So the task sends the copy to a presigned S3 upload address, given to it as `COPY_TO`, and prints only the sub, counts and game ids. Never put a name or an email in the file's name: more roles can list the files than read them. The address can only write that one file, and it soon expires, so the task needs no new permission. The bucket is private and deletes its files after about a week (up to 8 days, since S3 counts from the next midnight UTC). **Until it's in production, don't list a real person in lets-roll there.**
+- **lets-roll's copy must not go through its log** (`oh8o9.3.12`, live in production since 2026-12-31). The first staging run put the whole copy in CloudWatch, where production keeps it for 90 days. So the copy goes through a private S3 bucket, and the task prints only the sub, counts and game ids.
+  - **Get it with `scripts/person_copy staging|production <sub> [<sha256 of an address>]`** in the lets-roll repo, or `-` in place of the sub for someone who was only invited. It saves a private file in the home folder of whoever runs it, then deletes the bucket's copy. Tested in full on staging with made-up people; not yet run in production.
+  - The rake task run by hand on staging or production prints only counts, never the copy.
+  - A copy left behind in the bucket goes by itself after about a week. Never put a name or an email in the file's name: more roles can list the files than read them.
 - **Test:** two people with data in the same table. Forgetting one leaves nothing that names them, and leaves the other's items unchanged.
 
 ## 3. What each app holds
@@ -71,7 +74,7 @@ They have no sub, so the commands can't find them. lets-roll holds the invitatio
 
 1. **Make the digest.** Run this and type the address when it waits, so that it's never in a command, a shell history or a log:
    `ruby -rdigest -e 'puts Digest::SHA256.hexdigest($stdin.gets.strip.downcase)'`
-2. **List:** `EMAIL_SHA256=<digest> bundle exec rails person:forget`
+2. **List:** `EMAIL_SHA256=<digest> bundle exec rails person:forget` gives the counts, and `scripts/person_copy <env> - <digest>` the copy (§2).
 3. **Delete:** the same with `DELETE=yes`. In production it needs Devon's yes, like any other.
 4. **List again.** It should find nothing.
 5. **Write down the digest and the date** in place of the sub, and delete that line after 35 days. A digest can be matched to an address by anyone who guesses the address, so it isn't kept for good.
