@@ -42,6 +42,13 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 
 **Credit names on copied creatures.** Someone who shares a creature types a name to be credited as. If they made changes of their own, the name goes into the creature's licence notice; one with only published templates has no such line. An app that adds the creature keeps a copy, notice included. Deleting the author takes the creature down but doesn't touch those copies, as when an author withdraws one ([lab-creatures-elsewhere.md §5](lab-creatures-elsewhere.md)). The name may be a real one. **The copies keep it, and the policy and Monster Lab's share form both say so** (Devon, 2026-12-31: "Keep it, say so"). The creature was shared under a licence that credits its author, and it's part of someone else's game by then. Tested on staging on 2026-12-31: a copy in another person's module kept the name after its author was deleted.
 
+**What an administrator did while acting as someone** (Let's Roll; agreed 2026-12-31, not built yet; today only its log has it, `ippp0`). It becomes part of the session record, so that the log can be kept 14 days:
+
+- One row for each thing done: the session, a fixed word for the action, the id of what was changed, and the time. No names, no typed text, and no id of the person acted as: the session already names the character. The rows go with their session, after a year or when the administrator's own account is deleted. The database does that itself, because the yearly clean-up deletes sessions without running any code for each.
+- Who ended a session by force is a field on the session. It's blanked if that administrator's account is deleted.
+- When the person acted as is deleted, both stay until the year is up, as the policy says. Their character no longer points to an account, so nothing in the record does either.
+- **The copy** leaves these records out, like the session records, because it holds what would be deleted. Someone who asks who has looked at their account gets an answer by hand: when, and what was done.
+
 **Logs** can hold a person's account number or internet address. The commands don't touch them; they expire by themselves. Checked in both accounts on 2026-12-31: every service's log is kept 14 days, except Let's Roll's (90 in production) and report-service's (60, on staging so far), and CloudFront and the load balancer keep no request logs. The policy says up to 90 days, so **a service's log retention can't go above 90 days** without changing the policy.
 
 **Mail to privacy@521studios.com** (`oh8o9.4`) is kept in two kinds of place, and holds the person's address, name and whatever they wrote:
