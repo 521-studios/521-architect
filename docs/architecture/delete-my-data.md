@@ -40,9 +40,10 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 
 **Logs** can hold a person's account number or internet address. The commands don't touch them; they expire by themselves. Checked in both accounts on 2026-12-31: every service's log is kept 14 days, except Let's Roll's (90 in production) and report-service's (60, on staging so far), and CloudFront and the load balancer keep no request logs. The policy says up to 90 days, so **a service's log retention can't go above 90 days** without changing the policy.
 
-**Mail to privacy@521studios.com** (`oh8o9.4`) is in two places, and holds the person's address, name and whatever they wrote:
+**Mail to privacy@521studios.com** (`oh8o9.4`) is kept in two kinds of place, and holds the person's address, name and whatever they wrote:
 - **The copy our mail service stores in S3** goes by itself 30 days after the mail arrives. The bucket isn't versioned, and the forwarder's log has no address or subject. Nothing to do by hand.
-- **The forwarded mail, and our answers,** stay in the mailbox until someone deletes them: step 7 of §4.
+- **The forwarded mail, and our answers,** are in the mailbox of each person it's forwarded to (two people, since 2026-12-31), until each of them deletes them: step 7 of §4.
+- **The notice in our Discord alerts channel** says only that a mail came. It must never carry the sender, the subject or the text, or Discord would hold them too.
 
 **Pictures in S3:** a versioned bucket keeps a deleted file as an old version. 521-infra checks the buckets that hold map images and account pictures: versioning is off, or old versions expire within 35 days.
 
@@ -54,7 +55,7 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 4. **auth-service first,** so nobody can sign in and make more. Wait 15 minutes for the tokens already out to expire.
 5. **Then lets-roll,** which resends the games they only play in without them. Keep the `games_deleted` it prints: party-treasure-api needs them, as `-games` (§5). **Then the other apps,** in any order.
 6. **List again.** Every app should find nothing.
-7. **Write down the sub and the date,** with no name or address, and answer the person. Delete the copy of their data. 30 days after answering, delete the mails about the request from the mailbox, the sent ones and the bin included.
+7. **Write down the sub and the date,** with no name or address, and answer the person. Delete the copy of their data. 30 days after answering, delete the mails about the request from every mailbox that privacy@ goes to, the sent ones and the bin included. Ask each person, and note that both have done it.
 
 ### Someone who was invited but never signed in
 
