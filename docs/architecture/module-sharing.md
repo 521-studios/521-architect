@@ -1,6 +1,6 @@
 # Sharing an Encounter Builder Module
 
-Status: **PROPOSED** (2026-12-31), not built. Bead: `bd_521Studios-65f2k`. Built by encounter-builder, in encounter-builder-api and encounter-builder-web only. Nothing reaches production before the releases planned for after the January 1 game.
+Status: **ACCEPTED** (Devon, 2026-12-31, §9), not built yet. Bead: `bd_521Studios-65f2k`. Built by encounter-builder, in encounter-builder-api and encounter-builder-web only. Nothing reaches production before the releases planned for after the January 1 game.
 
 Devon, 2026-12-31:
 - "we should make a sharing feature where I can give him collaborative access to a module. we should be able to invite people with read/write/comment, which implies a comment feature"
@@ -65,7 +65,7 @@ There is no public link and no page that lists shared modules. A module can hold
 - **Pictures are copied too,** to `maps/<new module id>/…`, and the copy's keys changed to match. Otherwise deleting the original would delete them. Only pictures in use are copied, found through the known picture fields: a chapter's map, a room's picture, an image item, and a creature's picture (one on a random table too, if it has one). An old module's keys can start with a game's id (`maps/<game id>/`), and those move to the new prefix as well.
 - **Read everything first, then write.** The new owner's `OWNER#` pointer goes first and the module's `META` last. A copy that fails half way is never listed, and `forget` still finds what it left. The handler also cleans up after itself.
 - **The last write checks that the caller still has access.**
-- **The module keeps `copied_from`,** the original's id. It names nobody. It lets the guest's list say "you have a copy", and question 4 (§9) would need it.
+- **The module keeps `copied_from`,** the original's id. It names nobody. It lets the guest's list say "you have a copy", and taking in later changes (§9) would need it.
 - **Time it with the biggest module** (over 300 rooms and 10 maps) against the Lambda's 30 seconds, before building anything cleverer.
 
 **Afterwards the two are separate.** Later changes to the original don't reach the copy. The copy stays when access is withdrawn, and when the original or its owner's account is deleted. The guest can share it, as they can any module of theirs.
@@ -84,12 +84,12 @@ A save replaces the whole room today, so the last one wins and the other's chang
 
 ## 6. Comments
 
-- **On the module, a chapter, a room, or one item in a room** (question 2). A comment on an item that's gone shows on its room, marked "on something that was removed".
+- **On the module, a chapter, a room, or one item in a room.** A comment on an item that's gone shows on its room, marked "on something that was removed".
 - **A plain list, oldest first,** with no threads: replies are the next comment. Each can be marked done, and done ones are folded away.
 - **Plain text,** up to 2,000 characters, and at most 500 for each module.
 - **Shown with the author's name and the time.** The author can change or delete their own, and the owner can delete any. Anyone who can comment can mark one done.
 - **Rooms and chapters show how many are open.** No emails or notices in the first version.
-- **They go with what they're on:** deleting a room deletes its comments. They stay when their author's access ends, until the author's account is deleted (question 5).
+- **They go with what they're on:** deleting a room deletes its comments. They stay when their author's access ends, until the author's account is deleted.
 - The owner sees them in their runs too, since the run's page shows the module's room.
 
 ## 7. Steps
@@ -132,22 +132,16 @@ Each step offers only the levels that work. The API goes out before the web in e
 - The person's copy of their data leaves out other people's names, `sub`s and comments.
 - `forget` refuses today if a module has a run by someone else. That can't happen here either, so the check stays.
 
-**The privacy policy** needs these lines before step 1 is in production (the comment parts can wait for step 3). Devon approves the words:
+**The privacy policy** needs these lines (Devon approved the words, 2026-12-31). They're published before or with step 1, and stay out of the page if it's published before sharing exists. The parts about comments go in with step 3:
 - Under "What you make": "If you share an Encounter Builder module, the people you invite can see everything in it, and the name you typed for them to see. They can make their own copy, change it and share it. If you're invited, the module's owner sees the name you gave, and people who can comment see it on your comments."
 - Under "Seeing, changing and deleting it": "An Encounter Builder module you've shared is deleted for everyone you invited, but copies they've made stay. In modules other people shared with you, we delete your name and your comments. What you wrote into the module itself stays."
 
-## 9. Questions for Devon
+## 9. Decisions (Devon, 2026-12-31)
 
-Only question 6 holds up step 1.
-
-| | Question | Recommended |
-|---|---|---|
-| 1 | What may someone with write access do besides edit? | Add and delete rooms and chapters. Only the owner invites people, removes them or deletes the module |
-| 2 | What can a comment be on? | The module, a chapter, a room, or one item in a room |
-| 3 | Do people who can only read see the comments? | No, only the owner and people who can comment or write |
-| 4 | Can a copy take in what the author adds later? | Not now. If it's missed, add only chapters and rooms that are new in the original, picked by the person, and never change what they have. The reason to want it: a module shared while it's still being written |
-| 5 | When a guest deletes their account, what happens to their comments on other people's modules? | Deleted with the account. The other way is to keep them with no name |
-| 6 | Are the two policy lines in §8 right? | Yes |
+1. **The first version:** invite links that work once and last 14 days, read access, "Make my own copy", no public link, and both policy lines in §8. Devon was told that a copy can be shared on, and stays if the original is deleted.
+2. **Taking in later changes: not in the first version.** Someone who wants the new rooms makes a new copy. If that's not enough, add only chapters and rooms that are new in the original, picked by the person, and never change what they have.
+3. **Write access:** change, add and delete chapters and rooms. Only the owner invites people, removes them or deletes the module.
+4. **Comments:** on the module, a chapter, a room, or one item in a room. The owner and people who can comment or write see them. Readers don't. They're deleted with their author's account.
 
 ## 10. Not planned
 
