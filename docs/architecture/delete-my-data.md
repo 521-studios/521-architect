@@ -58,10 +58,9 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 
 **Pictures in S3:** a versioned bucket keeps a deleted file as an old version. 521-infra checks the buckets that hold map images and account pictures: versioning is off, or old versions expire within 35 days.
 
-**Pictures in CloudFront:** deleting the file isn't enough. CloudFront kept account pictures and Encounter Builder's images for up to a year, and in the first staging run both still opened after the deletion (2026-12-31). Production still does this. Removing or replacing a picture in the apps has the same gap, from reading the code.
+**Pictures in CloudFront:** deleting the file isn't enough. CloudFront kept account pictures and Encounter Builder's images for up to a year, and in the first staging run both still opened after the deletion (2026-12-31). Now it keeps them for at most an hour.
 
-- **The fix is a shorter time in CloudFront** (`oh8o9.3.13`; live on staging, not in production yet): at most an hour for `/avatars/*` and `/maps/*`. Tested on staging on 2026-12-31: a deleted picture of each kind still opened just after the deletion and answered 403 about an hour later, with nothing cleared by hand. It covers people who remove a picture themselves, and no service needs permission to clear a cache.
-- **In production, until then, clear them by hand:** step 6 of §4.
+- **At most an hour for `/avatars/*` and `/maps/*`** (`oh8o9.3.13`; live on staging and in production since 2026-12-31). Tested on staging: a deleted picture of each kind still opened just after the deletion and answered 403 about an hour later, with nothing cleared by hand. It covers people who remove a picture themselves, and no service needs permission to clear a cache. In production the setting is checked, but nothing was deleted to test it.
 - A browser that has already shown a picture can keep its own copy. We can't reach those.
 
 ## 4. Doing one
@@ -71,7 +70,7 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 3. **List everything** in every app, lets-roll first: party-treasure-api's list needs its `games_to_delete`, as `-games`. Without them it misses parties linked to those games. Note the account picture's id and the ids of the Encounter Builder modules, for step 6. Send the copy if they asked for one. Two apps list pictures without including them: download `<issuer>/avatars/<id>.png` for auth-service, and give report-service's command `-pictures <new folder>`. Both have to be done before anything is deleted. Show Devon the counts and ask.
 4. **auth-service first,** so nobody can sign in and make more. Wait 15 minutes for the tokens already out to expire.
 5. **Then lets-roll,** which resends the games they only play in without them. Keep the `games_deleted` it prints: party-treasure-api needs them, as `-games` (§5). **Then the other apps,** in any order. report-service refuses for an hour after the person's last report (409 `too_recent`): try again at the `retry_at` it gives.
-6. **Clear the pictures from CloudFront,** in production until `oh8o9.3.13` is live there: invalidate `/avatars/<id>.png` on the auth distribution, and `/maps/<module id>/*` on Encounter Builder's for each deleted module. It took about 22 seconds on staging. Then open one of each: it should answer 403.
+6. **Check that the pictures are gone.** An hour after the deletion, open the account picture, `/avatars/<id>.png`, and one picture from each deleted module, `/maps/<module id>/…`: each should answer 403.
 7. **List again,** with the same `-games`. Every app should find nothing. Then run auth-service's `bin/leftover-pictures <env>`: it lists uploaded pictures that no account names, left when replacing one failed to delete the old one. `forget` can't find those, and nothing says whose they were. An upload under way can show up too, so list twice before deleting one.
 8. **Write down the sub and the date,** with no name or address, and answer the person. Delete the copy of their data. 30 days after answering, delete the mails about the request from every mailbox that privacy@ goes to, the sent ones and the bin included. Ask each person, and note that both have done it.
 

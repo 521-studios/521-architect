@@ -159,13 +159,23 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 - **A `level` step has a mode.**
   - `keep`: the numbers stay and their parts are re-explained, so some bonus becomes level and training can change with it.
   - `move`: each number that exists at that step moves by the by-level table difference. NPC Core p. 228 (AoN 3412) gives the rule, and the tables are GM Core's creature-building tables: find the column (extreme, high, moderate, low…) the number is nearest at the old level, and add that column's difference between the two levels. An item added by a later step already starts at the new level.
-- **Each number moves once when the level changes** (6vuhg, not built yet).
+- **Each number moves once when the level changes** (6vuhg; both engines have it, the data isn't marked yet).
   - A number Elite or Weak changes itself (a DC, an attack, damage, Hit Points) moves by their amount only. A family's DC by level isn't looked up again at the new level: that would count the level twice.
   - A number print makes equal to the creature's level, half of it or twice it, and that no adjustment changes, follows the block's level: an Unkillable zombie's resistance, a Bloody skeleton's fast healing. The engines move it by the difference whenever the level changes, as they do the Recall Knowledge DC, so a GM's own bonus on it stays. Both modes of a `level` step do this, and `move` leaves these numbers out of its table.
   - **The mark is `level_value: { times, minimum? }`** on the item the data adds, in place of its `value`. `times` is 0.5, 1 or 2; the result is rounded down, then `minimum` applies (0 if absent). `add_item` works the number out, and the mark stays on the creature beside `value`.
+  - **Some numbers go by steps of level** (a2s8d, not built yet): a ghost's resistance is 5, 10 from 9th level and 15 from 16th. They use the same mark with `steps` in place of `times`: `level_value: { steps: [[-1, 5], [9, 10], [16, 15]] }`, each pair a level and the value from there on.
+    - Pairs are in rising order of level, with at least one. Below the first, the first value counts. `steps` and `times` together, or neither, is a bad mark. `minimum` works as it does with `times`.
+    - Everything else about the mark stays: it moves by the difference, in both modes and for Elite and Weak, and `move` leaves it out of its table. So Noble + Ghost has 5 at level 8 and 10 at level 9, however it got there.
+    - It replaces a set of effects that differ only in their level condition. If the set starts above level -1 (a vampire's starts at 3rd), one condition stays, for that lowest level.
+    - A published creature's own number has no mark, and `move` still moves it by the table. The Ghost Commoner prints 4, which isn't one of the family's steps.
   - **If the creature already has that item by name,** with the same modifiers, one entry stays. It has the mark and the higher number, and the printed number becomes its `minimum` if that's larger. A printed resistance 7 that meets Unkillable at 6 stays 7, is 8 at level 8, and never drops below 7.
   - **A number that falls to 0 stays on the block,** so it comes back if the level rises again.
   - A bad mark in a template's effect fails the apply. On an item already on a creature it's a warning in the logs. Marks inside `creature_type.family` are left alone, because options nobody picked are there too.
+- **Recall Knowledge follows the creature's types** (b7db9, not built yet). The engines do it, not each family's data. In the published data the line always follows from the traits: all 3,660 creatures that have one list exactly their type traits, with the same skills for each type and one DC (checked 2026-12-31).
+  - **Which skills:** Aberration, Astral, Dream, Ethereal, Ooze, Spirit and Time: Occultism. Animal, Fey, Fungus and Plant: Nature. Beast and Elemental: Arcana and Nature. Celestial, Fiend, Monitor, Petitioner, Shade and Undead: Religion. Construct: Arcana and Crafting. Dragon: Arcana. Humanoid: Society.
+  - **When:** once, at the end of a whole family, template or GM's step, by comparing the types before and after. A type that went takes its entry with it; a type that came gets one, in alphabetical order, unless there's one already. Every other entry stays as it is. Working it out after each change instead would lose the DC when one change removes Humanoid and a later one adds Undead.
+  - **The new entry's DC** is the one the other entries have by then, so level and rarity are already in it. The skill links are the creature's edition's.
+  - **A creature with no Recall Knowledge line gets none.**
 - **HP from Con** uses the level at that point in the replay, so replay can't loop.
 - **The encounter budget uses `level`,** the level on the block (Devon, 2026-12-22). The same rule covers catalog creatures, and EB needs no level maths of its own. `read_level` rides along for display.
 

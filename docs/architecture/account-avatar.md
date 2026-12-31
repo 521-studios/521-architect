@@ -31,7 +31,7 @@ So there's nothing to copy. A user's current avatar is whatever Gravatar has for
 ### 2. Serving: a public, immutable URL on the auth host
 
 - `https://auth.<env domain>/avatars/<id>.png` is a CloudFront behaviour on the auth distribution with an S3 origin through OAC. It isn't served through the Lambda.
-- `Cache-Control: public, max-age=31536000, immutable`. A changed picture has a new id, so a cache never shows an old picture for a new one. But a removed picture would still open from CloudFront for that year, so **CloudFront keeps one for an hour at most** (`oh8o9.3.13`; live on staging, not in production yet). The header for browsers stays.
+- `Cache-Control: public, max-age=31536000, immutable`. A changed picture has a new id, so a cache never shows an old picture for a new one. But a removed picture would still open from CloudFront for that year, so **CloudFront keeps one for an hour at most** (`oh8o9.3.13`, live since 2026-12-31). The header for browsers stays.
 - No bearer is needed, so a plain `<img>` works. The response sends `Content-Type: image/png`, `X-Content-Type-Options: nosniff` and `Cross-Origin-Resource-Policy: cross-origin`.
 
 ### 3. How apps get it: the `picture` claim
