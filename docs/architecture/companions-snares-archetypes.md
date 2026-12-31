@@ -90,15 +90,20 @@ The numbers are pp. 206 and 211. They come from the engine, not the data:
 - *Mature Animal Companion* grants the mature record. *Incredible Companion* is a choice of nimble or savage, and *Specialized Companion* a choice of specialization. The Druid's and the Ranger's feats grant the same records at their own levels.
 - A stage taken without the one before it is marked, never blocked.
 - **Dice in the type's text follow the stage.** A support benefit or advanced maneuver that prints two values shows the one that applies, with the full text one tap away.
-- **Item bonuses count only for AC and Speed,** and at most +3 to AC. Any other is dropped, and `explain()` says why.
-- **Barding** is an `equip` step with `for`, naming the companion. The engine ignores `for` today and would put the barding on the owner, so no host saves it until the engine reads it.
+- **Item bonuses count only for AC and Speed,** and at most +3 to AC. Any other is dropped, and `explain()` says why. The companion root holds this as data, in `limits`; an effect with `specific: true` is exempt.
+- **Barding is an `equip` step with `for`** (`fc82.75`), the path of the companion's base application, as a cross names it. No host saves it until the engine reads it.
+  - Its kind is `variant`, the printed name ("Barding (Light; Small or Medium)"), as on any graded item (labs.md §7). With none named it's gear with no numbers. If its size isn't the companion's, a line in the companion's `notes` says so and the numbers stay.
+  - With no `for`, it's in the owner's gear with no numbers. With a `for` that leads nowhere, the step waits. Worn, it's in the companion's gear only.
+  - Its rank is its own, `rank.armor.barding`: Ambusher and Daredevil raise only unarmored defense.
+  - Magic barding uses light barding's numbers, or heavy's for an unfolded *Barding Saddle*. Folded or unfolded is a saved choice on the saddle, folded by default, because it changes which armor is worn. The sheet shows it as a toggle on the companion's gear line, since people unfold it in a fight. *Anti-Dragon Barding*'s bonus to DCs counts despite the limit above, because the item gives it to the companion by name.
+  - Two bardings on one companion, or more than two invested items (the Companion trait's limit), are marked on the owner's step, never blocked.
 
 ### Hunt Prey and the hunter's edge
 
 *Animal Companion* gives a Ranger's companion Hunt Prey's benefits and your edge's (p. 127, under "Ranger"). The edge isn't written twice: the feat applies **the same edge record** to the companion.
 
 - **The 17th-level part stays off** until *Masterful Companion*. In the edge record, each line that Masterful Hunter gives is tagged `part: 'masterful_hunter'`. A level check isn't enough: Precision's own 19th-level die belongs to the edge, but its third hit belongs to Masterful Hunter.
-- **A switch belongs to one creature or to both.** "Your hunted prey" is shared, because it's the same prey: turning it on changes both blocks. "First hit in a round" is separate for each. The companion root lists the shared ones, today only "your hunted prey"; every other switch is separate.
+- **A switch belongs to one creature or to both.** "Your hunted prey" is shared, because it's the same prey: turning it on changes both blocks. "First hit in a round" is separate for each. "Your hunted prey" is the only shared one, so `play()` checks for it by name; a second one makes it a list.
   - `play()` takes the companion's own switches, damage types and conditions beside the owner's. A shared switch is offered if either creature reads it.
 - A Druid's companion gets none of this, because the feat prints it for Rangers only.
 
