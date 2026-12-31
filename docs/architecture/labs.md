@@ -401,7 +401,7 @@ One file format for every Lab, for exporting, importing, and other people's tool
   - **What isn't counted is listed as `not_encoded`:** a property rune's other effects, and a rune the engine doesn't know.
 - **Only applied steps are exported.** Steps that are switched off or waiting stay in the record its host stores (§4), as with Monster Lab's `/ref`.
 - **Any set of choices fits.** With `base` naming a record that offers choices, the file is that record's answers, not a whole character.
-- **References work without our database.** Each carries `name`, book and page as well as `entry_id` and `game_id`. A `game_id` is a hash of the published citation, so anyone can compute it.
+- **References work without our database.** Each carries `name`, book and page as well as `entry_id` and `game_id`. A `game_id` is a hash of the published citation, so anyone can compute it. A page of 0 means the source has no pages (*Gods of the Expanse* is a web post): the ref keeps the 0, since the hash includes it, and a display leaves the page out.
 - **`json` for a character** uses the same blocks as a pfsrd2 creature for everything calculated: AC, saves, HP, skills, Strikes. The stat block display, Encounter Builder and Let's Roll can then read a character with little new work. What a character adds (feats by level, boosts, class features) goes in its own section. The exact schema is the first piece of build work.
 - **How a character's `json` is written** (521-engine doc 14 has the details):
   - **The engine's pf2e code owns the shape:** the blocks, and which part goes where. A rules record never carries a template of the document.
