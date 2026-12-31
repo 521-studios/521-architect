@@ -34,6 +34,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── module-sharing.md              # Sharing an EB module: invites, own copies, write access, comments (65f2k)
     │   ├── dice-service.md                # Dice service: rolling out of lets-roll (ej33)
     │   ├── impersonation.md               # Impersonation across apps via token exchange (cy73.10)
+    │   ├── admin-tokens.md                # One-hour admin token for acting as any account from a script (0l88p)
     │   ├── sso.md                         # Single sign-on: auth-host session, prompt=none, logout (jqg8)
     │   ├── google-sign-in.md              # Sign in with Google: linking, no-password accounts, resets (oh8o9)
     │   ├── delete-my-data.md              # Deleting or copying one person's data in every app (oh8o9.3)

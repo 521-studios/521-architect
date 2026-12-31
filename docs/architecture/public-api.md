@@ -98,7 +98,7 @@ Everything a user can do in an app, they can do through that app's API. API toke
 - mint a `-svc` audience or a colon scope
 - outlive its owner's password. A password reset or "sign out everywhere" bumps `pw_version`, so every PAT stops minting. The list shows those as "revoked by password change". (Devon, 2026-12-16: yes, both revoke every PAT. No separate `pat_epoch`.)
 
-Impersonated tokens never get an `-api` audience, so impersonation is outside the public API. See [impersonation.md](impersonation.md).
+Impersonated tokens never get an `-api` audience, so impersonation is outside the public API. See [impersonation.md](impersonation.md). A script acting as someone uses an admin token instead (proposed): [admin-tokens.md](admin-tokens.md).
 
 auth-service has no "disabled principal" state. Adding one is out of scope.
 
