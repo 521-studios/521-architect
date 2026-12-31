@@ -49,15 +49,20 @@ that. `/search/suggest/unified` also stays until no app calls it.
 - **Type comes first.** With `type` set, pairs are made only among entries of those types, so a type that was filtered
   out never appears, not even as an alternate. With `type=spells`, "wish" gives Manifestation, not the ritual.
 - **The query and the filters** may be met by different halves. All the filters must be met by the same half. When
-  filters are set, a half that doesn't meet them has `"fits": false`. (87 pairs have different levels.)
+  filters are set, a half that doesn't meet them has `"fits": false`; otherwise `fits` is
+  left out. (87 pairs have different levels.)
 - **Order:** the exact name; then names that start with the query; then names with a word that starts with it; then
-  names that contain every word; then matches in the text. Take the best half's place. Within each, by relevance, then
+  names that contain every word (3 letters or more match anywhere in a name, shorter ones must start a word); then
+  matches in the text. Take the best half's place. Within each, by relevance, then
   name, then id. An item's variant names count as names and set `matched_variant` on the half that has them. `sort=price`
   uses the result's own price.
 - **`counts`** has one number per type: the total you would get with that type alone and the same query and filters. It
   ignores `type`, so the buttons for types that aren't pressed have numbers too. The numbers don't add up to `total`
   when a pair crosses types, so "All" shows `total`.
 - **No query and no filter** lists everything by name.
+- **400** for `counts` without `pairs`, a `limit` over 100 with `pairs`, or a level bound that isn't a whole number.
+  `level` and the bounds together both apply. `total` is right on every page, also past the end. `pairs` on an index
+  without entry ids is a 503.
 
 Tried on an index of data `9c6c4249`: most queries take under 20 ms, and the widest ("a", or everything) about 140 ms,
 and the same again for `counts`. Counts equal the single-type totals, and pages don't overlap. The method: find the matching rows
