@@ -31,7 +31,7 @@ Whichever option Devon picks, split the concept:
 
 | Thing | What it is | Owner | Who sees it |
 |---|---|---|---|
-| **Module** | Authored content: chapters, encounters, maps, treasure, exits, preconditions. Reusable. | EB, keyed `MODULE#<ulid>`, owned by the author's principal `sub` | Its author (sharing comes later) |
+| **Module** | Authored content: chapters, encounters, maps, treasure, exits, preconditions. Reusable. | EB, keyed `MODULE#<ulid>`, owned by the author's principal `sub` | Its author (sharing it: [module-sharing.md](module-sharing.md)) |
 | **Run** | One group's play-through of a module. Holds progress: encounter status, kills, releases, GM notes. | EB, keyed `RUN#<ulid>` → `module_id`, `gm_sub` | Its GM |
 | **Party** | PT's view of a campaign: the people and characters at a table. | A lets-roll game when one exists. Otherwise a PT stub (below) | GM and players |
 
