@@ -74,8 +74,8 @@ monsters, treasure released or taken, and GM notes (Devon, 2026-11-10;
 - Flask on Lambda (Function URL), reading a bundled SQLite runtime DB, plus a
   Svelte SPA. Its Terraform lives in `wyrd/terraform`. It keeps its own beads tracker (intentional).
 - Offline authoring: a lexicon mined from place-name dictionaries and
-  wiktextract. Ollama on Devon's MacBook is used at authoring time only,
-  never on the request path.
+  wiktextract. A language model on our own server is used at
+  authoring time only, never on the request path.
 - No other 521 service consumes it yet. encounter-builder-web may later use
   it for names.
 
