@@ -203,8 +203,12 @@ Someone invited to a Let's Roll game is let into Let's Roll. If their GM already
 - **Who the GM is** comes from membership-service, which stores it and doesn't return it today. Its two reads of games add `gm_sub`, for the apps' servers only, never passed on to a page. A party's own record of its GM can be out of date.
 - **Which games are tried:** the person's games that aren't archived and that they don't run themselves. If the call is refused for one GM, the next game is tried, except when the person was removed or invites are off. In an archived game only, they don't get in this way.
 - **The answer is about the person signed in,** from their token, never about an id in the request. Every no is the same plain no, so it tells nothing about other people's games. If something couldn't be read, it says "Couldn't check. Try again".
-- **Until then, Let's Roll's menu doesn't show them Party Treasure,** because it isn't in their list yet. It does from the next time Let's Roll asks for the list.
-- **If the call is refused** (the switch is off, the GM has let in 20, or an admin removed the person), they see the refused-invite sentence, and the game in Let's Roll goes on.
+- **How they find it:** inside such a game, Let's Roll's menu shows Party Treasure, even to a player who doesn't have it yet. Outside the game, the menu goes by their list as usual.
+  - **Let's Roll's server asks Party Treasure's:** `GET /api/party/games/<game>/in-use`, with a service token (scope `pt:game-use`, audience `party-treasure-<env>-svc`). The answer is `{"in_use": true}` or `false`, by the test above, and nothing else about the game.
+  - The token goes in `X-Service-Token`. A game Party Treasure holds nothing for is `false`; if its table can't be read, a 500, never `false`.
+  - **When it's asked:** only for a player in that game who lacks Party Treasure, by the request that fetches the menu after the page is drawn (§3.2). The page sends the game's id, and Let's Roll's server first checks that the person signed in has a character in it. Never for an archived game, which lets nobody in this way, and never while Let's Roll's own "act as" is on.
+  - **It can't slow a game down.** At most 1 second to connect and 2 to read, and one such call at a time on the server, fetching the service token included. Anyone asking meanwhile gets the last answer, or no row. An answer is kept for 5 minutes for each game, and a failure for 1 minute, with the last known answer used in between.
+  - **The row opens the game's party:** `/?campaign=<game>` on Party Treasure, which keeps that address through sign-in and through letting the person in. Showing the row gives no access: Party Treasure makes its own check, as above.
 
 Nothing else needs this: only the GM opens Encounter Builder, and Monster Lab and the rules reference are open.
 
@@ -300,9 +304,9 @@ Each lane may propose changes to its rows before it builds them. Character Lab a
 | 521-design | The admin pages and the "isn't open yet" page |
 | encounter-builder | The page, menu, 403, invite call and download in Encounter Builder; the menu in the rules reference |
 | 521-membership | `gm_sub` in its two reads of games (§3.3) |
-| party-treasure | The page, menu, 403 and invite call, for players of a Let's Roll game too (§3.3) |
+| party-treasure | The page, menu, 403 and invite call, for players of a Let's Roll game too, and the answer to Let's Roll's question (§3.3) |
 | monster-lab | The page, menu and 403 |
-| lets-roll | §3.2, the invite call, its menu and its links into other apps |
+| lets-roll | §3.2, the invite call, its menu (with Party Treasure inside a game that uses it, §3.3) and its links into other apps |
 | 521-infra | `/apps.json` cached on the auth distribution. When the home page lists apps again, it lists only what the file says is open |
 
 **The rules reference and Monster Lab are open on the first day, and can still be closed.** The rules reference has no sign-in in production, so before it's ever closed it needs a production client (Devon's yes) and its closed page. Until then its menu shows only what's open to everyone, whoever is looking.
