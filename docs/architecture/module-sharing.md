@@ -178,7 +178,7 @@ Runs, comments and the guest list never show, as for any guest (§2).
 - **Rules built on ORC rules must go out under the ORC License, with no other terms on them** (its section II.b). Its official answers say ORC material can't be put under CC BY. So a creature, hazard, item or rule the owner made or changed for Pathfinder is ORC. So are checks, DCs and effects typed into a room's text.
 - **What the ORC calls Reserved Material stays the author's,** to offer under other terms (sections I.h and V.a): story, characters, places, names, read-aloud text, maps and pictures. That's the part under CC BY.
 - **Where the line is unclear, the ORC's own definition decides** (section III.c). Nobody has to mark each sentence.
-- **OGL content stays under the OGL.** Its section 2 allows no other terms on it, section 8 wants it clearly marked, and section 10 wants the whole licence text included. **Our example should have none, but today it would:** NPC Core's Noble, the base of its villain, contains Bestiary text (below). Until the data is fixed, don't call it "remastered only" or free of OGL content. The Open box warns about each such piece.
+- **OGL content stays under the OGL.** Its section 2 allows no other terms on it, section 8 wants it clearly marked, and section 10 wants the whole licence text included. **Our example should have none, but today it would:** NPC Core's Noble, the base of its villain, and three of its creatures carry older text, mostly the size trait Medium (below). Until the data is fixed, don't call it "remastered only" or free of OGL content. The Open box warns about each such piece.
 
 Sources: [the ORC License and its answers document](https://azoralaw.com/orclicense/), read 2026-12-31. This is our reading, not a lawyer's.
 
@@ -207,7 +207,7 @@ The module stores when the text was ticked and which version of it. If the text 
 
 While a module is open, its Share box says so when the owner gives someone the Write level: "This module is open to everyone. What they write is published too, for anyone to use and sell. Ask them first."
 
-A module whose content isn't all remastered shows a warning that names each legacy piece, and each remastered entry with older text in it. It doesn't stop the owner. (Devon's rule for the first example is Pathfinder 2e, remastered.)
+A module with legacy content, or any OGL content (below), shows a warning that names each such piece. It doesn't stop the owner. (Devon's rule for the first example is Pathfinder 2e, remastered.)
 
 ### Licences and credits
 
@@ -225,8 +225,14 @@ Encounter Builder shows no licence for the content in a module today. A publishe
 **Where the lines come from.** Every published entry carries its `license`, and so does a Monster Lab creature. The page gathers them when it's opened, so it follows the module as it stands. Monster Lab's `licence.js` reads this shape, but its `booksIn` gives only the books' names and skips "Attributing us". This page needs the full lines.
 
 - It reuses the entries the module's front page has already fetched, and fetches the rest: items made from a base, creatures' gear, templates, and creatures on random tables. An entry that can't be fetched is named on the page, never left out quietly.
-- **About one remastered entry in eight also contains text from an older book,** most often Bestiary or Core Rulebook: a trait or ability that has only a legacy record, such as Range or Sneak Attack (pm-masterwork-tools, 2027-01-01). Its `license` is the ORC notice with the older book as an extra part beside the usual four. Treat that text as OGL content. It gets its own list in part 3: "These entries also contain text from older books, under the OGL:", then each entry with its older books' credit lines. Those books never go under "based on the following Licensed Material".
-- **Such an entry doesn't carry the OGL's text,** only the book's credits. So Encounter Builder keeps its own copy of the licence, and shows it once whenever anything on the page is under the OGL, even if no wholly legacy entry is there to supply it.
+- **"Remastered" doesn't mean free of OGL content.** On 2027-01-01 about 2,400 remastered entries had text from an older book embedded in them, and about 1,600 of those didn't list every such book in their `license` (Ghost Commoner lists none, but carries the old text of Medium). About 940 more are wholly under the OGL, mostly from the remastered Guns & Gears and Rage of Elements. So the page never goes by `edition` or the licence list alone. An entry, or a record a room keeps whole, has OGL content if **any** of these is true:
+  1. its `license` is the OGL;
+  2. its `license` is the ORC notice with a book as an extra part beside the usual four;
+  3. anywhere inside it, outside `license`, is an object with `edition: "legacy"`, its own `sources` and a `text`.
+- **The third also says which piece it is,** which the OGL wants marked: "Ghost Commoner: Medium (Core Rulebook)". Where only the second is true, the page names the entry and the book. These go in part 3 under "These entries also contain text from older books, under the OGL:". Their older books never go under "based on the following Licensed Material".
+- **Credit lines for those books:** from the entry's `license` if it lists the book, otherwise from the book's own record in the data (type `sources`, found by name), whose `license` holds the line, with HTML tags to strip. A book whose line can't be found is named on the page, never left out quietly.
+- **The OGL's text** isn't in an ORC entry. So Encounter Builder keeps its own copy, and shows it once whenever anything on the page is under the OGL.
+- No list of affected entries is needed: the mark is in the entry itself, so it's right for the version the page reads, and goes away when the data is fixed (PFSRD2-Parser-t4hn). If nothing in a module is under the OGL, the page has no OGL part.
 - **Rules text typed into a room, and creatures made in Encounter Builder, aren't linked to a book.** The owner adds those books by hand in the Open box. A book listed under the ORC goes into the notice's Attribution, any other into part 3. The Open box names the things made in a room that carry no licence, so the owner can check them. The public page doesn't.
 
 **Copies.** A copy keeps the author's line, with both licences, their links and the names typed, in a new field, `credits`, which its owner can't remove, as in Monster Lab ([monster-lab.md §5.2](monster-lab.md)). It goes along when the copy is copied or shared. Along a chain each author appears once, oldest first: an exact repeat is dropped. What was listed by hand is copied too.
