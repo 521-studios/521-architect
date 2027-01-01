@@ -49,7 +49,7 @@ One format everywhere: a list of names, `app` or `app/feature`.
 
 **The app names:** `lets-roll`, `encounter-builder`, `party-treasure`, `monster-lab`, `rules-reference`, and `account` and `admin`, which are special (below).
 
-A feature is in the list only if its app is too. An `admin` holder also gets `admin`, which puts the admin app in their menu and opens nothing by itself. It's only in sign-in and refresh tokens, never in a personal token or an admin token's trade. `account` stands for the account pages: always open, in every list but a personal token's, and there so that `account/api-tokens` has an app.
+A feature is in the list only if its app is too. An `admin` holder also gets `admin`, which puts the admin app in their menu and opens nothing by itself. It's in sign-in and refresh tokens and in what `/apps/for` answers, because Let's Roll builds its menu from that. It's never in a personal token, an admin token's trade or `/apps.json`. `account` stands for the account pages: always open, in every list but a personal token's, and there so that `account/api-tokens` has an app.
 
 | Who asks | Where the answer is |
 |---|---|
@@ -146,7 +146,11 @@ POST <issuer>/apps/invited      service token, scope apps:invite, audience auth-
 - **Never while acting as someone.** An accept with an `act` token makes no call, and neither does Let's Roll while its own "act as" is on, which has no such token.
 - **Encounter Builder and Party Treasure call before they use the invite up.** They check the invite, and that what the person picked is still free, then make the call, then accept it. If someone else takes that character in between, the person has the app and picks another; the second call changes nothing. An accept that may not make the call, from a script or while acting as someone, is refused when the person lacks the app, and goes through as today when they have it. If the call fails, the page says "Couldn't let you in just now. Try again", and the invite is still good. They call only when the person's own list lacks the app.
 - **Let's Roll calls after,** because a game doesn't wait for it (§3.2). The call runs as a background job once the join is saved, from both places where someone joins (`characters#create` and `#claim`). If it fails, Let's Roll tries again the next time it asks for that person's list, naming the GM of the newest game they joined, and never the person themselves.
-- **A refusal isn't a failure.** Only a call that got no answer, or a 5xx, is repeated. After a refusal Let's Roll waits a day. The change log gets a line only when someone is let in.
+- **What the answers mean,** here and for `/apps/for`:
+  - **403** is a refusal, with one of the four reasons below, and only on this call.
+  - **401** is anything wrong with the service token: missing, expired, for another audience, without the scope, or from a client that isn't in the list. It's our fault, not the person's. The app gets a new token and tries once more; after that it counts as a call that failed, and is logged as an error.
+  - **404** `{"error": "no_such_account"}`: the person accepting has no account any more. The app treats it as a refusal. An inviter who no longer exists is `inviter_has_no_access`.
+- **A refusal isn't a failure.** Only a call that got no answer, or a 5xx, is repeated (and a 401 once, above). After a refusal Let's Roll waits a day. The change log gets a line only when someone is let in.
 - Then the page refreshes its token once, and they're in.
 
 **Limits**
