@@ -77,6 +77,67 @@ element survive every round trip.
   ([data-pipeline.md](../pipeline/data-pipeline.md)), so pinned JSON must stay
   in S3. Do not publish a DB built with `--skip-reconcile`.
 
+## Licences on a changed record (agreed by the four lanes 2027-01-01, not built yet)
+
+A published record carries `license`. Once PFSRD2-Parser-t4hn ships it can also carry:
+
+- **`licensed_under`** (`"OGL"` or `"ORC"`) on a piece inside it. **A missing mark means "not stated",** never "same as the record".
+- **`other_licenses`**, a list beside `license`, in the same shape: the other licence whole, with the credits of the books those pieces come from.
+
+Putting a template or a rune on a record brings in a second record, with a licence of its own. Today only Monster Lab credits it. An Encounter Builder creature with a template, or an item with a rune, carries only its base's licence.
+
+**pfsrd2-data-api adds the credit,** in its apply routes: `/templates/apply`, `/templates/{monster}/apply/{template}`, and `/entries/{item}/apply/{effect}` (GET and POST). It's the one place that holds both records every time: Encounter Builder and Monster Lab both send templates, runes and materials there.
+
+- **No app applies a template or rune without it** (checked in the code, 2027-01-01). Monster Lab runs its own copy of 521-engine, in the browser and in its service, for the other steps: equip, add, set, level. That copy has no template code.
+- **Not 521-engine.** The service's Go code puts on materials and writes a rune's record; the engine gets at most a rune's effects (`qn7m4`), never its page or its licence. Crediting after the template engine has run also leaves both engines' answers, and their comparison (`qn7m4`), as they are.
+
+**The rule,** one function, `credit(doc, from)`, run once per record applied:
+
+1. Take each whole licence `from` has: its `license`, and each of its `other_licenses`.
+2. If `doc` has a whole licence of that kind, add the credits it lacks, matched by name at each level. Look in `license`, then in whole licences nested in `license.sections` (Monster Lab's shape), then in `other_licenses`.
+3. Otherwise add it whole to `other_licenses`. This includes a homemade `doc` with no licence: what was added is credited, and the record still says nothing about itself.
+
+So `other_licenses` never holds a licence that the record already has elsewhere, or the same one twice. Applying it twice changes nothing, and a template under the same licence still gets its book credited.
+
+**A record is credited when its rules or its words are copied,** not when only names, numbers and links are. This is our working rule (the PM, 2027-01-01), not legal advice. Which kinds are credited is decided in one place in the code, so it's easy to change. A rune counts because its effects are rules:
+
+| Applied | Credited |
+|---|---|
+| Template, family, rune | its record: the one actually served, which can be the other edition's or another version than the caller named |
+| Spell, on a creature or in a scroll or wand | no |
+| Material | no: trait names, level, price and its own name |
+| Deity picked in a template | no: names, links, and words such as its font. The text comes from the template |
+| A template sent whole by the caller | the licence it carries, if any. Encounter Builder's stat tweaks and Monster Lab's printed options carry none |
+
+Monster Lab credits a deity and a material too. That may stay: an extra credit does no harm.
+
+- **Marks travel with the piece.** 521-engine copies a template's pieces whole, `licensed_under` included, and keeps top-level fields it doesn't know (521-Engine ran every published template and family, 5,273 applies, 2027-01-01; pfsrd2-data-api compared Go and JS over 4,420, and they agree). Nobody guesses a mark for a piece that has none, moved or not.
+  - **The mark says where a piece came from, not who last changed it.** A template that changes a creature's own piece, or raises a resistance it already has, leaves that piece's mark alone. Two effects in the data replace an ability's whole `text` this way. The template's book is still credited, because the whole record is.
+  - An ability among the offensive actions has its mark on the inner `ability`, not on the wrapper around it.
+  - What the engine builds from plain names or its own tables has no mark: Recall Knowledge lines, traits given as a bare word, swapped spells, a picked deity's spells.
+- **The patch document doesn't list credits.** It says what changed in the stat block, for highlighting. The returned record has them.
+- **A credit is never silently missing.** If the applied record's own licence can't be read, that's a fault in our data, and the apply fails with a 500. A caller's record with a `license` we can't read keeps it untouched, and the credit goes into `other_licenses`, so what works today goes on working. Only an `other_licenses` that isn't a list is refused, with a 400.
+- **Taking off or replacing a rune leaves its credit behind,** because the item doesn't say which rune a credit came from. Accepted: one too many, never one too few.
+
+**What an app still does itself:** credit what it puts in without these routes. That's Monster Lab's equipped items, its `add` steps with a `from`, its creature-building rules and the owner's own line. Encounter Builder's gear on a stat block is only drawn, never stored, so it needs nothing.
+
+**Monster Lab keeps one shape,** the second licence nested in `license.sections`. It folds `other_licenses` into that wherever it first reads a record: an entry, `base.json`, and each answer from these routes. Folding matches by name too, so its own crediting adds nothing twice, and the part for templates and runes can be deleted later.
+
+- **No step may edit** `other_licenses`, or a piece's `licensed_under`: the mark says what the book says.
+- **"What is under which licence"** ([monster-lab.md §5](monster-lab.md)) names a marked piece under its own licence. About unmarked pieces it says nothing: their record is listed by its licences, as today.
+- **The browser** reads entries straight from the rules API, so it drops `other_licenses` itself when it copies an entry's rules.
+
+**Encounter Builder** saves what the route returns, so new ones carry the credit. Its "Licences and credits" page reads `other_licenses` beside `license`, and goes on looking up each base, template and rune by id, which covers creatures saved earlier.
+
+**Size:** the OGL's text adds about 7 KB to a mixed record, and up to 17 KB with the longest list of credits. The limits it meets first are Encounter Builder's 1 MiB for saving a room, roughly 16 such creatures in one room, and the 90 KB above which it doesn't open a homebrew creature in Monster Lab's editor (encounter-builder, 2027-01-01). Neither needs a change now.
+
+**Order:**
+
+1. Monster Lab folds, in production.
+2. Encounter Builder's page reads `other_licenses`.
+3. pfsrd2-data-api credits.
+4. Only then may marked records reach pfsrd2-data's main.
+
 ## Fully custom blocks (`gql1.7`, agreed 2026-12-22)
 
 A GM-written stat block is the `{ json }` variant. Its `json` is a pfsrd2-shaped document, so the display library and the budget read it the same way as catalog data.
