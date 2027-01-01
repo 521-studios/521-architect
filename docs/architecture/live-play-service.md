@@ -125,7 +125,7 @@ While games are in both places:
 1. **Check that nobody is playing.** It refuses if the game has had a roll, a turn or any other change in the last 2 hours. It warns if a page is still connected, but doesn't refuse, because people leave tabs open for days. Deleting something leaves no time behind, so this can miss it; steps 2 and 4 still protect it. It can't see a game about to start, so ask the GM when they play next. A fight left standing between sessions is fine: turn order, damage and conditions all come along.
 2. **Close the game in Rails.** Any change is refused with "This game is being moved. Try again in a minute." Closing waits for requests and jobs already running, or a roll that had just started would land after the copy. With the trigger, each write holds a shared lock on the game's row and closing takes the full one.
 3. **Copy it,** with its settings and every roll.
-4. **Compare.** Work out the starting state for the GM, for each player and for the viewer, from both systems. They must be the same, apart from a short fixed list that differs for good reasons, such as tokens and links to other apps. What comes from another service by then (portraits, invitations, the person) is compared with that service. Loading a game in Rails can itself save a missing viewer link or turn order, so that is done before closing. If anything else differs, the game opens again in Rails and nothing has happened.
+4. **Compare.** Work out the starting state for the GM, for each player and for the viewer, from both systems. They must be the same, apart from a short fixed list that differs for good reasons, such as tokens and links to other apps. What comes from another service by then (portraits, invitations, the person) is compared with that service. Loading a game in Rails can itself save a missing viewer link, turn order or character token, so that is done before closing. If anything else differs, the game opens again in Rails and nothing has happened.
 5. **Change its home.** Open pages are told to reload. One that missed it is told when it next tries to change something.
 
 **Going back:**
@@ -175,6 +175,6 @@ Before step 4: dice in production, and dice-service's two changes. Before step 7
 2. **What not to move.** Proposed to drop:
    - **The Pixels coordinator role:** a player allowed to set up Pixels dice for the others. The GM still can. Anyone who has the role is asked first: that nobody was given it lately doesn't show it's unused.
    - **Encounters built and saved by hand in Let's Roll.** A GM can still add creatures straight into a fight, so Let's Roll works alone, and can still bring in encounters from Encounter Builder. The hidden encounter behind such a fight stays in the store. The trial counts any that were saved by hand, and their GMs are told before their game moves.
-   - **Keeping several portraits for one character.** One stays: the one in use, or the newest if none is marked.
+   - **Keeping several portraits for one character.** Each character keeps exactly what it shows today: the picture or link stored on the character itself (`avatar_url`), or the default face if that's empty. Only the gallery of spares goes. The trial counts characters with spares but none in use.
    - **The old Pixels webhook links,** already planned (`ej33.21`).
 3. **Moving game by game,** with one willing campaign first.
