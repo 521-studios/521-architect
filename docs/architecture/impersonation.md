@@ -8,6 +8,8 @@ Devon, 2026-11-13: after the cut-over, support should be able to impersonate in 
 
 Support, which today means Devon, sees an app exactly as a user does, to reproduce a bug. This is lets-roll's "developer impersonation" (lets-roll `docs/impersonation.spec.md`) carried to every app. That spec's rules still hold: impersonators get the user's full access (its FR6), and every action is marked as impersonated (FR4).
 
+**Proposed, 2027-01-01:** it starts from an admin app instead of `/account`, and comes to every app ([admin-app.md §6](admin-app.md#6-acting-as-someone-in-every-app)).
+
 This covers the browser. For a script, see [admin-tokens.md](admin-tokens.md) (not built yet).
 
 It is not a GM or player feature. Nobody without the role ever sees any of it, in line with [system-overview.md](system-overview.md)'s opt-in rule.
