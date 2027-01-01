@@ -351,8 +351,12 @@ adapted_from: [{ title, authors, source_url, licence, licence_url, notice, chang
 ```
 
   - `authors` is as they ask to be named, with map, art and editing credits if the original gives them. `notice` is the original's own copyright and licence lines, word for word, and the author's permission if there is one. `changes` says what we did, such as "Rewritten for Pathfinder, second edition. New map of the cellar." `licence` is one from the table above, or "with the author's permission".
-  - **It shows wherever the module is read,** open or not: shared with one person, and in print. Sharing with a guest must credit the author too.
-  - **Copies carry it.** In a copy someone else made, the rows are `locked`: that copy's owner can add their own rows, and can't change or remove these. The owner's own copy isn't locked, because §11 suggests making one to open.
+  - **It shows wherever the module is read,** open or not, a guest's reading included. A module that is neither open nor a copy gets a "Licences and credits" page too: the "adapted from" lines and the original's `notice`, and no licence claimed for the adaptation. A run doesn't repeat it: only its GM sees a run, and the module has the page.
+  - **In print,** each sheet ends with one line: "*<module>*, adapted from *<title>* by <authors> (<source>), <licence>. Changed." with the licence's link. For an open module, or a copy of one, also its own credit, its licence, and the address of the open module's page, which has the notices: BY-SA lets a link do that (4.0, section 3.a.2).
+  - **Copies carry it.** In a copy someone else made, the rows are `locked`: that copy's owner can add their own rows, and can't change or remove these. Once locked, a row stays locked in every later copy, a person's copy of their own copy included. A row that isn't locked stays so in the owner's own copy, because §11 suggests making one to open.
+  - **While the module is open,** rows can be added and corrected, but not removed, and a row's licence can't be changed: close it first. Adding a BY-SA row to a module that's open under CC BY is refused: "This module is open under CC BY 4.0, and this source needs CC BY-SA. Close it, then open it again." The box also says that closing doesn't take back what was the owner's own and already published, and that CC BY never covered the other author's work.
+  - **Limits:** 20 rows; 200 characters for a title, 2,000 each for authors and changes, 5,000 for the notice; and 50,000 for the whole list, because a module is one database row of at most 400 KB. Lists of modules leave `notice` out.
+- **The Open box asks "Is this adapted from someone else's adventure?"** and needs an answer. Yes needs at least one row. The API can only check what's declared.
 - **A licence for each picture isn't needed.** One on other terms is listed under "Other people's work", as now. Beside a BY-SA story, it must be CC BY, BY-SA, CC0 or public domain, and used whole. If we redraw or edit it, it's an adaptation and goes in the list above.
 - **Names that are the owner's own** may be empty when there's an "Adapted from", because they may all be the original's.
 - **"Licences and credits", part 1,** for an adaptation: "*<module>* is adapted from *<title>* by <authors> (<source>), under <licence>. <changes>. The adaptation is © <year> <holder>, published by <publisher>. The story, characters, places, descriptions, maps and pictures are CC BY-SA 4.0." Then the original's `notice`. Nothing may suggest that the author approves of ours.
@@ -382,7 +386,7 @@ A creature or item with OGL text in it stands beside the story as an ORC one doe
 
 1. `qkv8e`, text and pictures on a module and a chapter. It waits for nothing here.
 2. `adapted_from`, kept by copies and shown to every reader.
-3. The BY-SA choice, its text to tick and the page's wording, API and web together.
+3. The BY-SA choice, its text to tick and the page's wording. The API goes live first, because it refuses fields it doesn't know.
 4. One real adaptation, taken through all of it, before the other nine are written.
 
 ### Questions for Devon
