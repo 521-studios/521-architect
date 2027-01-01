@@ -88,7 +88,8 @@ Putting a template, rune or material on a record brings in a second record, with
 
 **pfsrd2-data-api adds the credit,** in its apply routes: `/templates/apply`, `/templates/{monster}/apply/{template}`, `?template=` on a resolved creature, and `/entries/{item}/apply/{effect}`. It's the one place that holds both records every time: Encounter Builder and Monster Lab both send templates, runes and materials there.
 
-- **Not 521-engine.** Runes and materials are put on by the service's Go code, so the engine never sees them. Crediting after the template engine has run also leaves both engines' answers, and their comparison (`qn7m4`), as they are.
+- **No app applies a template or rune without it** (checked in the code, 2027-01-01). Monster Lab runs its own copy of 521-engine, in the browser and in its service, for the other steps: equip, add, set, level. That copy has no template code.
+- **Not 521-engine.** The service's Go code puts on materials and writes a rune's record; the engine gets at most a rune's effects (`qn7m4`), never its page or its licence. Crediting after the template engine has run also leaves both engines' answers, and their comparison (`qn7m4`), as they are.
 
 **The rule,** one function, `credit(doc, from)`, run once per record applied:
 
