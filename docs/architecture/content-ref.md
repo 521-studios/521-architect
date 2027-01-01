@@ -106,7 +106,10 @@ So applying it twice changes nothing, and a template under the same licence stil
 | Spell swapped on a creature, or put in a scroll or wand | nothing: only its name, rank, rarity and link are copied, none of its text |
 | A template sent whole by the caller | the licence it carries, if any. Encounter Builder's stat tweaks and Monster Lab's printed options carry none |
 
-- **Marks travel with the piece.** The engines copy a template's abilities whole, `licensed_under` included. Nobody guesses a mark for a piece that has none, moved or not.
+- **Marks travel with the piece.** 521-engine copies a template's pieces whole, `licensed_under` included, and keeps top-level fields it doesn't know (521-Engine ran every published template and family, 5,273 applies, 2027-01-01; the Go engine is still to be checked). Nobody guesses a mark for a piece that has none, moved or not.
+  - **The mark says where a piece came from, not who last changed it.** A template that changes a creature's own piece, or raises a resistance it already has, leaves that piece's mark alone. Two effects in the data replace an ability's whole `text` this way. The template's book is still credited, because the whole record is.
+  - An ability among the offensive actions has its mark on the inner `ability`, not on the wrapper around it.
+  - What the engine builds from plain names or its own tables has no mark: Recall Knowledge lines, traits given as a bare word, swapped spells, a picked deity's spells.
 - **The patch document doesn't list credits.** It says what changed in the stat block, for highlighting. The returned record has them.
 - **A failed credit fails the apply.** A record is never returned with a credit silently missing.
 
