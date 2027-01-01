@@ -86,7 +86,7 @@ Under `/api/play`, for the page and for personal access tokens alike, with an `o
 | `GET /viewer/{link}` | The viewer page. No sign-in |
 
 - **Encounter Builder's pushes and kills, and forwarded Pixels rolls,** keep their `/api/v1` addresses and tokens.
-- **Acting as someone** is auth-service's: an hour at most, with a banner. The service writes one record for each change made that way, kept for a year: who, what kind of thing, and when, never its content. Let's Roll's rules for admin tokens move here too ([admin-tokens.md](admin-tokens.md) §4).
+- **Acting as someone** is auth-service's: an hour at most, with a banner. The service writes one record for each change made that way, kept for a year: who, what kind of thing, and when, never its content. Let's Roll's rules for admin tokens move here too ([admin-tokens.md](admin-tokens.md) §4). A roll made that way goes to dice-service with the token's `act.sub` and `sid` as `acted_by` and `acted_sid` ([impersonation.md](impersonation.md)).
 - **Deleting or copying a person's data** ([delete-my-data.md](delete-my-data.md)) is in the first version, not added later.
 
 ## The page
