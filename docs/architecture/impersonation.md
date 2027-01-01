@@ -8,6 +8,8 @@ Devon, 2026-11-13: after the cut-over, support should be able to impersonate in 
 
 Support, which today means Devon, sees an app exactly as a user does, to reproduce a bug. This is lets-roll's "developer impersonation" (lets-roll `docs/impersonation.spec.md`) carried to every app. That spec's rules still hold: impersonators get the user's full access (its FR6), and every action is marked as impersonated (FR4).
 
+**Accepted 2027-01-01, not built:** it starts from an admin app instead of `/account`, and comes to every app ([admin-app.md §6](admin-app.md#6-acting-as-someone-in-every-app)).
+
 This covers the browser. For a script, see [admin-tokens.md](admin-tokens.md) (not built yet).
 
 It is not a GM or player feature. Nobody without the role ever sees any of it, in line with [system-overview.md](system-overview.md)'s opt-in rule.
@@ -31,6 +33,7 @@ A token whose `sub` is the target does all of that with no app logic. EB, PT and
 - **Nothing is migrated from lets-roll's `impersonator` user role.** The holders are re-granted by hand, and today that's Devon.
 - **lets-roll's admins get `admin` on auth-service** (`bd_521Studios-z5gz`). The target rule below checks only auth-service roles, and migrate doesn't copy lets-roll's `user_roles`. lets-roll has a single system role, `impersonator`, and its `admin?` is the same thing (`User#admin?` returns `can_impersonate?`). So:
   - Every principal whose lets-roll user holds `impersonator` gets `admin` on auth-service (`bin/set-role <env> --sub <id> --add admin`): once now, and whenever that role is granted in lets-roll later. `admin` only protects the principal as a target; it doesn't let them impersonate.
+  - **That ends for new people** ([admin-app.md](admin-app.md) §4, 2027-01-01): `admin` will also open the admin app. Anyone given the lets-roll role from now on gets a role that only protects, and the target rule below then refuses that one too. It's made when someone first needs it.
   - The list for prod comes from lets-roll's prod database, so it's Devon's to run or approve.
   - Asking lets-roll at start time was rejected. It would make auth-service depend on lets-roll, for a role that leaves lets-roll at M5.
 

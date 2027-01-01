@@ -4,6 +4,8 @@ Status: **ACCEPTED** (Devon, 2026-12-31, decisions at the end), not built yet. B
 
 Devon, 2026-12-31: "so as admins, we should be able to mint universal api tokens so we can fix bugs". Asked how far one reaches, he chose "Everyone, for one hour", over one person at a time and over a long-lived token.
 
+**Accepted 2027-01-01, not built:** the section on `/account` moves, unchanged, to an admin app ([admin-app.md](admin-app.md)).
+
 [impersonation.md](impersonation.md) covers an admin acting as someone in the browser. This is the same thing for a script, through the public API ([public-api.md](public-api.md)).
 
 ## In short

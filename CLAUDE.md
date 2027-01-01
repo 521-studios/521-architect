@@ -35,6 +35,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── live-play-service.md           # Sheets, rolls, combat and realtime out of Rails, game by game (lwkro)
     │   ├── dice-service.md                # Dice service: rolling out of lets-roll (ej33)
     │   ├── impersonation.md               # Impersonation across apps via token exchange (cy73.10)
+    │   ├── admin-app.md                   # Admin app: which apps and features each person sees, user groups, acting-as (04mpl)
     │   ├── admin-tokens.md                # One-hour admin token for acting as any account from a script (0l88p)
     │   ├── sso.md                         # Single sign-on: auth-host session, prompt=none, logout (jqg8)
     │   ├── google-sign-in.md              # Sign in with Google: linking, no-password accounts, resets (oh8o9)
