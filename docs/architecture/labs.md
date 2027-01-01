@@ -271,7 +271,7 @@ One new step kind, `give`, puts a record on the character without a slot. The en
    - **Only its own effects stop counting.** What it granted, and the choices it offers, stay. Cross those out too if they should go. The exception is a pick its grant made (`answers`): crossing out the feat whole drops that pick's effects too, because nobody can change it. A person's own pick in that choice stays.
    - Order doesn't matter, and turning the step off undoes it.
    - **Three things are changed where they came from instead:** an equipped item (turn off its `equip`), a value picked in a choice (change the pick), and the rules' own arithmetic, which can't be crossed out. The step waits, with the reason. A pick its grant made can't be crossed out alone either: cross out the feat.
-   - **`character.crossed` lists them** in the exported file, each with its name, reason and line where it has them. A crossed-out sense or trait leaves its own list, so a reader without our engine doesn't count it. A crossed-out feat, class feature or Strike stays in its list, and its `paths` entries say `crossed`.
+   - **`character.crossed` lists them** in the exported file, each with its name, reason and line where it has them. A crossed-out sense or trait leaves its own list, so a reader without our engine doesn't count it. A crossed-out feat, class feature or Strike stays in its list. The engine's `paths` mark it `crossed` for the host, but `paths` is never in the file. In the file, a Strike is found by `strikes` on its `character.crossed` entry: JSON pointers to the rows that don't count (`fc82.110`). A feat or class feature is found by the entry's `app`: for one a record granted, that's the row's `slot`; for one a person picked, it's the step that picked it, and that step has the row's `slot`. One added with `give` has no `slot`, so it's found by `name`. Every reader must check it (§7, "Who reads a character").
    - Only the crossed-out thing is red, not the record's other numbers.
 
 ### GM approval
@@ -431,6 +431,21 @@ One file format for every Lab, for exporting, importing, and other people's tool
 The file also carries the recipe of a creature built from scratch, which leaves the Lab today as `json` only. Its `base` is null and its first step is `roadmap`.
 
 **ContentRef doesn't change.** It stays how our services hold a creature or an item. An earlier version of this doc wanted it to allow `{modifications, json}` without a `base`, so a host could keep the steps of something built from scratch. The host's record (§4) keeps them instead, so Party Treasure and Let's Roll have nothing to change.
+
+### Who reads a character
+
+**A crossed-out Strike keeps its full numbers in `json`, so every reader must check `character.crossed[].strikes`.** A Strike named there is drawn struck through, never offered to roll, and never uses up an item. A program that reads only `stat_block` would treat it as live, so pass `character`, or those pointers, along with it.
+
+No app reads a character yet (checked 2027-01-01). These are expected to:
+
+| Reader | What it does with a character | Crossed-out Strikes |
+|---|---|---|
+| Character Lab | builds, draws and exports it | not built; the app doesn't exist yet |
+| pfsrd2-display | draws the stat block for the apps below, with roll buttons when the app asks for them | not built (`bd_521Studios-fc82.111`) |
+| Let's Roll, and its new page on play-service | draws it at the table and rolls from it | not built (`bd_521Studios-fc82.111`); **must be done before the character creator is used with Let's Roll** |
+| Encounter Builder | may show one through pfsrd2-display | comes with pfsrd2-display, once it passes `character` on |
+
+An app that starts reading characters adds itself here. Other people's tools learn the rule from the JSON Schema's own description.
 
 ## 8. Content that users write
 
