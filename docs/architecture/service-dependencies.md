@@ -177,7 +177,7 @@ pfsrd2-data-api (at cold start + hourly)
 
 - **lets-roll:** CloudWatch logs (ECS), Mixpanel (user analytics)
 - **pfsrd2-data-api:** CloudWatch logs (Lambda, 14-day retention), structured slog
-- **Infrastructure:** CloudWatch Container Insights, ALB health checks
+- **Infrastructure:** CloudWatch Container Insights (production only), ALB health checks
 - **Smoke tests:** Playwright E2E in CI, screenshots saved as artifacts
 
 ### Shared Nothing
