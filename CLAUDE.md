@@ -44,6 +44,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── monster-lab-abilities.md       # Reskinned/authored abilities, design-time conditions, impact scale (h1hn.45/.46)
     │   ├── labs.md                        # Shared Lab model: choices, .js records, embedding, export standard, Character Lab (fc82)
     │   ├── companions-snares-archetypes.md  # Character Lab: snares, animal companions, class archetypes (fc82.65/.56/.66)
+    │   ├── active-effects.md              # Character play: potions, mutagens, spells and battle forms (fc82.102/.62)
     │   ├── entry-ids.md                   # pfsrd2 entry UUIDs; game_id becomes a secondary key (quck)
     │   ├── rules-search.md                # One rules search for every app: pairs, counts, shared component (rkqgy)
     │   ├── lab-creatures-elsewhere.md     # Lab creatures in the rules reference, Let's Roll, EB (h1hn.20)
