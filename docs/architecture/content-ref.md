@@ -77,6 +77,51 @@ element survive every round trip.
   ([data-pipeline.md](../pipeline/data-pipeline.md)), so pinned JSON must stay
   in S3. Do not publish a DB built with `--skip-reconcile`.
 
+## Licences on a changed record (2027-01-01, PROPOSED, not built yet)
+
+A published record carries `license`. Once PFSRD2-Parser-t4hn ships it can also carry:
+
+- **`licensed_under`** (`"OGL"` or `"ORC"`) on a piece inside it. **A missing mark means "not stated",** never "same as the record".
+- **`other_licenses`**, a list beside `license`, in the same shape: the other licence whole, with the credits of the books those pieces come from.
+
+Putting a template, rune or material on a record brings in a second record, with a licence of its own. Today only Monster Lab credits it. An Encounter Builder creature with a template, or an item with a rune, carries only its base's licence.
+
+**pfsrd2-data-api adds the credit,** in its apply routes: `/templates/apply`, `/templates/{monster}/apply/{template}`, `?template=` on a resolved creature, and `/entries/{item}/apply/{effect}`. It's the one place that holds both records every time: Encounter Builder and Monster Lab both send templates, runes and materials there.
+
+- **Not 521-engine.** Runes and materials are put on by the service's Go code, so the engine never sees them. Crediting after the template engine has run also leaves both engines' answers, and their comparison (`qn7m4`), as they are.
+
+**The rule,** one function, `credit(doc, from)`, run once per record applied:
+
+1. Take each whole licence `from` has: its `license`, and each of its `other_licenses`.
+2. If `doc` has a whole licence of that kind, add the credits it lacks, matched by name at each level. Look in `license`, then in whole licences nested in `license.sections` (Monster Lab's shape), then in `other_licenses`.
+3. Otherwise add it whole to `other_licenses`. This includes a homemade `doc` with no licence: what was added is credited, and the record still says nothing about itself.
+
+So applying it twice changes nothing, and a template under the same licence still gets its book credited.
+
+| Applied | Credited |
+|---|---|
+| Template or family | its record, and a deity picked in it |
+| Rune, material | its record |
+| Spell swapped on a creature, or put in a scroll or wand | nothing: only its name, rank, rarity and link are copied, none of its text |
+| A template sent whole by the caller | the licence it carries, if any. Encounter Builder's stat tweaks and Monster Lab's printed options carry none |
+
+- **Marks travel with the piece.** The engines copy a template's abilities whole, `licensed_under` included. Nobody guesses a mark for a piece that has none, moved or not.
+- **The patch document doesn't list credits.** It says what changed in the stat block, for highlighting. The returned record has them.
+- **A failed credit fails the apply.** A record is never returned with a credit silently missing.
+
+**What an app still does itself:** credit what it puts in without these routes. That's Monster Lab's equipped items, its `add` steps with a `from`, its creature-building rules and the owner's own line. Encounter Builder's gear on a stat block is only drawn, never stored, so it needs nothing.
+
+**Monster Lab keeps one shape,** the second licence nested in `license.sections`. It folds `other_licenses` into that wherever it first reads a record: an entry, `base.json`, and each answer from these routes. Folding matches by name too, so its own crediting of templates and runes adds nothing twice, and can be deleted later.
+
+**Encounter Builder** saves what the route returns, so new ones carry the credit. Its "Licences and credits" page reads `other_licenses` beside `license`, and goes on looking up each base, template and rune by id, which covers creatures saved earlier.
+
+**Order:**
+
+1. Monster Lab folds, in production.
+2. Encounter Builder's page reads `other_licenses`.
+3. pfsrd2-data-api credits.
+4. Only then may marked records reach pfsrd2-data's main.
+
 ## Fully custom blocks (`gql1.7`, agreed 2026-12-22)
 
 A GM-written stat block is the `{ json }` variant. Its `json` is a pfsrd2-shaped document, so the display library and the budget read it the same way as catalog data.
