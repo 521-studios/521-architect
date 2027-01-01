@@ -152,11 +152,9 @@ impersonation.md forbids acting as anyone with `admin` or `impersonator`. With t
 
 ## 8. Privacy policy
 
-Three changes, published before or with the first production use. Devon approved the words on 2026-12-31.
+**No words of its own.** Devon's short policy (2027-01-01, infra-frontend #69) says that our administrators can see data "when they need to fix a problem or keep the apps safe", and that the AI tools we use to fix and improve the apps can too. It has to be public before the first production use.
 
-1. An administrator acts as an account to find **or fix** a fault, and may do it with a script.
-2. An administrator may do it to put something in an account that its owner asked for. The policy covers only faults today.
-3. If a Claude does the job, Anthropic's tools see what it reads there. The policy says today that they may read a problem report, and nothing more. Email addresses stay out of it (§3), because one that came from Google falls under Google's limits on passing data on: the person running the job turns an address into an account id first.
+Email addresses stay out of what a Claude reads (§3), because one that came from Google falls under Google's limits on passing data on: the person running the job turns an address into an account id first.
 
 ## 9. Order
 
@@ -164,7 +162,7 @@ Three changes, published before or with the first production use. Devon approved
 2. Let's Roll, for the reason in §4. Then Encounter Builder, Party Treasure, Monster Lab and dice-service, in any order. Each ships §4, and is then turned on for changes in staging.
 3. Production, each step on Devon's yes:
    1. auth-service, with every app off. **It may go before the privacy policy** (agreed with the PM, 2027-01-01), as long as nobody can use these tokens there: until the policy is public, nobody holds `admin_tokens` in production and no app is switched on. Sign in with Google also stays off there until then.
-   2. The policy, with §8's words in it.
+   2. The policy (§8).
    3. The role for both admins, and each app.
 
 ## Decisions (Devon, 2026-12-31)

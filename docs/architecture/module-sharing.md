@@ -97,7 +97,7 @@ A save replaces the whole room today, so the last one wins and the other's chang
 
 | Step | What ships | Needs first |
 |---|---|---|
-| **1. Read and copy** | Share box, invites, "Shared with you", read-only pages, "Make my own copy", remove and leave, `forget` (§8) | The policy lines (§8), and the check of what's drawn (below) |
+| **1. Read and copy** | Share box, invites, "Shared with you", read-only pages, "Make my own copy", remove and leave, `forget` (§8) | The check of what's drawn (below) |
 | **2. Write** | The Write level, `rev`, merging | Step 1 |
 | **3. Comments** | The Comment level and comments | Step 1. It doesn't need step 2 |
 
@@ -133,13 +133,11 @@ Each step offers only the levels that work. The API goes out before the web in e
 - The person's copy of their data leaves out other people's names, `sub`s and comments.
 - `forget` refuses today if a module has a run by someone else. That can't happen here either, so the check stays.
 
-**The privacy policy** needs these lines (Devon approved the words, 2026-12-31). They're published before or with step 1, and stay out of the page if it's published before sharing exists. The last sentence, about what you wrote into the module, goes in with step 2, and the parts about comments with step 3. The draft for step 1 is infra-frontend #57:
-- Under "What you make": "If you share an Encounter Builder module, the people you invite can see everything in it, and the name you typed for them to see. They can make their own copy, change it and share it. If you're invited, the module's owner sees the name you gave, and people who can comment see it on your comments."
-- Under "Seeing, changing and deleting it": "An Encounter Builder module you've shared is deleted for everyone you invited, but copies they've made stay. In modules other people shared with you, we delete your name and your comments. What you wrote into the module itself stays."
+**The privacy policy** needs no lines of its own for this. Devon's short one (2027-01-01, infra-frontend #69) already says that other people can see what you share with them, and that things you've shared may stay after your account is deleted. The longer lines in infra-frontend #57 and #62 were for the page it replaced.
 
 ## 9. Decisions (Devon, 2026-12-31)
 
-1. **The first version:** invite links that work once and last 14 days, read access, "Make my own copy", no public link, and both policy lines in §8. Devon was told that a copy can be shared on, and stays if the original is deleted.
+1. **The first version:** invite links that work once and last 14 days, read access, "Make my own copy", no public link, and two lines in the privacy policy (no longer needed, §8). Devon was told that a copy can be shared on, and stays if the original is deleted.
 2. **Taking in later changes: not in the first version.** Someone who wants the new rooms makes a new copy. If that's not enough, add only chapters and rooms that are new in the original, picked by the person, and never change what they have.
 3. **Write access:** change, add and delete chapters and rooms. Only the owner invites people, removes them or deletes the module.
 4. **Comments:** on the module, a chapter, a room, or one item in a room. The owner and people who can comment or write see them. Readers don't. They're deleted with their author's account.
