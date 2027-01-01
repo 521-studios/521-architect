@@ -150,7 +150,7 @@ POST <issuer>/apps/invited      service token, scope apps:invite, audience auth-
 
 - **Each person can let 20 others into an app.** auth-service keeps a count, raised in the same transaction as the member's row and only while it's under 20, so that many people pressing at once can't get past it. Removing someone doesn't lower it. After that an accept is refused, and the admin page shows who reached the limit. An admin can still add people by email. This is what holds Party Treasure's link, if one is posted somewhere public.
 - **A switch for each app, "Invites let new people in",** on by default. 20 each doesn't limit the total, because those 20 can each invite 20. Turned off, nobody new gets in, and those already in stay.
-- **Someone an admin removed stays out,** whatever invites they have, until an admin adds them back. The call is refused if they've been removed from *any* group that opens the app, Early access included. Otherwise the same link, or Let's Roll's own call, would let them straight in again.
+- **Someone an admin removed stays out,** whatever invites they have, until an admin adds them back ("Let back in"), which clears the mark in every group that opens the app. The call is refused if they've been removed from *any* group that opens the app, Early access included. Otherwise the same link, or Let's Roll's own call, would let them straight in again.
 - **That stops the account, not the person:** the same link and a new email address get in. So next to Remove, the page says to withdraw the link in the app too.
 - **Every refusal reads the same to the person:** "<app> can't take new people by invite right now." It doesn't tell them they were removed. The app's server can see the reason.
 - **Invited people can invite others,** because they have the app. The admin page shows each Invited group's count, and who let each person in. Removing someone doesn't remove the people they invited.
@@ -174,7 +174,7 @@ POST <issuer>/apps/invited      service token, scope apps:invite, audience auth-
 | In a game, archived ones included: they're its GM, or have a character in it | The list of their games, and everything in those games: dice, characters, combat, portraits, Pixels, live updates. Whatever their groups say |
 | Invited, or with a character held for them | The list with the invite on it, and making or taking the character. Then as above |
 | Has the app, by a group | Everything, making a new game included |
-| In a game, but without the app | No new game: "Let's Roll isn't open to your account yet." Otherwise nothing is missing |
+| In a game, but without the app | No new game: "You can play in any game you're invited to. Making your own isn't open to your account yet." Otherwise nothing is missing |
 | Acting as someone with Let's Roll's own tool, or holding its support role | As today. Let's Roll asks about the person really signed in, never the one they act as |
 | Signed in, none of these | The "isn't open to your account yet" page |
 | Signed out, on the front page | The "isn't open yet" page, where the free dice roller is today. The silent sign-in check stays, so someone signed in to another app goes straight in. That roller is the only dice outside a game: every character belongs to one |
@@ -220,8 +220,12 @@ Nothing else needs this: only the GM opens Encounter Builder, and Monster Lab an
 
 **What the pages have to get right:**
 
+521-design's spec and mock-up are in the 521 workspace, `design/page/admin-app/`.
+
 - **A feature's row shows what its app allows.** "Everyone" on a feature of an Early access app means everyone who can see the app, and a group that can't see the app gets nothing. The row says so.
 - **How long a change takes** is on the page: up to 15 minutes for people already signed in.
+- **An app's groups are kept while it's open to everyone,** so closing it again restores who had it.
+- **Email addresses stay out of web addresses and logs:** looking someone up is a POST, and the result's address uses the account id.
 - **Two admins at once.** If the other one changed a setting first, the change is refused, and the page shows the setting as it is now and says why. A change that fails to save flips back.
 
 - **Every change is a POST** with the Origin and CSRF checks `/account` has.
