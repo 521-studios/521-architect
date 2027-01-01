@@ -460,7 +460,7 @@ Read from text taken out of the PDFs by the "modules" session; check each PDF be
 
 > This module's story, characters, places and descriptions are adapted from Open Game Content, and are published as Open Game Content under the Open Game License 1.0a, as the original's licence requires. Anyone may copy them, change them, share them and sell them, under that licence's terms.
 >
-> The maps and pictures are my own. I drew them from the written descriptions, without copying the original's maps or art. They're published under Creative Commons Attribution 4.0 (CC BY 4.0): anyone may copy them, change them, share them and sell them, as long as they credit me.
+> The maps and pictures are my own, made from the written descriptions without copying the original's maps or art. They're published under Creative Commons Attribution 4.0 (CC BY 4.0): anyone may copy them, change them, share them and sell them, as long as they credit me.
 >
 > The game rules, including creatures and hazards I made or changed, are separate pieces under the ORC License (or the OGL where listed). Anyone may use those too, and sell what they make with them, under that licence's terms. I haven't copied ORC rules text into the story, or the original's text into the ORC rules.
 >
