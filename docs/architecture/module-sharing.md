@@ -395,7 +395,7 @@ A new version beside §11's, used when the story is under BY-SA. **Devon accepte
 >
 > This also covers what's added while the module is open, by me or by anyone I let write in it. I have their agreement.
 
-A creature or item with OGL text in it stands beside the story as an ORC one does, so §11's rule stays: the box warns, names each such piece, and doesn't stop the owner. Better to choose creatures without any.
+A creature or item with OGL text in it stands beside the story as an ORC one does, so §11's rule stays: the box warns, names each such piece, and doesn't stop the owner. Better to choose creatures without any. **A creature we make for an example uses only ORC or only OGL content,** never both: Monster Lab allows a mixed one (Devon, 2026-12-24), but Paizo says neither licence's rules can be released under the other, so an example shouldn't rest on it.
 
 ### Order
 
@@ -432,7 +432,7 @@ Read from text taken out of the PDFs by the "modules" session; check each PDF be
 |---|---|
 | 2: no other terms on Open Game Content | The story is under the OGL alone, not also CC |
 | 6: copy the original's copyright notices exactly, and add our own | The original's whole Section 15, word for word, then our line: "*<module>* © <year> <holder>." |
-| 7: no Product Identity, and no claim of working with someone's trademark without their permission | No title, product name, game name, logo or picture of the original, in the module's name, its "book" field, its text or its credits. If a place in the story has the same name as the product (Morgansfort), it gets a new name. Naming Pathfinder is allowed: Paizo's FAQ says its Community Use Policy counts as the permission this section asks for, and the module is free |
+| 7: no Product Identity, and no claim of working with someone's trademark without their permission | No title, product name, game name, logo or picture of the original, in the module's name, its "book" field, its text or its credits. If a place in the story has the same name as the product (Morgansfort), it gets a new name. Naming Pathfinder is allowed: Paizo's FAQ says its Community Use Policy counts as the permission this section asks for, and the module is free. Someone who sells a version needs their own, such as Paizo's Compatibility License |
 | 8: say which parts are Open Game Content | "All the text of this module is Open Game Content, except the entries listed under the ORC License. The maps and pictures are not." |
 | 10: the whole licence goes with every copy | On "Licences and credits", which every copy has |
 | 11: no advertising with a contributor's name | Authors are credited in Section 15 only, not in the list of examples or the short notice |
@@ -537,6 +537,17 @@ A section is one entry in the list a room, a chapter or the module's own page is
   1. The key: each background and label on this sheet, with the licence's name, address and what it covers here. White is in it too.
   2. The short notice (§12 or §13), with Paizo's own notice where §12 asks for it.
   3. "Adapted from", then the credits and notices from the "Licences and credits" page, **for what's on this sheet only.** With any OGL content, the whole OGL and its Section 15, because that licence wants it with every copy.
+- **Beside any OGL content, the appendix and the page say what isn't Open Game Content,** because section 8 of the OGL wants the line drawn. This goes in the OGL part, under the list of pieces:
+
+  | The prose | The line |
+  |---|---|
+  | Adapted from someone's work (§12) | "The story, descriptions, maps and pictures are CC BY-SA 4.0 content by <authors>, with additions by <holder>. They are neither Open Game Content nor Product Identity." We can't declare another author's text our Product Identity, and calling it Open Game Content would put it under the OGL. With a CC BY source, its own licence is named |
+  | The owner's own, CC BY or CC BY-SA | "The story, descriptions, maps and pictures are Product Identity of <holder>, and are not Open Game Content. They are separately licensed under <licence>." Section 7 lets an owner license their Product Identity by a separate agreement |
+  | The owner's own, all rights reserved | The same, without the last sentence |
+  | Not stated | "Nothing else here is declared as Open Game Content." |
+  | Under the OGL (§13) | §13's line for section 8 |
+
+  Then, if there are any: "Entries under the ORC License and other people's work are not Open Game Content either."
 - **If a licence on the sheet can't be read,** the appendix names the piece, as the page does, and the print button says so first. **The same goes for the module itself:** a sheet printed from a run takes the licence from its module, which opening the run already fetches. If that failed, the appendix says "We couldn't read this module's licence", never "No licence is stated".
 - **The line at the foot** (§12, §13) stays. It's what remains if someone prints only the first page.
 
