@@ -341,7 +341,10 @@ This is our reading, not a lawyer's. An author's yes would make it certain, but 
 - **The licence is read on the file itself,** not on the website that lists it. One adventure can hold a map or art by someone else, on other terms: leave that piece out, or draw our own, unless its terms are in the table too. A licence's address printed without its name is enough. **A contest's rule that every entry is CC BY-SA isn't enough by itself** when the entry doesn't say so: take another entry.
 - **The author's licence doesn't cover what the author borrowed.** Check each original for names and ideas from films, comics, books and other games, and replace them: a demon named after one in a comic gets a new name, and a monster that belongs to another game becomes a published Pathfinder one or our own.
 - **Maps are redrawn** when the file doesn't say who made them.
-- **Basic Fantasy** was under the OGL until its 4th edition, which is CC BY-SA 4.0. Take only a release whose own licence page says CC BY-SA. **One Page Dungeon Contest** entries were mostly asked to be CC BY-SA 3.0, and some years asked for no game statistics, which suits us. Both come from a web search on 2027-01-01, not from the files: the "modules" session sends each one's exact words. The first, a 2016 contest entry, prints "By <author> • April 2016 • " and the address of BY-SA 3.0, which fits `adapted_from` as it is.
+- **Basic Fantasy's current releases are mostly CC BY-SA 4.0:** 25 modules, Morgansfort among them. Only the three Adventure Anthologies AA1 to AA3 are still OGL (read in each PDF by the "modules" session, 2027-01-01). Older releases of the same modules are OGL, so take the current one and check its own licence page.
+  - **Text, maps, floorplans, diagrams, charts and forms are licensed; most other artwork isn't,** and has to come out before anything is published. So their maps may be used or adapted, with credit.
+  - The statement doesn't license the name "Basic Fantasy", and CC BY-SA never covers trademarks. It may stand in the credit ("Adapted from ..."), not in our module's own name.
+- **One Page Dungeon Contest** entries were mostly asked to be CC BY-SA 3.0, and some years asked for no game statistics, which suits us. That comes from a web search on 2027-01-01, not from the files: the "modules" session reads each one's exact words. The first, a 2016 contest entry, prints "By <author> • April 2016 • " and the address of BY-SA 3.0, which fits `adapted_from` as it is.
 
 ### What changes in §11
 
@@ -409,7 +412,7 @@ A creature or item with OGL text in it stands beside the story as an ORC one doe
 ### Decisions (Devon, 2027-01-01)
 
 - **A. BY-SA stories with Pathfinder creatures beside them: go ahead on our reading.** "ORC lets you have product identity stuff, right? (I know that's the ogl term). we are just declaring that the non orc stuff is available under BY-SA". The rules stay in separate pieces under the ORC License, and everything else is under BY-SA.
-- **B. OGL adventures:** "Use some", after a second design (§13). The seven Basic Fantasy modules are the candidates. Where the same adventure has a CC BY-SA release, that one is used.
+- **B. OGL adventures:** "Use some", after a second design (§13). Where the same adventure has a CC BY-SA release, that one is used. That leaves only Basic Fantasy's AA1 to AA3 from what we've looked at.
 - **C. The text to tick, for a BY-SA adaptation:** "Accept it as written".
 
 Sources, read 2027-01-01: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/legalcode), [Creative Commons' compatible licences](https://creativecommons.org/share-your-work/licensing-considerations/compatible-licenses/), [its FAQ](https://creativecommons.org/faq/), [Paizo's Community Use Policy](https://paizo.com/licenses/communityuse) (last updated 2024-08-22), and [the ORC License and its answers document](https://azoralaw.com/orclicense/).
@@ -420,7 +423,9 @@ Status: **ACCEPTED** (Devon, 2027-01-01), not built yet. Devon wants some OGL ad
 
 **In short:** the story is Open Game Content under the OGL, and nothing else. Remastered Pathfinder creatures stand beside it as separate pieces, as in §12. Maps and pictures are our own. The original's title and its game's name appear nowhere but in the licence's Section 15, which carries the credits.
 
-### What the seven Basic Fantasy modules say
+### What Basic Fantasy's OGL releases say
+
+**Only AA1 to AA3 still need this section.** The other six read here have since come out under CC BY-SA 4.0 (§12). So nothing in this section is built until an OGL-only adventure is chosen.
 
 Read from text taken out of the PDFs by the "modules" session; check each PDF before quoting it.
 
