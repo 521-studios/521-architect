@@ -117,6 +117,10 @@ So `other_licenses` never holds a licence that the record already has elsewhere,
 
 **Monster Lab keeps one shape,** the second licence nested in `license.sections`. It folds `other_licenses` into that wherever it first reads a record: an entry, `base.json`, and each answer from these routes. Folding matches by name too, so its own crediting of templates and runes adds nothing twice, and can be deleted later.
 
+- **No step may edit** `other_licenses`, or a piece's `licensed_under`: the mark says what the book says.
+- **"What is under which licence"** ([monster-lab.md §5](monster-lab.md)) names a marked piece under its own licence. About unmarked pieces it says nothing: their record is listed by its licences, as today.
+- **The browser** reads entries straight from the rules API, so it drops `other_licenses` itself when it copies an entry's rules.
+
 **Encounter Builder** saves what the route returns, so new ones carry the credit. Its "Licences and credits" page reads `other_licenses` beside `license`, and goes on looking up each base, template and rune by id, which covers creatures saved earlier.
 
 **Size:** the OGL's text adds about 7 KB to a mixed record. The limits it meets first are Encounter Builder's 1 MiB for saving a room, roughly 16 such creatures in one room, and the 90 KB above which it doesn't open a homebrew creature in Monster Lab's editor (encounter-builder, 2027-01-01). Neither needs a change now.
