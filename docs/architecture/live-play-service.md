@@ -23,14 +23,28 @@ It's Go on Lambda with one DynamoDB table and tofu in its own repo, like the oth
 ## How a change reaches everyone at the table
 
 1. The page sends the change over HTTPS. The WebSocket only carries news to the page, never changes from it.
-2. The service checks who's asking, then writes the change and adds one to the game's **change number** in the same transaction.
-3. It sends the news to each open page in that game, before it answers. A table has about ten, so no queue or stream is needed.
+2. The service checks who's asking, then saves the change together with the game's new **change number**. It reads the number first and saves only if nobody has changed it since. If someone has, it waits a moment and works the change out again on the new data. A roll is rolled once, and only its save is repeated.
+3. It sends the news to every open page in that game at once, before it answers. A table has about ten, so no queue or stream is needed. It waits a second at most, so one dead phone can't hold up a roll, and forgets connections that are gone.
 
-**The change number is what makes this safe.** Every message carries it, and so does the answer to the page's regular "still here" message. A page that sees a gap loads the game again. Today a page that loses its connection reconnects but never asks what it missed.
+**The change number is what makes this safe.** A page that sees a gap waits about a second for the missing message, then loads the game again. Today a page that loses its connection reconnects but never asks what it missed.
 
-- **Messages keep today's form** (`action`, `type`, `model`), so the page's existing code for them stays. One that's too big to send says only "load again".
-- **Limits we have to live with:** API Gateway closes a connection after 10 minutes with no traffic and after 2 hours in any case, and carries at most 128 KB a message. So the page says "still here" every 5 minutes, reconnects by itself, and waits a little longer after each failed try.
-- **Two people changing one thing:** each item has a version, and a write that finds a newer one is done again on the new data. Initiative is one item, so a next turn and a new creature at the same moment can't lose either.
+- **One change, one message,** holding a list of everything it changed. Calling for initiative touches the group roll, the GM's character and the turn order; in three messages with one number, losing one would go unnoticed. Each entry keeps today's form (`action`, `type`, `model`), so the page's code for them stays. A message that's too big says only "load again".
+- **Everyone gets every number,** with an empty list if there's nothing they may see. Otherwise each hidden GM roll would look like a gap to the players. Someone with the browser's developer tools open could tell that something hidden happened, but not what. We accept that, as at a table where the GM rolls behind a screen.
+- **"Still here" goes out every 30 seconds** while the tab is visible, and at once when it comes back into view or reconnects. Its answer carries the number, and so does the answer to joining. That's how a page finds out if the last message never came.
+- **Loading a game reads the number first** and the rest after it. So a page may be told something it already has, but can't miss anything. It ignores a number it has already handled.
+- **Every new thing the page sends has an id the page made.** If the answer is lost and the page tries again, it gets the same roll back, not a second one.
+- **Limits we have to live with:** API Gateway closes a connection after 10 minutes with no traffic and after 2 hours in any case, and carries at most 128 KB a message. So the page reconnects by itself, and waits a little longer after each failed try.
+
+### When dice-service doesn't answer
+
+Rolling must not stop a game night. play-service uses dice-service's own roller as a Go package, **only as the fallback**, so the rules can't drift apart.
+
+- play-service makes the roll's id. With no answer in 2 seconds, it asks once more with the same id, and dice-service returns the roll it already made, if it made one. Only then does play-service roll by itself.
+- A formula that's wrong is shown to the player as wrong, and never falls back.
+- Such a roll is marked as made without the quantum source. It isn't in the fairness numbers or the player's dice history, because dice-service didn't roll it.
+- Each one is logged, and an alarm goes off, so this can't quietly become normal.
+
+dice-service needs two small changes first: accept a roll id from a service, and let other repos import its roller. Between the end of Let's Roll's own dice code and a game's move, Rails has no fallback and shows an error. That's temporary.
 
 ## Who sees what
 
@@ -111,14 +125,17 @@ While games are in both places:
 Each step is useful or testable by itself, on staging, with no effect on production.
 
 1. **Page:** all server calls behind one module (in today's app).
-2. **Service:** the table, sign-in, loading a game, and who sees what. Its tests run the same made-up games through Rails and Go, and the answers must match. From here every step adds to those games.
-3. **Live messages.**
+2. **Service:** the table, sign-in, loading a game, who sees what, and the change number with its message format. Its tests run the same made-up games through Rails and Go, and the answers must match. From here every step adds to those games.
+   - **Then the trial in production that moves nothing** (above), with Devon's yes. Odd old data is cheapest to find before the rest is built on it. It runs once more before the first move.
+3. **Live messages,** with game settings as the first thing that can change.
 4. **Sheets and rolls,** with group rolls and Pixels.
 5. **Initiative, creatures and conditions,** with Encounter Builder.
-6. **Membership's writing,** and its pages.
+6. **Membership's writing,** and its pages. It's in another repo and depends on neither 4 nor 5, so it's built beside them.
 7. **Moving there and back,** then the order above.
 
-Before step 4: dice in production, and Let's Roll's own dice code gone. Before step 7: portraits in membership.
+Before step 4: dice in production, and dice-service's two changes. Before step 7: portraits in membership. Deleting and copying a person's data grows with each step, so nothing is stored that they'd miss.
+
+521-Dice's split into pull requests is in its review of #221.
 
 **What could go wrong, and what catches it:**
 
