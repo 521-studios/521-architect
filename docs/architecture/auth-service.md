@@ -241,9 +241,9 @@ The order, table by table, and how each step rolls back are in lets-roll `docs/p
 | – | Auth | Live. |
 | – | Membership, read side (`6gju`) | Live in production: Let's Roll sends its rosters, and EB and PT read them. Left: closing the old read routes to EB and PT, after a real game night (`6gju.16`). |
 | 1 | Dice in production (`ej33.9`, then Pixels: `ej33.22`, `.13`, `.21`) | Built, and on in staging. Production waits for the public privacy policy (Devon, 2026-12-31). Then turn it on, play one game night, and delete Let's Roll's own dice code. |
-| 2 | Portraits to membership | Designed ([membership-service.md](membership-service.md), stage 2), not built. Empties `avatars`. |
+| 2 | Portraits to membership | Designed ([membership-service.md](membership-service.md), stage 2), not built. Takes the images out of Postgres. The spare portraits' names and links stay in `avatars` until each game moves. |
 | 3 | Drop the unused tables (`conditions` and its join table) | One small migration, any time. |
-| 4 | **Live-play service**, with membership's write side | Design: [live-play-service.md](live-play-service.md) (proposed). The long piece: everything left in Postgres goes with it, game by game. |
+| 4 | **Live-play service**, with membership's write side | Design: [live-play-service.md](live-play-service.md) (accepted by Devon, 2027-01-01; not built). The long piece: everything left in Postgres goes with it, game by game. |
 | 5 | Rails off, 30 days later, then a last snapshot and the cluster deleted | – |
 
 **Let's Roll's impersonation moves with live play, not before it.** Once the page signs in with auth-service tokens, it gets token exchange the way EB and PT have it. Doing it earlier would mean building it into Rails first and throwing that away.

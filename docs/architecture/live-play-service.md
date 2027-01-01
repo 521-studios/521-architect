@@ -1,6 +1,6 @@
 # Live-Play Service: Sheets, Rolls and Combat out of Rails
 
-Status: PROPOSED (521-architect, 2027-01-01). Reviewed by 521-Dice, 521-Auth and lets-roll. Waits for Devon's decisions at the end.
+Status: **ACCEPTED** (Devon, 2027-01-01; see [Decisions](#decisions)), not built yet. Reviewed by 521-Dice, 521-Auth and lets-roll.
 Beads: `bd_521Studios-lwkro` (retire Postgres), `.1` (this design).
 
 Devon, 2027-01-01: "the goal is to get lets roll off of postgres, in part by retiring functionality into go services, and then retire the rest into services". This is the last and largest piece. When it's done, Rails, Postgres and Redis can go, and Let's Roll is a static page over Go services.
@@ -14,7 +14,7 @@ The tables and keys are in lets-roll `docs/postgres-retirement.md` ("Target stor
 | Service | Holds |
 |---|---|
 | **play-service** (new) | Sheets (shortcuts, variables, their order), rolls, group rolls, initiative, encounters and their creatures, conditions, game settings, the viewer link, open connections |
-| **membership-service** | Games, characters, portraits, and now also the writing: create, rename, archive, change of GM, reorder, invite, claim, leave ([membership-service.md](membership-service.md), stage 3) |
+| **membership-service** | Games, characters, portraits with their spares, the Pixels coordinator role, and now also the writing: create, rename, archive, change of GM, reorder, invite, claim, leave, give or take the role ([membership-service.md](membership-service.md), stage 3) |
 | **auth-service** | Sign-in, and acting as someone ([impersonation.md](impersonation.md)) |
 | **dice-service** | Rolling |
 
@@ -67,6 +67,7 @@ play-service keeps a copy of each game's roster, so rolls and combat carry on if
 - Membership sends each change as soon as it's saved, with the roster's version, and tries again every minute until it's accepted. What's waiting to be sent is saved in the same write as the change itself, so a crash can't lose it.
 - So someone removed from a game loses it at once. If play-service can't be reached, they lose it within about a minute of it coming back, and a former GM keeps the GM's view for as long. That's slightly weaker than today, when Let's Roll refuses the change instead.
 - Every game load asks membership too, and uses the copy if it gets no answer.
+- **The Pixels coordinator role comes with the roster.** It lets a player send Pixels rolls as any character in that game, so they can set up dice for the others, and nothing more: they see what any player sees. play-service checks it on each such roll. Only the GM gives or takes it. It counts only while the person is in the game, and leaving ends it.
 - Only a character marked deleted loses its sheet. One that's merely missing from an answer keeps it.
 
 ## The API
@@ -124,7 +125,7 @@ While games are in both places:
 
 1. **Check that nobody is playing.** It refuses if the game has had a roll, a turn or any other change in the last 2 hours. It warns if a page is still connected, but doesn't refuse, because people leave tabs open for days. Deleting something leaves no time behind, so this can miss it; steps 2 and 4 still protect it. It can't see a game about to start, so ask the GM when they play next. A fight left standing between sessions is fine: turn order, damage and conditions all come along.
 2. **Close the game in Rails.** Any change is refused with "This game is being moved. Try again in a minute." Closing waits for requests and jobs already running, or a roll that had just started would land after the copy. With the trigger, each write holds a shared lock on the game's row and closing takes the full one.
-3. **Copy it,** with its settings and every roll.
+3. **Copy it,** with its settings and every roll. What membership starts writing for this game goes there in the same step: roles, spare portraits, and open invitations.
 4. **Compare.** Work out the starting state for the GM, for each player and for the viewer, from both systems. They must be the same, apart from a short fixed list that differs for good reasons, such as tokens and links to other apps. What comes from another service by then (portraits, invitations, the person) is compared with that service. Loading a game in Rails can itself save a missing viewer link, turn order or character token, so that is done before closing. If anything else differs, the game opens again in Rails and nothing has happened.
 5. **Change its home.** Open pages are told to reload. One that missed it is told when it next tries to change something.
 
@@ -139,7 +140,7 @@ While games are in both places:
 1. **A trial in production that moves nothing:** copy every game, compare, then delete the copies. This finds the odd old data that staging doesn't have. It prints counts, the highest ids and the names of fields that differ, never anyone's content.
 2. A made-up game, with a full fight, a viewer page, Pixels, and a push from Encounter Builder.
 3. Devon's own test game, for as long as they like.
-4. **One real campaign, if its GM agrees, for one session,** with someone watching and the way back ready.
+4. **One of Devon's own campaigns, for one session,** with someone watching and the way back ready. Devon names it when we get there.
 5. All the rest, outside game time. New games start in play-service from then on.
 6. Thirty days later auth-service stops telling Rails about sign-outs, or each one would fail and raise an alarm. Then Rails is turned off, then a last snapshot is taken and the database deleted.
 
@@ -149,16 +150,22 @@ Each step is useful or testable by itself, on staging, with no effect on product
 
 1. **Page:** the kept browser test, then the server calls and the starting state (in today's app).
 2. **Service:** the table, sign-in, loading a game, who sees what, and the change number with its message format. Its tests run the same made-up games through Rails and Go, and the answers must match: number types, Rails' time format and the order of lists included. The defaults for group rolls come from every group roll a game ever had, so they're kept as a record of their own. From here every step adds to those games.
-   - **Then the trial in production that moves nothing** (above), with Devon's yes. Odd old data is cheapest to find before the rest is built on it. It runs once more before the first move.
+   - **Then the trial in production that moves nothing** (above). It's part of the plan, and each run still needs Devon's yes. Odd old data is cheapest to find before the rest is built on it. It runs once more before the first move.
 3. **Live messages,** with game settings as the first thing that can change.
 4. **Sheets and rolls,** with group rolls and Pixels.
 5. **Initiative, creatures and conditions,** with Encounter Builder.
-6. **Membership's writing,** and its pages. It's in another repo and depends on neither 4 nor 5, so it's built beside them.
+6. **Membership's writing,** and its pages, with the coordinator role and the spare portraits. It's in another repo and depends on neither 4 nor 5, so it's built beside them.
 7. **Moving there and back,** then the order above.
 
 Before step 4: dice in production, and dice-service's two changes. Before step 7: portraits in membership, and the old Pixels link gone. Deleting and copying a person's data grows with each step, so nothing is stored that they'd miss.
 
-521-Dice's split into pull requests is in its review of #221.
+521-Dice's split into pull requests is in its review of #221. Keeping the role and the spare portraits adds to it, but adds no step (521-architect's estimate):
+
+| Where | Added |
+|---|---|
+| membership-service, step 6 | The role goes in with its other roster writes. One more small pull request for the list of spares: add, name, delete |
+| play-service, step 4 | One check, in the pull request for Pixels rolls. One more case in the "who sees what" tests |
+| lets-roll | The Avatars panel and the role's settings stay, and call membership. Both are in the two page pull requests anyway |
 
 **What could go wrong, and what catches it:**
 
@@ -169,12 +176,14 @@ Before step 4: dice in production, and dice-service's two changes. Before step 7
 | A roll or change is lost in the move | Nobody is playing, Rails is closed, and both sides are compared |
 | It's slow after a quiet spell | Measured at step 2. Go services here usually start in well under a second; if it's noticeable, keep one ready |
 
-## Decisions for Devon
+## Decisions
 
-1. **Who builds it.** Proposed: 521-Dice builds the service and membership's writing, because it already has rolls, Pixels and membership-service. lets-roll does the page and the Rails side, and compares the two.
-2. **What not to move.** Proposed to drop:
-   - **The Pixels coordinator role:** a player allowed to set up Pixels dice for the others. The GM still can. Anyone who has the role is asked first: that nobody was given it lately doesn't show it's unused.
-   - **Encounters built and saved by hand in Let's Roll.** A GM can still add creatures straight into a fight, so Let's Roll works alone, and can still bring in encounters from Encounter Builder. The hidden encounter behind such a fight stays in the store. The trial counts any that were saved by hand, and their GMs are told before their game moves.
-   - **Keeping several portraits for one character.** Each character keeps exactly what it shows today: the picture or link stored on the character itself (`avatar_url`), or the default face if that's empty. Only the gallery of spares goes. The trial counts characters with spares but none in use.
-   - **The old Pixels webhook links,** already planned (`ej33.21`).
-3. **Moving game by game,** with one willing campaign first.
+Devon, 2027-01-01, through pm-521-studios:
+
+1. **Who builds it:** 521-Dice builds the service and membership's writing. lets-roll does the page and the Rails side, and compares the two.
+2. **Dropped: encounters built and saved by hand in Let's Roll.** A GM can still add creatures straight into a fight, so Let's Roll works alone, and can still bring in encounters from Encounter Builder. The hidden encounter behind such a fight stays in the store. The trial counts any that were saved by hand, and their GMs are told before their game moves.
+3. **Kept: the Pixels coordinator role and the spare portraits.** 521-architect had proposed dropping both. They move to membership-service.
+4. **The first real campaign is one of Devon's own,** after the made-up games and the test game.
+5. **The trial copy in production is part of the plan.** Each run still needs Devon's yes.
+
+The old Pixels webhook link for a whole person goes too. That was planned before this design (`ej33.21`).
