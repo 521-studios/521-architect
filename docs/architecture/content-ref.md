@@ -97,7 +97,7 @@ Putting a template, rune or material on a record brings in a second record, with
 2. If `doc` has a whole licence of that kind, add the credits it lacks, matched by name at each level. Look in `license`, then in whole licences nested in `license.sections` (Monster Lab's shape), then in `other_licenses`.
 3. Otherwise add it whole to `other_licenses`. This includes a homemade `doc` with no licence: what was added is credited, and the record still says nothing about itself.
 
-So applying it twice changes nothing, and a template under the same licence still gets its book credited.
+So `other_licenses` never holds a licence that the record already has elsewhere, or the same one twice. Applying it twice changes nothing, and a template under the same licence still gets its book credited.
 
 | Applied | Credited |
 |---|---|
@@ -118,6 +118,8 @@ So applying it twice changes nothing, and a template under the same licence stil
 **Monster Lab keeps one shape,** the second licence nested in `license.sections`. It folds `other_licenses` into that wherever it first reads a record: an entry, `base.json`, and each answer from these routes. Folding matches by name too, so its own crediting of templates and runes adds nothing twice, and can be deleted later.
 
 **Encounter Builder** saves what the route returns, so new ones carry the credit. Its "Licences and credits" page reads `other_licenses` beside `license`, and goes on looking up each base, template and rune by id, which covers creatures saved earlier.
+
+**Size:** the OGL's text adds about 7 KB to a mixed record. The limits it meets first are Encounter Builder's 1 MiB for saving a room, roughly 16 such creatures in one room, and the 90 KB above which it doesn't open a homebrew creature in Monster Lab's editor (encounter-builder, 2027-01-01). Neither needs a change now.
 
 **Order:**
 
