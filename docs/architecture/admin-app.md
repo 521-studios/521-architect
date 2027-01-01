@@ -1,6 +1,6 @@
 # Admin App, App Visibility and Groups
 
-Status: **ACCEPTED** by Devon, 2027-01-01 (§10), with one question open there. Nothing built. Epic `bd_521Studios-04mpl` (P1). Owner: 521-architect. 521-auth builds auth-service's part and reviews the security side; 521-design does the admin pages and the "isn't open yet" page; each app takes its own part. **It has to be live before any app goes public.**
+Status: **ACCEPTED** by Devon, 2027-01-01 (§10). Nothing built. Epic `bd_521Studios-04mpl` (P1). Owner: 521-architect. 521-auth builds auth-service's part and reviews the security side; 521-design does the admin pages and the "isn't open yet" page; each app takes its own part. **It has to be live before any app goes public.**
 
 Devon, 2027-01-01: "per app I want to be able to select what shows up in the menu, and have a place to manage this. [...] then I want to be able to put users in groups that can see more. Idea is I don't want to test all of these things publically all at once. I want to be able to take the apps out one by one for getting feedback."
 
@@ -13,7 +13,7 @@ Devon, 2027-01-01: "per app I want to be able to select what shows up in the men
 - **Closed means "not ready for you", not "secret".** The apps' code is public already. Who owns what is checked as it is today, and no group gives anyone rights over other people's things.
 - **The admin app is a set of pages on auth-service, at `/admin`,** for holders of the `admin` role.
 - **On the first day, the rules reference and Monster Lab are open.** Let's Roll, Encounter Builder and Party Treasure are closed to anyone who isn't in a group.
-- **An invite opens one app.** Whoever accepts one gets into that app and no other, and the admin page shows who let them in. Nobody is ever shut out of a Let's Roll game they're in.
+- **An invite opens one app.** Whoever accepts one gets into that app and no other, with one exception: a player in a Let's Roll game gets Party Treasure too when its GM uses it for that game (§3.3). The admin page shows who let them in. Nobody is ever shut out of a Let's Roll game they're in.
 - **Order:** whole apps first, which is enough to go public. Then features, then moving admin tokens and acting-as into the admin app, then acting-as in the apps that lack it.
 
 ## 1. Settings and groups
@@ -161,7 +161,7 @@ POST <issuer>/apps/invited      service token, scope apps:invite, audience auth-
 - **Encounter Builder and Party Treasure:** the link opens the join page, not the closed page, signed in or not. Signed out, it offers Sign in and Create account. Making an account goes through a mailed link, which may open in another browser and lose the invite, so the page says: "New here? Make your account, then open this link again." Nothing is used up until they accept.
 - **Let's Roll:** the invite waits under their email address, so nothing can be lost. They sign up with that address, sign in, and it's there. It matches the address Let's Roll stored at their first sign-in. Let's Roll's closed page says so, signed out or signed in with another address: "Invited to a game? Use the email address the invitation was sent to", with Sign in and Create account.
 
-**What the person who invites sees,** while the app isn't open to everyone: "<app> isn't open to everyone yet. Whoever accepts this gets into it too."
+**What the person who invites sees,** while the app isn't open to everyone: "<app> isn't open to everyone yet. Whoever accepts this can usually get into it too."
 
 **Features.** Invited people get the features that are open to everyone in the app. An invite to something made with a closed feature can still be accepted (§5).
 
@@ -193,9 +193,13 @@ POST <issuer>/apps/invited      service token, scope apps:invite, audience auth-
 
 ### 3.3 A player whose GM uses Party Treasure
 
-Someone invited to a Let's Roll game is let into Let's Roll only. If their GM keeps the game's treasure in Party Treasure, they'd be the one player at the table who can't open it.
+Someone invited to a Let's Roll game is let into Let's Roll. If their GM keeps the game's treasure in Party Treasure, they'd otherwise be the one player at the table who can't open it.
 
-*Proposed (§10, open question):* being a player in such a game counts as an invite to Party Treasure. When they open that party, Party Treasure's server checks that they're in the game and that its GM already uses Party Treasure for it, then makes the same call, with the GM as the one who invited them. No new mechanism, the same limits, and it shows on the admin page.
+**Devon, 2027-01-01: yes, they get in.** Being a player in such a game counts as an invite to Party Treasure. When they open that party, Party Treasure's server checks that they're in the game and that its GM already uses Party Treasure for it, then makes the same call, with the GM as the one who invited them. No new mechanism, the same limits, and it shows on the admin page.
+
+- **Before Party Treasure shows its closed page to someone signed in, it asks its own server whether they're such a player.** That one request isn't refused with `not_open`. It works at any address of Party Treasure, so a link from the GM is enough.
+- **Until then, Let's Roll's menu doesn't show them Party Treasure,** because it isn't in their list yet. It does from the next time Let's Roll asks for the list.
+- **If the call is refused** (the switch is off, the GM has let in 20, or an admin removed the person), they see the refused-invite sentence, and the game in Let's Roll goes on.
 
 Nothing else needs this: only the GM opens Encounter Builder, and Monster Lab and the rules reference are open.
 
@@ -283,14 +287,14 @@ Each lane may propose changes to its rows before it builds them. Character Lab a
 
 ## 7. What each lane builds
 
-**One shared package for the pages,** `@521studios/access`, in a small public repo of its own, pinned by commit as `report-a-problem` is. Not in auth-service: that repo is private, and the public apps' builds couldn't fetch it. It holds the list reader with its fallbacks, the "isn't open yet" page with its invite wording, and later the acting-as code that Encounter Builder and Party Treasure each have a copy of. Four copies of a check like this would drift apart. The menus stay where they are and ask the package what to leave out.
+**One shared package for the pages,** `@521studios/access`, in a small public repo of its own (521-studios/access, owned by 521-auth), pinned by commit as `report-a-problem` is. Not in auth-service: that repo is private, and the public apps' builds couldn't fetch it. It holds the list reader with its fallbacks, the "isn't open yet" page with its invite wording, and later the acting-as code that Encounter Builder and Party Treasure each have a copy of. Four copies of a check like this would drift apart. The menus stay where they are and ask the package what to leave out.
 
 | Lane | Step 1: whole apps |
 |---|---|
 | 521-auth | The password reset change first. Settings, groups, the claim, `/apps.json`, `/apps/for`, `/apps/invited`, the Early access command, `/admin` with Apps and Groups, its own menu, the package |
 | 521-design | The admin pages and the "isn't open yet" page |
 | encounter-builder | The page, menu, 403, invite call and download in Encounter Builder; the menu in the rules reference |
-| party-treasure | The page, menu, 403 and invite call; §3.3 if Devon agrees |
+| party-treasure | The page, menu, 403 and invite call, for players of a Let's Roll game too (§3.3) |
 | monster-lab | The page, menu and 403 |
 | lets-roll | §3.2, the invite call, its menu and its links into other apps |
 | 521-infra | `/apps.json` cached on the auth distribution. When the home page lists apps again, it lists only what the file says is open |
@@ -335,7 +339,6 @@ On staging everything is open, and a test closes what it needs to. A local auth-
 1. **Open on the first day:** "Rules Reference and Monster Lab. make lets roll add people to the group that has access if they are invited." So Let's Roll, Encounter Builder and Party Treasure start closed, and Let's Roll has a switch like the rest.
 2. **Does an invite let a new person into a closed app?** "Yes, for that app." That app only, not Early access. What follows from it: anyone who can see an app can bring in others, and those can bring in more, up to 20 each (§3.1).
 3. **Acting as someone in Let's Roll** comes with its new page, not before.
-
-**Open: when a GM uses Party Treasure for a Let's Roll game, does a player invited to the game get into Party Treasure too?** *Recommended: yes* (§3.3). The whole table can open the party's treasure, and nobody has to do anything. The price is that a Let's Roll invite can then open a second app, though only when the GM already uses it. *Or* no: the new player sees "isn't open to your account yet" until you or Morgan add them. Until this is answered, the answer built is no, and the rest doesn't wait for it.
+4. **When a GM uses Party Treasure for a Let's Roll game, a player invited to the game gets into Party Treasure too:** yes (§3.3). So a Let's Roll invite can open a second app, but only when the GM already uses it.
 
 The privacy policy needs no new words: groups hold account ids, a group's name, and who invited whom.
