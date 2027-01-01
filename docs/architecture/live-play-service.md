@@ -52,14 +52,18 @@ The rules are in Rails' `ViewerPayload` and `InitiativePayload`, and they move u
 
 - One Go function makes the answer for the GM, one player, or a viewer. Loading a game and sending a message both use it, so they can't disagree.
 - **Checked on every message, as today.** One query reads the game, its roster and its open connections. A connection gets the message only if its person is still in the roster, or its viewer link is still the current one.
-- **Joining:** the page connects, then sends its token or viewer link as the first message, never in the address, so neither lands in a log. A connection that hasn't joined in 10 seconds is closed. When its token expires, it gets nothing more until the page sends a new one.
+- **Joining:** the page connects, then sends its token or viewer link as the first message, never in the address, so neither lands in a log. A join later than 10 seconds after connecting is refused, and a connection that hasn't joined is sent nothing. Lambda can't close a silent one by itself; API Gateway does, after 10 minutes.
+  - The token is checked exactly as on an HTTPS call: signature, issuer, audience and expiry, and an ID token (one with `azp`) is refused.
+  - When it expires, the connection gets nothing more until the page sends a new one. That must be for the same person, and the same administrator if someone is being acted as, or the connection is closed.
+  - On sign-out the page closes its own connection. A sign-out elsewhere or a password reset takes up to 15 minutes to reach it, as with every 521 API.
 - CloudFront carries the connection, and the service refuses one that didn't come through it, or that comes from another site's page.
 
 ### The roster
 
 play-service keeps a copy of each game's roster, so rolls and combat carry on if membership is down.
 
-- Membership sends each change as soon as it's saved, with the roster's version, and tries again every minute until it's accepted. So someone removed from a game loses it at once, or within about a minute if something is down. That's slightly weaker than today, when Let's Roll refuses the change instead.
+- Membership sends each change as soon as it's saved, with the roster's version, and tries again every minute until it's accepted. What's waiting to be sent is saved in the same write as the change itself, so a crash can't lose it.
+- So someone removed from a game loses it at once. If play-service can't be reached, they lose it within about a minute of it coming back, and a former GM keeps the GM's view for as long. That's slightly weaker than today, when Let's Roll refuses the change instead.
 - Every game load asks membership too, and uses the copy if it gets no answer.
 - Only a character marked deleted loses its sheet. One that's merely missing from an answer keeps it.
 
@@ -78,12 +82,19 @@ Under `/api/play`, for the page and for personal access tokens alike, with an `o
 | `GET /viewer/{link}` | The viewer page. No sign-in |
 
 - **Encounter Builder's pushes and kills, and forwarded Pixels rolls,** keep their `/api/v1` addresses and tokens.
-- **Acting as someone** is auth-service's: an hour at most, with a banner. The service writes one record for each change made that way, kept for a year: who, what kind of thing, and when, never its content.
+- **Acting as someone** is auth-service's: an hour at most, with a banner. The service writes one record for each change made that way, kept for a year: who, what kind of thing, and when, never its content. Let's Roll's rules for admin tokens move here too ([admin-tokens.md](admin-tokens.md) §4).
 - **Deleting or copying a person's data** ([delete-my-data.md](delete-my-data.md)) is in the first version, not added later.
 
 ## The page
 
-It becomes a static site like Encounter Builder's, and signs in like it. Someone already signed in to any 521 app shouldn't be asked again ([sso.md](sso.md)). It stays in the lets-roll repo, which is all that repo holds once Rails is gone. Game and viewer addresses don't change.
+It becomes a static site like Encounter Builder's, and signs in like it. Someone already signed in to any 521 app isn't asked again ([sso.md](sso.md)). It stays in the lets-roll repo, which is all that repo holds once Rails is gone. Game and viewer addresses don't change.
+
+**Signing in** (521-Auth, tried on staging in Chromium; Safari and Firefox still to test):
+
+- One silent try as a full-page redirect on first load, as in Encounter Builder. It works from lets-roll.org too, though not in a hidden frame.
+- A new public client, `lets-roll-web-<env>`, with callback and sign-out addresses on all three production hosts. Each host keeps its own tokens. Registering it in production needs Devon's yes.
+- play-service accepts that audience from the page, and `lets-roll-<env>-api` from personal access tokens, whose scopes it checks.
+- **While Rails is still there,** both pages share an address, so signing out in Rails also deletes the new page's tokens. Otherwise the next person at that computer could see someone else's games for up to 15 minutes.
 
 **First, inside today's app:** put every server call behind one module, and read the starting state in one place. Nothing changes for players. Moving to the new service is then a change in two files, not in thirty.
 
@@ -118,7 +129,7 @@ While games are in both places:
 3. Devon's own test game, for as long as they like.
 4. **One real campaign, if its GM agrees, for one session,** with someone watching and the way back ready.
 5. All the rest, outside game time. New games start in play-service from then on.
-6. Thirty days later Rails is turned off, then a last snapshot is taken and the database deleted.
+6. Thirty days later auth-service stops telling Rails about sign-outs, or each one would fail and raise an alarm. Then Rails is turned off, then a last snapshot is taken and the database deleted.
 
 ## Building it
 
