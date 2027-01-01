@@ -11,7 +11,7 @@ Devon, 2026-12-31:
 - **The owner invites a person to one module,** to read, comment or write. Each level includes the ones before it.
 - **Anyone invited can make their own copy.** It's an ordinary module that they own: they edit it, run it and link the run to a game they GM, with what exists today.
 - **Only a module's owner can run it.** So runs don't change at all: a run's GM is always its module's owner, as now.
-- **Examples open to everyone** are §11, and examples adapted from someone else's adventure are §12.
+- **Examples open to everyone** are §11, and examples adapted from someone else's adventure are §12 (CC BY-SA) and §13 (OGL).
 - **Three steps, each useful alone:** read and copy, then write, then comments (§7).
 
 ## 2. Who can do what
@@ -249,7 +249,7 @@ Encounter Builder shows no licence for the content in a module today. A publishe
 - **What the copy's owner adds:** their story and pictures are theirs, and the page claims no licence for them. Game rules they add are under the ORC License when they share the copy, because they're built on ORC rules, and the page says so. The credit line for the copy is "*<copy>*, by the owner of this copy.": the ORC allows an anonymous credit.
 - **The copy's Reserved Material** lists the earlier authors' names, and says that they also offer theirs under CC BY 4.0.
 
-Paizo's own setting, names and art aren't covered by the ORC. An example should avoid them, or it needs Paizo's Community Use notice first (`inm2a`).
+Paizo's own setting, names and art aren't covered by the ORC. Keep them out of everything we write or draw (§12, "The short notice").
 
 ### Where people find it
 
@@ -298,11 +298,11 @@ The policy needs no change while only admins can open one: it's our own name on 
 
 ## 12. Examples adapted from someone else's adventure (`x7072`)
 
-Status: **ACCEPTED** for CC BY-SA originals (Devon, 2027-01-01, decisions at the end), not built yet. OGL originals need a second design first. Until an adaptation can be opened, it's built as a private module.
+Status: **ACCEPTED** for CC BY-SA originals (Devon, 2027-01-01, decisions at the end), not built yet. The short notice is proposed wording. OGL originals are §13. Until an adaptation can be opened, it's built as a private module.
 
 Devon, 2027-01-01: example adventures will be adapted from CC BY-SA or OGL adventures, crediting their authors and licences. §11 can't publish those: it says the story is the owner's own, under CC BY 4.0.
 
-**In short:** an adaptation of a BY-SA adventure can be opened, with its story under CC BY-SA 4.0. The Pathfinder rules stay in pieces of their own, under the ORC License. OGL adventures wait for a second design.
+**In short:** an adaptation of a BY-SA adventure can be opened, with its story under CC BY-SA 4.0. The Pathfinder rules stay in pieces of their own, under the ORC License. OGL adventures are §13.
 
 ### Can BY-SA story and ORC rules sit in one module?
 
@@ -333,13 +333,11 @@ This is our reading, not a lawyer's. An author's yes would make it certain, but 
 | CC BY, CC0, public domain | Yes, and simplest. The adaptation can stay under CC BY 4.0, as in §11, with the original credited |
 | Any with NC | No. Our text tells people they may sell it |
 | Any with ND | No. It can't be adapted |
-| OGL | Not until the second design (below) |
+| OGL | By §13, once it's accepted |
 | Nothing stated | No |
 
 - **The licence is read on the file itself,** not on the website that lists it. One adventure can hold a map or art by someone else, on other terms: leave that piece out, or draw our own, unless its terms are in the table too. A licence's address printed without its name is enough. **A contest's rule that every entry is CC BY-SA isn't enough by itself** when the entry doesn't say so: take another entry.
 - **Basic Fantasy** was under the OGL until its 4th edition, which is CC BY-SA 4.0. Take only a release whose own licence page says CC BY-SA. **One Page Dungeon Contest** entries were mostly asked to be CC BY-SA 3.0, and some years asked for no game statistics, which suits us. Both come from a web search on 2027-01-01, not from the files: the "modules" session sends each one's exact words. The first, a 2016 contest entry, prints "By <author> • April 2016 • " and the address of BY-SA 3.0, which fits `adapted_from` as it is.
-
-**Why OGL adventures need their own design.** Devon wants some among the ten (decision B). Where the same adventure has a CC BY-SA release, that one is used. All of it that is open would stay under the OGL, which allows no other terms, so the Pathfinder rules in it would have to be the older, OGL ones throughout. What we could use differs by adventure: the OGL doesn't cover what its publisher calls Product Identity. The seven older Basic Fantasy modules the "modules" session has each declare their whole text open and keep back only the artwork, so there the story could be used, with our own maps and pictures. Its whole licence and every Section 15 line have to be carried. So it isn't remastered Pathfinder, which Devon asked for in the first example, and it needs its own text to tick.
 
 ### What changes in §11
 
@@ -366,6 +364,20 @@ adapted_from: [{ title, authors, source_url, licence, licence_url, notice, chang
 
 Everything else in §11 stays: only the two admins, only their own module, and it can't be taken back.
 
+### The short notice
+
+**Proposed wording; Devon confirms it before it's built.** It's the first thing on "Licences and credits", and stands on the module's front page with a link to the rest. Devon wrote it, 2027-01-01: "Game mechanics are licensed under the ORC License. Original art and setting text by [original author] are Reserved Material under the ORC License and are separately licensed under CC BY-SA 4.0. Paizo material is used under the Community Use Policy and is not covered by either license."
+
+For a typical module:
+
+> Game mechanics are licensed under the ORC License. The art and setting text, adapted from *<title>* by <authors> with additions by <holder>, are Reserved Material under the ORC License and are separately licensed under CC BY-SA 4.0. Paizo material is used under the Community Use Policy and is not covered by either license.
+
+- **"Adapted from ... with additions by"** covers what we wrote and drew. It also stays true when the original is under BY-SA 2.0, 2.5 or 3.0: the adaptation is what goes out under 4.0, and the page below it names the original's own licence.
+- **The ORC notice's Reserved Material line** says the same: "Reserved Material elements in this product include, but may not be limited to: the story, setting text, maps and pictures, <names>, and all elements designated as Reserved Material under the ORC License. The story, setting text, maps and pictures are separately licensed under CC BY-SA 4.0. This doesn't change the licence of the game rules."
+- **With creatures or items under the OGL,** the first sentence becomes "Game mechanics are licensed under the ORC License, except those listed below as Open Game Content, which are under the Open Game License 1.0a.", and the last ends "not covered by any of these licenses."
+- **The Paizo sentence shows when the module holds any published creature, hazard or item:** those come with Paizo's names, descriptions and often a picture. Without one, it's left out. With it, the page also carries the policy's own notice, as the policy requires: "*<module>* uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy (paizo.com/licenses/communityuse). We are expressly prohibited from charging you to use or access this content. *<module>* is not published, endorsed, or specifically approved by Paizo. For more information about Paizo Inc. and Paizo products, visit paizo.com."
+- **What to keep out:** the policy allows free projects only, and its permission can't be passed on. Our licences let anyone sell what we publish. So nothing of Paizo's goes into what we write or draw: no gods, places, people or organizations of its setting, and no Paizo art or maps. It stays inside the published entries, and whoever sells a version takes it out or has their own permission.
+
 ### The text to tick, for an adaptation
 
 A new version beside §11's, used when the story is under BY-SA. **Devon accepted it word for word (decision C),** so it can't change without asking again. It's for BY-SA originals only.
@@ -385,14 +397,78 @@ A creature or item with OGL text in it stands beside the story as an ORC one doe
 ### Order
 
 1. `qkv8e`, text and pictures on a module and a chapter. It waits for nothing here.
-2. `adapted_from`, kept by copies and shown to every reader.
+2. `adapted_from` and the short notice, kept by copies and shown to every reader.
 3. The BY-SA choice, its text to tick and the page's wording. The API goes live first, because it refuses fields it doesn't know.
 4. One real adaptation, taken through all of it, before the other nine are written.
 
 ### Decisions (Devon, 2027-01-01)
 
 - **A. BY-SA stories with Pathfinder creatures beside them: go ahead on our reading.** "ORC lets you have product identity stuff, right? (I know that's the ogl term). we are just declaring that the non orc stuff is available under BY-SA". The rules stay in separate pieces under the ORC License, and everything else is under BY-SA.
-- **B. OGL adventures:** "Use some", after a second design. The seven Basic Fantasy modules are the candidates.
+- **B. OGL adventures:** "Use some", after a second design (§13). The seven Basic Fantasy modules are the candidates. Where the same adventure has a CC BY-SA release, that one is used.
 - **C. The text to tick, for a BY-SA adaptation:** "Accept it as written".
 
-Sources, read 2027-01-01: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/legalcode), [Creative Commons' compatible licences](https://creativecommons.org/share-your-work/licensing-considerations/compatible-licenses/) and [its FAQ](https://creativecommons.org/faq/), and [the ORC License and its answers document](https://azoralaw.com/orclicense/).
+Sources, read 2027-01-01: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/legalcode), [Creative Commons' compatible licences](https://creativecommons.org/share-your-work/licensing-considerations/compatible-licenses/) [its FAQ](https://creativecommons.org/faq/), [Paizo's Community Use Policy](https://paizo.com/licenses/communityuse) (last updated 2024-08-22), and [the ORC License and its answers document](https://azoralaw.com/orclicense/).
+
+## 13. Examples adapted from an OGL adventure (`gmt0s`)
+
+Status: **PROPOSED**, 2027-01-01. Devon wants some OGL adventures among the ten (§12, decision B). The text to tick and the short notice at the end need a yes, word for word. Nothing is adapted from one before that.
+
+**In short:** the story is Open Game Content under the OGL, and nothing else. Remastered Pathfinder creatures stand beside it as separate pieces, as in §12. Maps and pictures are our own. The original's title and its game's name appear nowhere but in the licence's Section 15, which carries the credits.
+
+### What the seven Basic Fantasy modules say
+
+Read from text taken out of the PDFs by the "modules" session; check each PDF before quoting it.
+
+- **The whole text is Open Game Content,** except the licence.
+- **Kept back as Product Identity:** product and product line names, "including Basic Fantasy Role-Playing Game", all artwork and graphic design, logos and trademarks. Names of people and places in the story aren't on the list.
+- **Maps:** none says whether they count as artwork. We treat them as kept back.
+
+### What the licence asks, and what we do
+
+| OGL section | What we do |
+|---|---|
+| 2: no other terms on Open Game Content | The story is under the OGL alone, not also CC |
+| 6: copy the original's copyright notices exactly, and add our own | The original's whole Section 15, word for word, then our line: "*<module>* © <year> <holder>." |
+| 7: no Product Identity, and no claim of working with someone's trademark without their permission | No title, product name, game name, logo or picture of the original, in the module's name, its "book" field, its text or its credits. If a place in the story has the same name as the product (Morgansfort), it gets a new name. Naming Pathfinder is allowed: Paizo's FAQ says its Community Use Policy counts as the permission this section asks for, and the module is free |
+| 8: say which parts are Open Game Content | "All the text of this module is Open Game Content, except the entries listed under the ORC License. The maps and pictures are not." |
+| 10: the whole licence goes with every copy | On "Licences and credits", which every copy has |
+| 11: no advertising with a contributor's name | Authors are credited in Section 15 only, not in the list of examples or the short notice |
+
+**Which Pathfinder rules:** the remastered ones are fine, under §12's reading. The OGL covers the Open Game Content in a work, and a work may hold other things if they're marked. The room's text must hold no ORC rules wording, and the creature no sentence of the story, exactly as in §12's table. The original's own rules are left out. Older Pathfinder creatures, under the OGL themselves, are fine too.
+
+**Maps and pictures are drawn new, from the written descriptions,** without tracing or copying the original's. They're the owner's, under CC BY 4.0, and aren't Open Game Content.
+
+### What changes from §11 and §12
+
+- **§12's table of usable originals:** OGL becomes usable, by this section.
+- **`open.licence`** takes a third value, `OGL-1.0a`: the story is under the OGL, and the maps and pictures under CC BY 4.0. If any row of `adapted_from` is under the OGL, or the module was copied from one under it, only this is accepted. **A story can't come from both an OGL and a BY-SA original:** neither licence allows the other. The API refuses it.
+- **`adapted_from`, for an OGL original:** `notice` holds its whole Section 15 (the longest of the seven is about 1,700 characters, and the limit is 5,000). `title`, `authors` and `source_url` are kept for the owner and shown to nobody else, because they're what Section 7 and 11 are about. Everyone sees: "Adapted from Open Game Content. Its authors are credited in Section 15 of the Open Game License, below." then `changes`.
+- **"Licences and credits", part 1:** the short notice, then the line for section 8 above. **Part 2, the ORC notice:** its Reserved Material line names only the maps and pictures. **Part 3:** one copy of the OGL with one Section 15: our own lines, every original's, and those of any creature under the OGL, each once.
+- **Copies** keep all of it, locked. What a copy's owner adds to the text is Open Game Content too, if they share the copy.
+- **In print,** the line at the foot is "*<module>*. Text is Open Game Content under the Open Game License 1.0a.", with the address of the open module's page if there is one.
+- **§11's warning about OGL pieces** stays for creatures and items, and isn't shown for the story.
+- **§12's text to tick** doesn't change. This one has its own.
+
+### The short notice
+
+> Setting text is Open Game Content under the Open Game License 1.0a; its authors are credited in Section 15 of that license. Game mechanics in the creatures, hazards and items are licensed under the ORC License, except those listed below as Open Game Content. Art and maps by <holder> are licensed under CC BY 4.0. Paizo material is used under the Community Use Policy and is not covered by any of these licenses.
+
+### The text to tick
+
+> This module's story, characters, places and descriptions are adapted from Open Game Content, and are published as Open Game Content under the Open Game License 1.0a, as the original's licence requires. Anyone may copy them, change them, share them and sell them, under that licence's terms.
+>
+> The maps and pictures are my own. I drew them from the written descriptions, without copying the original's maps or art. They're published under Creative Commons Attribution 4.0 (CC BY 4.0): anyone may copy them, change them, share them and sell them, as long as they credit me.
+>
+> The game rules, including creatures and hazards I made or changed, are separate pieces under the ORC License (or the OGL where listed). Anyone may use those too, and sell what they make with them, under that licence's terms. I haven't copied ORC rules text into the story, or the original's text into the ORC rules.
+>
+> **I can't take this back.** If I close or delete the module, people can keep using what was published, under these licences.
+>
+> I read the original's licence on the original itself, and copied its Section 15 exactly. The module doesn't use the original's title, its product names, its art or the name of the game it was written for. What I changed and added is mine to publish this way. Any other work by others is on the licences page, stays under its own licence, and I've checked that the list is complete.
+>
+> This also covers what's added while the module is open, by me or by anyone I let write in it. I have their agreement.
+
+### Order
+
+After §12 is built and one BY-SA adaptation is open: the third licence and its page, then the first OGL adaptation. Where the same adventure has a release under CC BY-SA, use that one, by §12: it's simpler, and its authors can be named.
+
+Sources, read 2027-01-01: the OGL 1.0a as it stands in our rules data, [Paizo's licences](https://paizo.com/licenses) and [its Community Use FAQ](https://paizo.com/paizo/faq/v5748nruor1fw) (last updated 2019).
