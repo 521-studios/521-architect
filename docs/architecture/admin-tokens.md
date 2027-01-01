@@ -88,8 +88,9 @@ If a repair ever needs one of these, ask Devon; none is known.
 
 A token with `act` already works in the apps' PAT checks. What's missing is the record:
 
-1. **Log each write** with `act`, `sub`, `sid`, method and path. `sid` ties the line to its record (§5). Encounter Builder, Party Treasure and Monster Lab log all but `sid` today. Let's Roll's `/api/v1` and dice-service log none of it.
-2. **Mark what other people see or what lasts,** because logs go within 90 days. The thing gets one more stored field, `acted`, holding the `sid`:
+1. **Log each write** with `act`, `sub`, `sid`, method and path. `sid` ties the line to its record (§5). Encounter Builder, Party Treasure and Monster Lab log all but `sid` today. Let's Roll's `/api/v1` logs none of it, and dice-service won't until its #41 ships.
+   - **A token with `act` but no `sid` is refused with a 401, for reads too:** nothing would lead to its record. auth-service always puts both in. dice-service does this in #41 and play-service will; the other apps add it when they start logging `sid`.
+2. **Mark what other people see or what lasts,** because logs go within 90 days. The thing gets one more stored field, `acted`, holding the `sid`, or `acted_sid` when a service rolled:
 
    | App | Marked |
    |---|---|
@@ -100,7 +101,7 @@ A token with `act` already works in the apps' PAT checks. What's missing is the 
    | Let's Roll | Nothing stored: a log line for each game created, and for each combat, kill or game it's sent |
 
    The mark names nobody: only the record says which admin and why. No app shows it to users, and no answer carries it. Deleting something leaves only the log line.
-3. **Dice rolled this way stay out of the statistics.** dice-service decides from the token, before it rolls, so nothing about the result plays a part. The roll counts neither in the public fairness totals, nor in the person's luck, nor in a Pixels die's own counts. It's kept in their history for the usual 90 days, marked. Making a webhook token is refused.
+3. **Dice rolled this way stay out of the statistics.** dice-service decides from the token, or from `acted_by` when a service rolls for someone ([impersonation.md](impersonation.md), "A service that rolls for someone"), before it rolls, so nothing about the result plays a part. The roll counts neither in the public fairness totals, nor in the person's luck, nor in a Pixels die's own counts. It's kept in their history for the usual 90 days, marked. Making a webhook token is refused.
 4. **Let's Roll leaves the email address out of `/me`** when the token has both `act` and `pat`.
 5. **Tests:** a write logs all three ids; each marked thing carries the `sid`, and no answer shows it; a roll changes no counts; in Monster Lab, a token for an admin's account gets a 403 on the admin routes.
 

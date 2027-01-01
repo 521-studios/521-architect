@@ -53,7 +53,7 @@ It follows [public-api.md](public-api.md). Go Lambda, base path `/api/dice`, `op
 - **Anonymous.** No token. The roll isn't stored, apart from the fairness counters. Throttled per IP.
 - **Any 521 SPA token** (lets-roll, EB, PT, all `aud`s in the allowlist). Browsers roll directly, for example stat-block rolls in EB's run view or PT's identify checks.
 - **PAT:** `aud = dice-<env>-api`, with scopes `dice.write` (roll) and `dice.read` (history).
-- **Service token:** `aud = dice-<env>-svc`, scope `dice:roll`. A backend rolling on a user's behalf passes `on_behalf_of: <sub>`. lets-roll vouches for its own users, as it does today.
+- **Service token:** `aud = dice-<env>-svc`, scope `dice:roll`. A backend rolling on a user's behalf passes `on_behalf_of: <sub>`, and `acted_by` and `acted_sid` when someone is acting as that user ([impersonation.md](impersonation.md), "A service that rolls for someone"; not merged yet). lets-roll vouches for its own users, as it does today.
 - **Edge (ruled 2026-12-16): no OAC, the same pattern as auth-service** ([auth-service.md](auth-service.md), Edge).
   - Why: OAC makes every POST carry `x-amz-content-sha256`. The dice service's main callers are anonymous browsers, third-party native clients and the Pixels phone-app webhook, and the webhook can't add headers at all.
   - The Function URL uses `authorization_type = NONE`. CloudFront adds `X-Origin-Verify` from Secrets Manager. The app rejects any request without it, with a constant-time compare, before doing anything else. Both `AWSCURRENT` and `AWSPREVIOUS` are accepted, so rotation causes no 403s.

@@ -124,9 +124,26 @@ Apps log `act.sub` beside `sub` on every write they log, so an impersonated chan
 Only what a SPA that already signs in with auth-service needs:
 1. **The fragment.** On load, if `#impersonation_ticket=` is present, strip it from the URL, run the exchange and hold the result as the current token. Keep the actor's own token to re-exchange and to stop.
 2. **The banner.** If the current token has `act`, show a fixed bar on every page: "Viewing as <target name> (impersonating). Stop". It stays visible, can't be dismissed, and is styled so it can't be mistaken for app content. It's visual, so it goes past 521-design (TEAM.md rule 10).
-3. **The log field.** The API logs `act.sub` on writes. Verification itself is unchanged: the `aud` is the SPA client id the app already accepts.
+3. **The log field.** The API logs `act.sub` on writes. The `aud` is the SPA client id the app already accepts. Verification gains one check: an `act` with no `sid` is refused ([admin-tokens.md §4](admin-tokens.md#4-what-each-app-does)).
 
 There's no entry UI in the apps. An impersonator reaches the account page through the user-name link, as everyone does ([public-api.md §3](public-api.md#3-account-ui-hosted-on-auth-service)). This doesn't belong in public-api.md either, because impersonated tokens never carry an `-api` audience. That doc gets a one-line pointer here.
+
+## A service that rolls for someone
+
+Agreed by 521-dice and 521-auth, 2027-01-01. In dice-service #41, not merged yet.
+
+A service rolls with its own token and `on_behalf_of`, so dice-service sees no `act`. When someone is acting as that person, the service says so in two more fields on `POST /api/dice/roll`:
+
+| Field | Value |
+|---|---|
+| `acted_by` | the `sub` of whoever is acting |
+| `acted_sid` | the id of that session's record |
+
+- **Whose record it is decides the id.** Let's Roll keeps its own impersonation records, so it sends `lets-roll:<Impersonation record id>`. A service that got the session in one of our tokens, as play-service will, sends that token's `act.sub` and `sid` unchanged, with no prefix: the record is auth-service's.
+- Both or neither, and only with `on_behalf_of`. Anything else is a 400.
+- dice-service logs them as `act` and `sid` on its "impersonated write" line. No answer shows them.
+- Such a roll is treated like one made with an `act` token: out of the statistics, and marked in the person's history with `acted_sid` ([admin-tokens.md §4](admin-tokens.md#4-what-each-app-does)). That part isn't in #41.
+- **Let's Roll sends them before its rolls go through dice-service in production.** Until it does, an admin's roll there would look like the person's own.
 
 ## Order
 
