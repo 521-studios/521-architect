@@ -90,14 +90,16 @@ Under `/api/play`, for the page and for personal access tokens alike, with an `o
 
 ## The page
 
-It becomes a static site like Encounter Builder's, and signs in like it. Someone already signed in to any 521 app isn't asked again ([sso.md](sso.md)). It stays in the lets-roll repo, which is all that repo holds once Rails is gone. Game and viewer addresses don't change.
+It becomes a static site like Encounter Builder's, and signs in like it. Someone already signed in to any 521 app isn't asked again ([sso.md](sso.md)). It stays in the lets-roll repo, which is all that repo holds once Rails is gone. Links to games and viewer pages people already have keep working.
 
 **Signing in** (521-Auth, tried on staging in Chromium; Safari and Firefox still to test):
 
 - One silent try as a full-page redirect on first load, as in Encounter Builder. It works from lets-roll.org too, though not in a hidden frame.
 - A new public client, `lets-roll-web-<env>`, with callback and sign-out addresses on all three production hosts. Each host keeps its own tokens. Registering it in production needs Devon's yes.
 - play-service accepts that audience from the page, and `lets-roll-<env>-api` from personal access tokens, whose scopes it checks.
-- **While Rails is still there,** both pages share an address, so signing out in Rails also deletes the new page's tokens. Otherwise the next person at that computer could see someone else's games for up to 15 minutes.
+- **The new page lives under `/play/` while Rails is there.** CloudFront sends `/play/*` to it, and Rails serves nothing under that path. For a moved game, Rails redirects `/games/<id>` to `/play/games/<id>`, and a viewer link in the same way, so old links keep working. Once Rails is gone the page takes the plain addresses, and `/play/` ones still open.
+- **The callback is `/play/auth/callback`,** for the silent try and the normal sign-in, and it stays there when Rails is gone. Rails already uses `/auth/callback` on the same hosts, and auth-service matches the address exactly (521-Auth). After sign-out the person lands on `/`, as today.
+- **While Rails is still there,** both pages share a host, so signing out in Rails also deletes the new page's tokens. Otherwise the next person at that computer could see someone else's games for up to 15 minutes.
 
 **First, inside today's app:** put every server call behind one module, and read the starting state in one place. Nothing changes for players. Moving to the new service is then a change in two files, not in thirty. That's two pull requests (lets-roll's review has the counts):
 
