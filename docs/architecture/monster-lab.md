@@ -141,7 +141,7 @@ Step := { kind, id (ULID), on: bool, params, v, engine_version? }
 - **The Lab API is authoritative.** It replays on every write and stores `json` and `read_level`. API clients get the same result as the screen, with no client-side maths.
   - The SPA runs the same engine locally for instant feedback, and then shows the server's result.
   - The Go API runs 521-engine through [goja](https://github.com/dop251/goja) (MIT, actively maintained, pure Go), so the service stays in Go (TEAM.md). The engine is zero-dependency JS, so it should run there.
-  - The spike that proves it runs under goja is the first task in h1hn.4. If it fails, the fallback is a Node Lambda for replay only, which needs Devon's OK under the Go default.
+  - The spike that proves it runs under goja is the first task in h1hn.4. It passed: the service runs the engine in goja. A Node Lambda is no longer a fallback (no Node on servers, [engineering standards](../standards/engineering-standards.md#no-node-or-npm-on-servers)).
   - The SPA's CSP rule (no `unsafe-eval`) is unaffected, because goja is server-side.
 - **Calling the data API.** The Lab API calls `/templates/apply` on the public route (`https://<lab host>/api/pfsrd2`), as lets-roll does with `PFSRD2_API_URL`. That needs no IAM or runtime-boundary change.
 - **One engine step is `applyStep(doc, step)` in 521-engine's `pf2e/` layer.** It takes a creature document and a step and returns the new document, adds lab-ids, finds the target, and tells "waiting" from "failed". The SPA and the Go API (under goja) both call it, so they can't disagree. 521-engine writes it, and monster-lab gives the cases as tests.
@@ -325,7 +325,7 @@ Choices inside a template *are* in v1: the `template` step's `selections` go to 
 
 ## Decisions for Devon
 
-1. **Replay engine runtime.** Recommended: Go with goja (one language, per TEAM.md). Only if the spike fails: a Node Lambda for replay. This is asked only if the spike fails.
+1. **Replay engine runtime.** Settled: Go with goja. Never Node (Devon, 2026-12-31).
 
 Settled: the encounter budget uses the level on the block (Devon, 2026-12-22, §3).
 

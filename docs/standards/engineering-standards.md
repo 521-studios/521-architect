@@ -126,6 +126,20 @@ fmt, validate, plan and apply, both locally and in CI
 - pfsrd2-data-api is read-only, no auth required (public game rules data).
 - lets-roll uses Devise for user auth, private tokens for API access.
 
+### No Node or npm on servers
+
+Devon, 2026-12-31: "I don't want infrastructure in js because it's a security dumpster fire."
+
+- **Nothing we run on a server uses Node or npm packages.** New services are Go. Node is fine for building and testing, as in Let's Roll's image, where it builds the front end and isn't in the image that runs.
+- **521-engine's JavaScript is the one accepted case.** It runs inside our Go services in [goja](https://github.com/dop251/goja), an interpreter written in Go, as one file we build and check in:
+  - it has no packages;
+  - it can't reach the network, files, environment variables or other processes: goja has none of these, and we add none;
+  - it gets JSON and gives JSON back. The only things it can call are the few functions Go hands it. Today those look up a published spell or entry, which Go does and checks, and take a warning. Adding one that does more needs 521-architect's agreement;
+  - what people write is data to it, never code;
+  - each call gets a new interpreter and a time limit, so nothing carries over to the next request.
+- **CloudFront Functions** can only be JavaScript. Keep them tiny, with no packages.
+- **One Node runtime is left:** the "We're busy" page on sign-in (Lambda@Edge). It moves to Python (`gpvib`).
+
 ## Dependency Management
 
 - **Renovate Bot** manages automated dependency updates across Terraform repos.
