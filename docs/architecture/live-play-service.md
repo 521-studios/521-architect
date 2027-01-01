@@ -7,7 +7,7 @@ Devon, 2027-01-01: "the goal is to get lets roll off of postgres, in part by ret
 
 **In short:** a new Go service, `play-service`, holds everything that happens at the table. Games move to it **one at a time**, between sessions, and each can move back. Nobody's campaign moves until a made-up game and a test game have been played on it.
 
-The tables and keys are in lets-roll `docs/postgres-retirement.md` ("Target stores"). This document adds the service itself and replaces that plan's step 6, which moved every game in one switch.
+The tables and keys are in lets-roll `docs/postgres-retirement.md` ("Target stores"), with two changes (521-Dice, 2027-01-01): rolls are keyed by time and then id, because the newest 1,000 are by time, and the roster copy has an item of its own, `ROSTER`. This document adds the service itself and replaces that plan's step 6, which moved every game in one switch.
 
 ## Who holds what
 
@@ -32,7 +32,7 @@ It's Go on Lambda with one DynamoDB table and tofu in its own repo, like the oth
 - **Everyone gets every number,** with an empty list if there's nothing they may see. Otherwise each hidden GM roll would look like a gap to the players. Someone with the browser's developer tools open could tell that something hidden happened, but not what. We accept that, as at a table where the GM rolls behind a screen.
 - **"Still here" goes out every 30 seconds** while the tab is visible, and at once when it comes back into view or reconnects. Its answer carries the number, and so does the answer to joining. That's how a page finds out if the last message never came.
 - **Loading a game reads the number first** and the rest after it. So a page may be told something it already has, but can't miss anything. It ignores a number it has already handled.
-- **Every new thing the page sends has an id the page made.** If the answer is lost and the page tries again, it gets the same roll back, not a second one.
+- **Every new thing the page sends has an id the page made.** If the answer is lost and the page tries again, it gets the same roll back, not a second one. The id is saved as an item of its own, in the same write as the change, and expires after a day. A roll's own key can't do this, because it starts with the time.
 - **Limits we have to live with:** API Gateway closes a connection after 10 minutes with no traffic and after 2 hours in any case, and carries at most 128 KB a message. So the page reconnects by itself, and waits a little longer after each failed try.
 
 ### When dice-service doesn't answer
@@ -53,7 +53,7 @@ The rules are in Rails' `ViewerPayload` and `InitiativePayload`, and they move u
 - **Players get what's left of the newest 1,000 rolls** after the GM's hidden ones are taken out, as today, not 1,000 they may see.
 
 - One Go function makes the answer for the GM, one player, or a viewer. Loading a game and sending a message both use it, so they can't disagree.
-- **Checked on every message, as today.** One query reads the game, its roster and its open connections. A connection gets the message only if its person is still in the roster, or its viewer link is still the current one.
+- **Checked on every message, as today.** The service reads the game's roster, its viewer link and its open connections, and nothing else of the game. A connection gets the message only if its person is still in the roster, or its viewer link is still the current one.
 - **Joining:** the page connects, then sends its token or viewer link as the first message, never in the address, so neither lands in a log. A join later than 10 seconds after connecting is refused, and a connection that hasn't joined is sent nothing. Lambda can't close a silent one by itself; API Gateway does, after 10 minutes.
   - The token is checked exactly as on an HTTPS call: signature, issuer, audience and expiry, and an ID token (one with `azp`) is refused.
   - When it expires, the connection gets nothing more until the page sends a new one. That must be for the same person, and the same administrator if someone is being acted as, or the connection is closed.
@@ -68,6 +68,7 @@ play-service keeps a copy of each game's roster, so rolls and combat carry on if
 - So someone removed from a game loses it at once. If play-service can't be reached, they lose it within about a minute of it coming back, and a former GM keeps the GM's view for as long. That's slightly weaker than today, when Let's Roll refuses the change instead.
 - Every game load asks membership too, and uses the copy if it gets no answer.
 - **The Pixels coordinator role comes with the roster.** It lets a player send Pixels rolls as any character in that game, so they can set up dice for the others, and nothing more: they see what any player sees. play-service checks it on each such roll. Only the GM gives or takes it. It counts only while the person is in the game, and leaving ends it.
+- **The copy is replaced whole, so it holds only what membership sends,** with its version. An older version never replaces a newer one. What play-service owns itself, such as initiative or a character's Pixels link, is kept in other items.
 - Only a character marked deleted loses its sheet. One that's merely missing from an answer keeps it.
 
 ## The API
