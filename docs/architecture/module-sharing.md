@@ -1,6 +1,6 @@
 # Sharing an Encounter Builder Module
 
-Status: **ACCEPTED** (Devon, 2026-12-31, §9), not built yet. Bead: `bd_521Studios-65f2k`. Built by encounter-builder, in encounter-builder-api and encounter-builder-web only. Nothing reaches production before the releases planned for after the January 1 game.
+Status: **ACCEPTED** (Devon, 2026-12-31, §9). Steps 1 and 2, read, copy and write, are live in production since 2027-01-01. Comments (step 3) aren't built yet. Bead: `bd_521Studios-65f2k`. Built by encounter-builder, in encounter-builder-api and encounter-builder-web only.
 
 Devon, 2026-12-31:
 - "we should make a sharing feature where I can give him collaborative access to a module. we should be able to invite people with read/write/comment, which implies a comment feature"
@@ -11,7 +11,7 @@ Devon, 2026-12-31:
 - **The owner invites a person to one module,** to read, comment or write. Each level includes the ones before it.
 - **Anyone invited can make their own copy.** It's an ordinary module that they own: they edit it, run it and link the run to a game they GM, with what exists today.
 - **Only a module's owner can run it.** So runs don't change at all: a run's GM is always its module's owner, as now.
-- **Examples open to everyone** are §11, and examples adapted from someone else's adventure are §12 (CC BY-SA) and §13 (OGL). Licences by section, and how they print, are §14.
+- **Examples open to everyone** are §11, and examples adapted from someone else's adventure are §12 (CC BY-SA) and §13 (OGL). Licences by section, and how they print, are §14. A PDF of a whole module is §15.
 - **Three steps, each useful alone:** read and copy, then write, then comments (§7).
 
 ## 2. Who can do what
@@ -154,7 +154,7 @@ Each step offers only the levels that work. The API goes out before the web in e
 
 ## 11. Example modules, open to everyone (`r8kxw`)
 
-Status: **ACCEPTED** (Devon, 2026-12-31, decisions at the end), not built yet.
+Status: **ACCEPTED** (Devon, 2026-12-31, decisions at the end). Both steps, signed in and signed out, are live in production since 2027-01-01.
 
 Devon, 2026-12-31: "I want to be able to mark a module as shareable to anyone, so it's there as something people can copy as an example adventure."
 
@@ -558,8 +558,74 @@ A section is one entry in the list a room, a chapter or the module's own page is
 - **If a licence on the sheet can't be read,** the appendix names the piece, as the page does, and the print button says so first. **The same goes for the module itself:** a sheet printed from a run takes the licence from its module, which opening the run already fetches. If that failed, the appendix says "We couldn't read this module's licence", never "No licence is stated".
 - **The line at the foot** (§12, §13) stays. It's what remains if someone prints only the first page.
 
-Encounter Builder prints one encounter at a time today. A PDF of a whole module would use the same backgrounds, with one appendix at the end. Devon wants it, as a separate job after this one; it isn't designed yet.
+Encounter Builder prints one encounter at a time today. A PDF of a whole module uses the same backgrounds, with one appendix at the end (§15).
 
 ### Order
 
 With §12's step 2: first the labels, backgrounds and appendix. They need no new field, but working out a licence for each section is new code: today's page makes one list for the whole module. Then the declared licence for the prose. The "Licence" menu on a section comes last, before the first adaptation that needs it is opened.
+
+## 15. A PDF of a whole module (`x7072.2`)
+
+Status: **DESIGNED** (521-architect, 2027-01-01), not built yet. Devon wants it, as a separate job after §14's labels, backgrounds and appendix (`x7072.1`). It adds no licence wording, so the texts Devon accepted stay as they are. 521-Design decides how it looks.
+
+**In short:** "Print / PDF" on the module's own page opens one long sheet: a front page, then every chapter with its map and rooms, then one "Licences and credits" appendix. The browser saves it as a PDF, as it does for a room today. It's built in encounter-builder-web only: no server work, and nothing new is stored.
+
+### What's in it, in order
+
+1. **Front page:** the module's name, its book, the credit line and the short notice (§12, §13) where the module has them, then the module's own text and pictures (`qkv8e`).
+2. **Contents:** chapters and rooms, each a link to its place.
+3. **Each chapter, on a new page:** its name, its text and pictures, its map, then its rooms in the sidebar's order. "Unsorted" comes last, if it has any.
+   - **The map** is the chapter's picture at the width of the page, with each room's marker as on screen. It's a plain drawing, as the Room tab's map is, not the interactive one. A chapter with no picture has no map: each room lists its exits.
+4. **Each room, as its own sheet prints today,** with these differences:
+   - Rooms follow one another on the page, as in a book. Only chapters start a new page.
+   - The treasure chart is left out. The line under the room's name already gives its threat, treasure and XP.
+   - Exits and links to other rooms go to that room in the PDF.
+   - A room's own uploaded picture is printed. A room shown as a crop of the chapter's map isn't, because the whole map is there.
+5. **The appendix** (§14), once, at the end.
+
+- **A creature that's in several rooms has its stat block in each.** Every room can then be run from its own pages, as from a room's sheet today. The cost is a longer PDF.
+- **It's the GM's copy:** notes, secrets and hidden doors are all in it. The sheet's toolbar says so.
+- **From a run,** it prints what a room's sheet prints from a run, with the variant chosen and what was rolled.
+- **Anyone who can open the module can print it,** as they can each room now, signed out included.
+
+### Licences
+
+§14 holds, with the whole module as one sheet:
+
+- **Which backgrounds and labels are used is decided once, for the whole PDF,** never room by room, so a colour means the same on every page.
+- **The appendix covers the whole module.** It's the "Licences and credits" page with §14's key on top, and the OGL's text at most once. That page already reads every room, so nothing needs sorting by sheet.
+- **A module that §14 doesn't cover has no appendix,** because nothing is claimed for its prose. But a whole PDF is easy to pass on. So its owner sees in the toolbar, not on paper: "This PDF has no licences page. To share it, first state a licence for your writing in the module's settings." This needs §14's declared licence. Until that ships, the line leaves out its second sentence.
+
+### Waiting for everything to load
+
+Today's sheet says "Wait for stat blocks to load, then print." With a hundred blocks nobody can check that by eye, and a block that failed would go unnoticed.
+
+- **The print button waits** until every stat block, its gear, every picture and the appendix has loaded or failed. Until then the toolbar counts: "Preparing room 12 of 60".
+- **What failed is named, with "Try again".** The owner can still print: the PDF then says at that place what couldn't be loaded, as a room's sheet will (`on0km`).
+- **So each block tells the sheet when it's done:** loaded, or failed and why. Gear has to count too. Today it loads after the block, and a failure there says nothing. The room's sheet gets the same button, and its "Wait" line goes.
+- **Rooms are added to the sheet a few at a time,** the next when an earlier one is done. The shared queue (`039w7`, 16 entries at a time) isn't enough: stat blocks, templates and gear are fetched outside it, so a whole module at once would send hundreds of requests to the rules API together.
+- **Saves come first:** anything still waiting to be saved is saved before the sheet reads the module. If that fails, the sheet says so.
+
+### What the browser can do
+
+Tried in Chrome 158 with 120 made-up rooms, 226 pages (2027-01-01):
+
+- **Links inside the PDF work,** from the contents and from exits.
+- **Page numbers at the foot work,** from the page's own CSS (`@page` with `counter(page)`). Not tried in Firefox or Safari.
+- **The contents can't give page numbers:** Chrome doesn't fill them in (`target-counter`). On paper, a reader finds a room by its name and the order of the contents.
+- **Not tried:** real stat blocks and maps in that number. Before it ships, print the largest module we have on staging, and write down the time, the size of the file and whether a phone manages it.
+- The page's title becomes the module's name while the sheet is open, because browsers suggest it as the file's name.
+
+**Why not make the PDF on a server:** that needs a browser running there, with its own updates, memory and cost, for a file the GM's own browser already makes. If the largest module turns out too slow, printing one chapter at a time is the next step, not a server.
+
+### Order
+
+1. After `x7072.1`'s labels, backgrounds and appendix, and `qkv8e`.
+2. First the "done" signal and the waiting print button, on the room's sheet. They're useful there alone.
+3. Then the module's sheet, which uses the room's sheet for each room.
+
+**One check that must exist:** a module with a declared licence, two chapters, a creature that fails to load and an ORC and an OGL entry. The button waits, the failure is named, both rooms use the same backgrounds, and there's one appendix.
+
+### Not planned
+
+A players' version without secrets, a choice of what to leave out, one chapter alone, and a treasure summary. Each is small to add if someone asks.

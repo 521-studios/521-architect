@@ -38,7 +38,7 @@ Shared resources consumed by all services:
 |----------|---------|
 | VPC | Public subnets (ECS/ALB) + private subnets (RDS/Valkey), 3 AZs in us-east-2 |
 | Aurora PostgreSQL 16.8 | Serverless v2, auto-pause to 0 ACU, credentials in Secrets Manager |
-| ECS Fargate cluster | FARGATE + FARGATE_SPOT capacity providers, Container Insights |
+| ECS Fargate cluster | FARGATE + FARGATE_SPOT capacity providers, Container Insights (production only) |
 | ElastiCache Valkey 7.2 | Redis-compatible, for Action Cable + background jobs |
 | S3 | Rails ActiveStorage bucket (versioned, private, SSE-S3) |
 | Route53 | 521studios.com zone (prod), staging.521studios.com (staging) |
