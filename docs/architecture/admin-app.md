@@ -200,7 +200,7 @@ Someone invited to a Let's Roll game is let into Let's Roll. If their GM already
 
 - **Before Party Treasure shows its closed page to someone signed in, it asks its own server whether they're such a player.** That one request isn't refused with `not_open`. It works at any address of Party Treasure, so a link from the GM is enough.
 - **What counts as using it:** a party linked to the game, or anything saved for it: a setting, an item, coins, or treasure released from Encounter Builder, even if the GM never opened Party Treasure. Opening the page saves nothing, so a GM who only looked doesn't count, and a player can't make it true: a trade needs something their character already holds.
-- **Who the GM is** comes from membership-service, which stores it and doesn't return it today. Its two reads of games add `gm_sub`, for the apps' servers only, never passed on to a page. A party's own record of its GM can be out of date.
+- **Who the GM is** comes from membership-service, which stores it and doesn't return it today. Its read of one game adds `gm_sub`, for the apps' servers only. Party Treasure takes the person's games from the list, drops the ones they run, keeps those it holds something for, and reads those one at a time. It never sends `gm_sub` to a page. A party's own record of its GM can be out of date.
 - **Which games are tried:** the person's games that aren't archived and that they don't run themselves. If the call is refused for one GM, the next game is tried, except when the person was removed or invites are off. In an archived game only, they don't get in this way.
 - **The answer is about the person signed in,** from their token, never about an id in the request. Every no is the same plain no, so it tells nothing about other people's games. If something couldn't be read, it says "Couldn't check. Try again".
 - **How they find it:** inside such a game, Let's Roll's menu shows Party Treasure, even to a player who doesn't have it yet. Outside the game, the menu goes by their list as usual.
@@ -303,7 +303,7 @@ Each lane may propose changes to its rows before it builds them. Character Lab a
 | 521-auth | The password reset change first. Settings, groups, the claim, `/apps.json`, `/apps/for`, `/apps/invited`, the Early access command, `/admin` with Apps and Groups, its own menu, the package |
 | 521-design | The admin pages and the "isn't open yet" page |
 | encounter-builder | The page, menu, 403, invite call and download in Encounter Builder; the menu in the rules reference |
-| 521-membership | `gm_sub` in its two reads of games (§3.3) |
+| 521-membership | `gm_sub` in its read of one game (§3.3) |
 | party-treasure | The page, menu, 403 and invite call, for players of a Let's Roll game too, and the answer to Let's Roll's question (§3.3) |
 | monster-lab | The page, menu and 403 |
 | lets-roll | §3.2, the invite call, its menu (with Party Treasure inside a game that uses it, §3.3) and its links into other apps |
