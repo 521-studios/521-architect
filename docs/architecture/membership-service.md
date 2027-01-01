@@ -111,12 +111,18 @@ Devon, 2026-12-30: "we'll add game system as an option to membership". Every app
 - Like today, the URL is the permission: only someone shown the character has it, so the viewer page needs no sign-in. A new upload gets a new URL, so it can be cached forever.
 - PNG, JPEG, GIF and WebP only. An SVG served from our own origin could run script.
 - `characters` in the answer gains `portrait`, and EB and PT can show it.
+- **The picture a character shows is the one stored on the character** (`avatar_url`): an upload or a link. An upload moves to S3, and a link is kept as it is. If it's empty, the character keeps the default face, never a spare.
+- **Spare portraits are kept** (Devon, 2027-01-01). Their images move to S3 in the same way, and each row in Let's Roll's `avatars` table keeps its name and gets the URL in place of the image. So the gallery works as before, and the table stays until the game moves (stage 3).
+- **The image's key is `portraits/<character id>/<hash>`.** One picture can be both a spare and the one in use, so a file is deleted only when that character uses it for neither. With the character in the key, no other character has to be checked.
+- **When a character is deleted, its image files go too,** spares included. The copy of a person's data includes them. A character that stays in someone else's game after its player's account is deleted keeps its pictures ([delete-my-data.md](delete-my-data.md)).
 
 ## Stage 3: the service takes writes
 
 It happens when live play moves.
 
 - The service gains the rules Rails has now: create, rename, archive, change of GM, reorder, add, claim and remove a character, invitations and roles. It also gains user-token and personal-access-token routes, with an `openapi.yaml` ([public-api.md](public-api.md)).
+- **Roles sit in the game's item,** as `roles: [{sub, role}]`. The only one today is `pixel_coordinator`. The GM gives and takes it, only to someone in the game, and leaving the game removes it. play-service gets it with the roster.
+- **Spare portraits are one item per character,** `GAME#<id>` / `PORTRAITS#<character id>`, a list of `{id, name, url}`. They're not in the roster, which would grow and be resent for each one. Only the character's owner and the GM can change them, and other apps never see them.
 - A change that also touches live play goes to membership first. Live play's half is safe to repeat.
 - Membership tells live play when a roster changes, because live play checks it on every message.
 
