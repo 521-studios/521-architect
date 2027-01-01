@@ -420,6 +420,18 @@ One file format for every Lab, for exporting, importing, and other people's tool
 - **Documented for outsiders:** a public page with a JSON Schema and worked examples, checked in CI against real exports.
 - **Versions.** It stays at 0.x and may break until Character Lab's 1.0 (TEAM.md). From 1.0, a new minor version only adds, and an importer refuses a newer major version with a clear message.
 
+**Importing is untrusted input.** The server checks size, depth and shape, applies §8, and replays the steps. If the result differs from the file's `json`, the replay wins and the screen says what changed. Unknown step kinds, and steps whose `v` is newer than the engine knows, are kept and wait. Unknown top-level fields are ignored. Text is rendered through the display library's sanitised Markdown, never as raw HTML.
+
+**Monster Lab should use this too.** Its saved creature is already `base`, `steps` and `json`, so an export adds the header and changes three things (521-engine #89 has the schema and an example):
+
+- every ref gains its book and page;
+- an `equip` step's ref moves into `item`, because Monster Lab stores it directly in `params`;
+- labels kept only for the Lab's history, such as `was`, are dropped.
+
+The file also carries the recipe of a creature built from scratch, which leaves the Lab today as `json` only. Its `base` is null and its first step is `roadmap`.
+
+**ContentRef doesn't change.** It stays how our services hold a creature or an item. An earlier version of this doc wanted it to allow `{modifications, json}` without a `base`, so a host could keep the steps of something built from scratch. The host's record (§4) keeps them instead, so Party Treasure and Let's Roll have nothing to change.
+
 ### Who reads a character
 
 **A crossed-out Strike keeps its full numbers in `json`, so every reader must check `character.crossed[].strikes`.** A Strike named there is drawn struck through, never offered to roll, and never uses up an item. A program that reads only `stat_block` would treat it as live, so pass `character`, or those pointers, along with it.
@@ -434,18 +446,6 @@ No app reads a character yet (checked 2027-01-01). These are expected to:
 | Encounter Builder | may show one through pfsrd2-display | comes with pfsrd2-display, once it passes `character` on |
 
 An app that starts reading characters adds itself here. Other people's tools learn the rule from the JSON Schema's own description.
-
-**Importing is untrusted input.** The server checks size, depth and shape, applies §8, and replays the steps. If the result differs from the file's `json`, the replay wins and the screen says what changed. Unknown step kinds, and steps whose `v` is newer than the engine knows, are kept and wait. Unknown top-level fields are ignored. Text is rendered through the display library's sanitised Markdown, never as raw HTML.
-
-**Monster Lab should use this too.** Its saved creature is already `base`, `steps` and `json`, so an export adds the header and changes three things (521-engine #89 has the schema and an example):
-
-- every ref gains its book and page;
-- an `equip` step's ref moves into `item`, because Monster Lab stores it directly in `params`;
-- labels kept only for the Lab's history, such as `was`, are dropped.
-
-The file also carries the recipe of a creature built from scratch, which leaves the Lab today as `json` only. Its `base` is null and its first step is `roadmap`.
-
-**ContentRef doesn't change.** It stays how our services hold a creature or an item. An earlier version of this doc wanted it to allow `{modifications, json}` without a `base`, so a host could keep the steps of something built from scratch. The host's record (§4) keeps them instead, so Party Treasure and Let's Roll have nothing to change.
 
 ## 8. Content that users write
 
