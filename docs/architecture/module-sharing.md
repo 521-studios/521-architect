@@ -520,24 +520,27 @@ A section is one entry in the list a room, a chapter or the module's own page is
 - **The story itself has one licence.** There's no choice of CC BY for one of our rooms and BY-SA for the next, and an OGL story and a BY-SA story still can't share a module (§13). So the texts to tick stay true as written.
 - **One section, one licence.** Text that mixes story and rules wording is split in two.
 - **Stored** on the section as `licence` (`ORC` or `OGL-1.0a`) or `work` (the id of an "Other people's work" row, which gets an `id` for this). Neither means the default. The API refuses both together, either on an entry, and a `work` that isn't in the list. A row in use can't be removed.
-- **A copy keeps the marks.** On sections that came with someone else's module they can't be changed, only go with the section when it's deleted.
+- **A copy keeps the marks,** and its owner can change them, as they can the text itself. What can't be changed is the credit: the rows that came with someone else's module stay locked (§11, §12). A `work` mark in a copy may point at one of those rows, so they keep their `id`.
 - **"Licences and credits"** lists the marked sections by room, so the page is complete without the print.
 
 ### In print
 
 - **The story stays on white:** it's most of the page. Each other licence on the sheet has its own pale background: ORC, OGL, and other people's work. A picture gets it as a frame and behind its caption.
-- **A short label goes with every background:** "ORC", "OGL", "CC BY-SA 3.0". Colour alone fails on a black-and-white printer and for a colour-blind reader. An entry under both says "ORC and OGL", on the ORC background.
+- **A short label goes with every background:** "ORC", "OGL", "CC BY-SA 3.0". Colour alone fails on a black-and-white printer and for a colour-blind reader.
+  - **One label for each section, naming every licence of what's printed inside it.** A creature under the ORC whose gear has an item with OGL text says "ORC and OGL". The appendix names the pieces.
+  - **"ORC and OGL" is for both kinds of entry:** one that says it's under both, and an ORC one that holds text from older OGL books. It takes the ORC background.
+  - **A table is prose.** A row that only names a creature or an item doesn't change that; a stat block printed in full has its own label.
 - **A sheet with one licence has no backgrounds or labels.** The appendix still says what it is.
 - **The colours are 521-Design's.** All text in a stat block, its red and gold headings included, keeps a contrast of at least 4.5 to 1. The stat block's parchment today can be the ORC's. The print sheet already makes the browser keep its colours, and a background carries on over a page break.
 - **The appendix, "Licences and credits",** starts on a new page after the room:
   1. The key: each background and label on this sheet, with the licence's name, address and what it covers here. White is in it too.
   2. The short notice (§12 or §13), with Paizo's own notice where §12 asks for it.
   3. "Adapted from", then the credits and notices from the "Licences and credits" page, **for what's on this sheet only.** With any OGL content, the whole OGL and its Section 15, because that licence wants it with every copy.
-- **If a licence on the sheet can't be read,** the appendix names the piece, as the page does, and the print button says so first.
+- **If a licence on the sheet can't be read,** the appendix names the piece, as the page does, and the print button says so first. **The same goes for the module itself:** a sheet printed from a run takes the licence from its module, which opening the run already fetches. If that failed, the appendix says "We couldn't read this module's licence", never "No licence is stated".
 - **The line at the foot** (§12, §13) stays. It's what remains if someone prints only the first page.
 
 Encounter Builder prints one encounter at a time today. A PDF of a whole module would use the same backgrounds, with one appendix at the end. It isn't planned yet.
 
 ### Order
 
-With §12's step 2: first the labels, backgrounds and appendix, which need no new field. Then the declared licence for the prose. The "Licence" menu on a section comes last, before the first adaptation that needs it is opened.
+With §12's step 2: first the labels, backgrounds and appendix. They need no new field, but working out a licence for each section is new code: today's page makes one list for the whole module. Then the declared licence for the prose. The "Licence" menu on a section comes last, before the first adaptation that needs it is opened.
