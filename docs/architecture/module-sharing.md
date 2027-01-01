@@ -298,7 +298,7 @@ The policy needs no change while only admins can open one: it's our own name on 
 
 ## 12. Examples adapted from someone else's adventure (`x7072`)
 
-Status: **ACCEPTED** for CC BY-SA originals (Devon, 2027-01-01, decisions at the end), not built yet. The short notice is proposed wording. OGL originals are §13. Until an adaptation can be opened, it's built as a private module.
+Status: **ACCEPTED** for CC BY-SA originals (Devon, 2027-01-01, decisions at the end), not built yet. OGL originals are §13. Until an adaptation can be opened, it's built as a private module.
 
 Devon, 2027-01-01: example adventures will be adapted from CC BY-SA or OGL adventures, crediting their authors and licences. §11 can't publish those: it says the story is the owner's own, under CC BY 4.0.
 
@@ -335,7 +335,7 @@ This is our reading, not a lawyer's. An author's yes would make it certain, but 
 | CC BY, CC0, public domain | Yes, and simplest. The adaptation can stay under CC BY 4.0, as in §11, with the original credited |
 | Any with NC | No. Our text tells people they may sell it |
 | Any with ND | No. It can't be adapted |
-| OGL | By §13, once it's accepted |
+| OGL | Yes, by §13 |
 | Nothing stated | No |
 
 - **The licence is read on the file itself,** not on the website that lists it. One adventure can hold a map or art by someone else, on other terms: leave that piece out, or draw our own, unless its terms are in the table too. A licence's address printed without its name is enough. **A contest's rule that every entry is CC BY-SA isn't enough by itself** when the entry doesn't say so: take another entry.
@@ -368,7 +368,7 @@ Everything else in §11 stays: only the two admins, only their own module, and i
 
 ### The short notice
 
-**Proposed wording; Devon confirms it before it's built.** It's the first thing on "Licences and credits", and stands on the module's front page with a link to the rest. Devon wrote it, 2027-01-01: "Game mechanics are licensed under the ORC License. Original art and setting text by [original author] are Reserved Material under the ORC License and are separately licensed under CC BY-SA 4.0. Paizo material is used under the Community Use Policy and is not covered by either license."
+**Accepted by Devon word for word, 2027-01-01.** It's the first thing on "Licences and credits", and stands on the module's front page with a link to the rest. Devon's first version: "Game mechanics are licensed under the ORC License. Original art and setting text by [original author] are Reserved Material under the ORC License and are separately licensed under CC BY-SA 4.0. Paizo material is used under the Community Use Policy and is not covered by either license."
 
 For a typical module:
 
@@ -414,7 +414,7 @@ Sources, read 2027-01-01: [CC BY-SA 4.0](https://creativecommons.org/licenses/by
 
 ## 13. Examples adapted from an OGL adventure (`gmt0s`)
 
-Status: **PROPOSED**, 2027-01-01. Devon wants some OGL adventures among the ten (§12, decision B). The text to tick and the short notice at the end need a yes, word for word. Nothing is adapted from one before that.
+Status: **ACCEPTED** (Devon, 2027-01-01), not built yet. Devon wants some OGL adventures among the ten (§12, decision B), and accepted the short notice and the text to tick below word for word, so neither changes without asking again.
 
 **In short:** the story is Open Game Content under the OGL, and nothing else. Remastered Pathfinder creatures stand beside it as separate pieces, as in §12. Maps and pictures are our own. The original's title and its game's name appear nowhere but in the licence's Section 15, which carries the credits.
 
@@ -478,7 +478,7 @@ Sources, read 2027-01-01: the OGL 1.0a as it stands in our rules data, [Paizo's 
 
 ## 14. Licences by section, and in print
 
-Status: **PROPOSED**, 2027-01-01. Devon, the same day: "make it so that we can assign license by section when there's a mixed license, and then in the pdf export, give different licenses different backgrounds and note that in the appendix".
+Status: **ACCEPTED** (Devon, 2027-01-01), not built yet. Devon, the same day: "make it so that we can assign license by section when there's a mixed license, and then in the pdf export, give different licenses different backgrounds and note that in the appendix".
 
 And: "then we can let authors declare their license for their prose vs we know the license already for the rules".
 
@@ -551,7 +551,7 @@ A section is one entry in the list a room, a chapter or the module's own page is
 - **If a licence on the sheet can't be read,** the appendix names the piece, as the page does, and the print button says so first. **The same goes for the module itself:** a sheet printed from a run takes the licence from its module, which opening the run already fetches. If that failed, the appendix says "We couldn't read this module's licence", never "No licence is stated".
 - **The line at the foot** (§12, §13) stays. It's what remains if someone prints only the first page.
 
-Encounter Builder prints one encounter at a time today. A PDF of a whole module would use the same backgrounds, with one appendix at the end. It isn't planned yet.
+Encounter Builder prints one encounter at a time today. A PDF of a whole module would use the same backgrounds, with one appendix at the end. Devon wants it, as a separate job after this one; it isn't designed yet.
 
 ### Order
 
