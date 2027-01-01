@@ -400,6 +400,7 @@ One file format for every Lab, for exporting, importing, and other people's tool
   - **A replay never reads its `json`.** The player could have edited it, and the change would count with no mark. The host makes the item again from `base` and `modifications`, through the data API's item apply.
   - **Potency and striking count,** and so does a property rune's extra damage, as its own part of the Strike. Damage that only some targets take has a switch (§5).
   - **Armor works the same way** (`fc82.27`, `fc82.28`): potency and resilient count, and so does the resistance from an energy-resistant rune, in the type that was chosen.
+  - **Handwraps of mighty blows** will work this way too, for every unarmed Strike a rune fits (`fc82.104`, not built; content-ref.md, "Runes on handwraps of mighty blows").
   - **What isn't counted is listed as `not_encoded`:** a property rune's other effects, and a rune the engine doesn't know.
 - **Only applied steps are exported.** Steps that are switched off or waiting stay in the record its host stores (§4), as with Monster Lab's `/ref`.
 - **Any set of choices fits.** With `base` naming a record that offers choices, the file is that record's answers, not a whole character.
