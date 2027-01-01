@@ -63,7 +63,7 @@ One function in auth-service makes all three, so they can't disagree.
 - **`/apps/for`** needs the scope `apps:read` for the audience `auth-<env>-svc`, held by Let's Roll's server only. An account it doesn't know gets the public list. auth-service has never accepted its own service tokens, so checking them (signature, issuer, audience, expiry, scope, and no user token) is new code.
 - **If auth-service can't read the settings, it fails.** No token is made, and the two addresses answer 503. It never answers with an empty list, which would close every app for 15 minutes, or stay in a cache.
 
-- **Which tokens carry it:** sign-in and refresh tokens; personal tokens (PATs), with only their own app's names (dice isn't an app, so a dice token's list is empty and dice-service doesn't check it); tokens for acting as someone, with *that person's* list, since the point is to see what they see. An admin token's trade always gets the app it asked for, so a closed app never stops a repair.
+- **Which tokens carry it:** sign-in and refresh tokens; personal tokens (PATs), with only their own app's names, its features included (dice isn't an app, so a dice token's list is empty and dice-service doesn't check it); tokens for acting as someone, with *that person's* list, since the point is to see what they see. An admin token's trade always gets the app it asked for, so a closed app never stops a repair.
 - **Not ID tokens.** Let's Roll keeps its ID token in a cookie that holds 4 KB.
 - A page reads the claim only to decide what to draw. The API checks the signature, as today.
 
@@ -257,6 +257,10 @@ Changing visibility or a group doesn't ask for the password: it can be undone. A
 
 **Closing a feature hides it and refuses new uses. What people already made with it keeps working.** A module shared last week stays shared. Otherwise a switch could break someone's game or lose their work.
 
+**The API's refusal** is §3's, with the feature's name: 403 `{"error": "not_open", "app": "monster-lab", "feature": "community"}`. It's for starting something new, and for the same requests as in §3: the app's own page and personal tokens, not other services, other apps' pages or requests with no token.
+
+**Reading what anyone may read isn't refused.** The page hides it. Refusing it to someone signed in would stop nobody, because the same request works without a token.
+
 **Getting out is always allowed,** whichever feature is closed: stop sharing, take a module back from everyone, cancel an invite, remove a member, leave, decline or cancel a trade, take a creature down from the community, revoke a token.
 
 **In a Let's Roll game, features follow the GM,** whoever is looking. Half a table seeing combat and half not is worse than either.
@@ -281,6 +285,12 @@ Changing visibility or a group doesn't ask for the password: it can be undone. A
 | | `report` | As above |
 | Rules reference | none yet | |
 | Account pages (`account`) | `api-tokens`: making personal tokens | For people who write scripts. Closing it stops new tokens only |
+
+**Monster Lab's three, worked out with its lane:**
+
+- **`community` closed:** its service refuses sharing a creature that isn't shared now, including one that was shared before and taken down. Search is hidden by the page only. Still working: reading a shared creature by its link, copying it, reporting it, editing one that's shared, its "Credit as", and taking it down.
+- **`scratch` closed:** its service refuses creating a creature with no base, and any other way of ending up with a new one. One that exists can be worked on, an empty one included. Copying someone's shared one, or one from the browser into an account, is allowed: it's already made.
+- **`no-account` closed:** only the page can do this, because signed-out work never reaches the service. **Its row isn't in auth-service's file until "Download your work" exists in Monster Lab** (§3), so the admin page can't offer a switch that strands someone's work.
 
 Each lane may propose changes to its rows before it builds them. Character Lab and Let's Roll's new page get rows when they start. `no-account` is for signed-out people, so it's open to everyone or to nobody.
 
@@ -333,7 +343,7 @@ On staging everything is open, and a test closes what it needs to. A local auth-
    3. At least 15 minutes later, the apps. Each app's invite call ships with its closed page. **This is when strangers stop seeing the closed ones:** all five are reachable by anyone today.
    4. The command once more, with the moment the apps closed as its cut-off, for accounts made in between.
 
-**Step 2, features.** The file's rows and the admin page's switches, then each app's checks. An app can go public before its own features have switches, but then it opens whole.
+**Step 2, features.** The file's rows and the admin page's switches, then each app's checks. An app can go public before its own features have switches, but then it opens whole. This can be built beside step 1, and ship before an app is announced.
 
 **Step 3, the admin app takes over.** Acting-as and admin tokens move from `/account` to `/admin`, with a link left for a while. It can run beside step 2.
 
