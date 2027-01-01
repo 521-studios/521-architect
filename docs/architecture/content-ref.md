@@ -206,7 +206,10 @@ GM opens the row, for the stat block (syys, 2026-12-23).
 ## Open
 
 - Template stacking (`4zx0`) waits for 521-engine Phase 5 (templates as
-  engine game objects). pfsrd2-data-api's `internal/template/engine.go` is the
-  regression oracle (Devon, 2026-11-10).
+  engine game objects). pfsrd2-data-api's Go engine (`internal/template/engine.go`)
+  was the regression oracle (Devon, 2026-11-10). It's being retired (Devon,
+  2026-12-31, `qn7m4`), and stays the oracle until 521-engine has the checks
+  that replace it: recorded results, and the comparison with printed
+  creatures. Deleting it comes last.
 - Migrating stored legacy template elements: read-compatible forever, or a
   one-time rewrite.
