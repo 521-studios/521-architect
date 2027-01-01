@@ -1,6 +1,6 @@
 # Live-Play Service: Sheets, Rolls and Combat out of Rails
 
-Status: PROPOSED (521-architect, 2027-01-01). Waits for lets-roll's review and Devon's decisions at the end.
+Status: PROPOSED (521-architect, 2027-01-01). Reviewed by 521-Dice, 521-Auth and lets-roll. Waits for Devon's decisions at the end.
 Beads: `bd_521Studios-lwkro` (retire Postgres), `.1` (this design).
 
 Devon, 2027-01-01: "the goal is to get lets roll off of postgres, in part by retiring functionality into go services, and then retire the rest into services". This is the last and largest piece. When it's done, Rails, Postgres and Redis can go, and Let's Roll is a static page over Go services.
@@ -50,6 +50,8 @@ dice-service needs two small changes first: accept a roll id from a service, and
 
 The rules are in Rails' `ViewerPayload` and `InitiativePayload`, and they move unchanged: players don't see the GM's rolls, hidden creatures, or a creature's hit points and real name, and the viewer page sees less still. They're the riskiest thing to copy, because a mistake shows players a secret.
 
+- **Players get what's left of the newest 1,000 rolls** after the GM's hidden ones are taken out, as today, not 1,000 they may see.
+
 - One Go function makes the answer for the GM, one player, or a viewer. Loading a game and sending a message both use it, so they can't disagree.
 - **Checked on every message, as today.** One query reads the game, its roster and its open connections. A connection gets the message only if its person is still in the roster, or its viewer link is still the current one.
 - **Joining:** the page connects, then sends its token or viewer link as the first message, never in the address, so neither lands in a log. A join later than 10 seconds after connecting is refused, and a connection that hasn't joined is sent nothing. Lambda can't close a silent one by itself; API Gateway does, after 10 minutes.
@@ -96,7 +98,14 @@ It becomes a static site like Encounter Builder's, and signs in like it. Someone
 - play-service accepts that audience from the page, and `lets-roll-<env>-api` from personal access tokens, whose scopes it checks.
 - **While Rails is still there,** both pages share an address, so signing out in Rails also deletes the new page's tokens. Otherwise the next person at that computer could see someone else's games for up to 15 minutes.
 
-**First, inside today's app:** put every server call behind one module, and read the starting state in one place. Nothing changes for players. Moving to the new service is then a change in two files, not in thirty.
+**First, inside today's app:** put every server call behind one module, and read the starting state in one place. Nothing changes for players. Moving to the new service is then a change in two files, not in thirty. That's two pull requests (lets-roll's review has the counts):
+
+1. The server calls. Mostly mechanical.
+2. The starting state. Riskier: about 25 files read it at the moment they load, and later it arrives by request, so the page's store has to be made after it.
+
+**Before either, one kept browser test:** a GM, two players and a viewer join, roll, take turns and lose a connection. The page has no JavaScript tests today. This one is run again at every later step.
+
+**Every id the page gets is a number.** It compares ids exactly in about 60 places, and `"12"` isn't `12` there. Membership sends character ids as text, so play-service turns them into numbers as they come in.
 
 ## Moving a game
 
@@ -105,15 +114,18 @@ It becomes a static site like Encounter Builder's, and signs in like it. Someone
 While games are in both places:
 
 - Membership refuses Rails' roster for a game that has moved.
-- For a moved game, Rails sends its page to the new one, and passes calls from Encounter Builder and dice-service on. That's one check in Rails, deleted with it.
-- Numbers keep working: Rails keeps counting where it is, and play-service numbers new things from 1,000,000. A moved record keeps its number.
+- For a moved game, Rails sends its page to the new one, and passes calls from Encounter Builder and dice-service on, the per-character Pixels link included.
+- **Rails refuses every write to a closed or moved game, in the database.** About 20 controllers, two background jobs and some commands run by hand reach live data, each in its own way, so one check in Rails' code would miss some. A Postgres trigger on the live tables catches them all, the console too; one check before the controllers gives people the readable message. lets-roll suggested it and it's untried, so it's built and tested first. Both are deleted with Rails.
+- **What else must know that a game has moved:** the job that puts a room back in Encounter Builder (it would use Rails' old copy), membership's daily resend (it skips moved games, or its alarm goes off every day), and the commands that delete or copy a person's data (they must reach play-service too).
+- **The old Pixels link for a whole person must be gone before the first move** (`ej33.21`). It picks the game by looking at that person's latest rolls in all their games, and Rails can't see a moved game's.
+- **Numbers keep working.** Rails keeps counting where it is, and a moved record keeps its number. play-service numbers new things from 1,000,000, with **one counter for all games**: in Rails an id is unique in its whole table, so with a counter per game two games could not both move back. Membership numbers new games and characters in the same way. The trial in production reports the highest id in each table, and each move checks that Rails is still well below 1,000,000.
 
 **The move itself takes seconds**, and is one command:
 
-1. **Check that nobody is playing.** It refuses if the game has had a roll, a turn or any other change in the last 2 hours. A fight left standing between sessions is fine: turn order, damage and conditions all come along.
-2. **Close the game in Rails.** Any change is refused with "This game is being moved. Try again in a minute."
+1. **Check that nobody is playing.** It refuses if the game has had a roll, a turn or any other change in the last 2 hours. It warns if a page is still connected, but doesn't refuse, because people leave tabs open for days. Deleting something leaves no time behind, so this can miss it; steps 2 and 4 still protect it. It can't see a game about to start, so ask the GM when they play next. A fight left standing between sessions is fine: turn order, damage and conditions all come along.
+2. **Close the game in Rails.** Any change is refused with "This game is being moved. Try again in a minute." Closing waits for requests and jobs already running, or a roll that had just started would land after the copy. With the trigger, each write holds a shared lock on the game's row and closing takes the full one.
 3. **Copy it,** with its settings and every roll.
-4. **Compare.** Work out the starting state for the GM, for each player and for the viewer, from both systems. They must be the same. If not, the game opens again in Rails and nothing has happened.
+4. **Compare.** Work out the starting state for the GM, for each player and for the viewer, from both systems. They must be the same, apart from a short fixed list that differs for good reasons, such as tokens and links to other apps. What comes from another service by then (portraits, invitations, the person) is compared with that service. Loading a game in Rails can itself save a missing viewer link or turn order, so that is done before closing. If anything else differs, the game opens again in Rails and nothing has happened.
 5. **Change its home.** Open pages are told to reload. One that missed it is told when it next tries to change something.
 
 **Going back:**
@@ -124,7 +136,7 @@ While games are in both places:
 
 **The order:**
 
-1. **A trial in production that moves nothing:** copy every game, compare, then delete the copies. This finds the odd old data that staging doesn't have. It prints counts and the names of fields that differ, never anyone's content.
+1. **A trial in production that moves nothing:** copy every game, compare, then delete the copies. This finds the odd old data that staging doesn't have. It prints counts, the highest ids and the names of fields that differ, never anyone's content.
 2. A made-up game, with a full fight, a viewer page, Pixels, and a push from Encounter Builder.
 3. Devon's own test game, for as long as they like.
 4. **One real campaign, if its GM agrees, for one session,** with someone watching and the way back ready.
@@ -135,8 +147,8 @@ While games are in both places:
 
 Each step is useful or testable by itself, on staging, with no effect on production.
 
-1. **Page:** all server calls behind one module (in today's app).
-2. **Service:** the table, sign-in, loading a game, who sees what, and the change number with its message format. Its tests run the same made-up games through Rails and Go, and the answers must match. From here every step adds to those games.
+1. **Page:** the kept browser test, then the server calls and the starting state (in today's app).
+2. **Service:** the table, sign-in, loading a game, who sees what, and the change number with its message format. Its tests run the same made-up games through Rails and Go, and the answers must match: number types, Rails' time format and the order of lists included. The defaults for group rolls come from every group roll a game ever had, so they're kept as a record of their own. From here every step adds to those games.
    - **Then the trial in production that moves nothing** (above), with Devon's yes. Odd old data is cheapest to find before the rest is built on it. It runs once more before the first move.
 3. **Live messages,** with game settings as the first thing that can change.
 4. **Sheets and rolls,** with group rolls and Pixels.
@@ -144,7 +156,7 @@ Each step is useful or testable by itself, on staging, with no effect on product
 6. **Membership's writing,** and its pages. It's in another repo and depends on neither 4 nor 5, so it's built beside them.
 7. **Moving there and back,** then the order above.
 
-Before step 4: dice in production, and dice-service's two changes. Before step 7: portraits in membership. Deleting and copying a person's data grows with each step, so nothing is stored that they'd miss.
+Before step 4: dice in production, and dice-service's two changes. Before step 7: portraits in membership, and the old Pixels link gone. Deleting and copying a person's data grows with each step, so nothing is stored that they'd miss.
 
 521-Dice's split into pull requests is in its review of #221.
 
@@ -161,8 +173,8 @@ Before step 4: dice in production, and dice-service's two changes. Before step 7
 
 1. **Who builds it.** Proposed: 521-Dice builds the service and membership's writing, because it already has rolls, Pixels and membership-service. lets-roll does the page and the Rails side, and compares the two.
 2. **What not to move.** Proposed to drop:
-   - **The Pixels coordinator role:** a player allowed to roll Pixels dice for others. The GM still can.
-   - **Encounters built and saved by hand in Let's Roll.** A GM can still add creatures straight into a fight, so Let's Roll works alone, and can still bring in encounters from Encounter Builder.
-   - **Keeping several portraits for one character.** One stays, the one in use.
+   - **The Pixels coordinator role:** a player allowed to set up Pixels dice for the others. The GM still can. Anyone who has the role is asked first: that nobody was given it lately doesn't show it's unused.
+   - **Encounters built and saved by hand in Let's Roll.** A GM can still add creatures straight into a fight, so Let's Roll works alone, and can still bring in encounters from Encounter Builder. The hidden encounter behind such a fight stays in the store. The trial counts any that were saved by hand, and their GMs are told before their game moves.
+   - **Keeping several portraits for one character.** One stays: the one in use, or the newest if none is marked.
    - **The old Pixels webhook links,** already planned (`ej33.21`).
 3. **Moving game by game,** with one willing campaign first.
