@@ -161,7 +161,10 @@ Three changes, published before or with the first production use. Devon approved
 
 1. auth-service: the role (`bin/set-role` accepts only two today), the page section, the trade, the records, the alarm, `bin/act-as` and `bin/admin-token-uses`, with every app off. 521-design checks the section.
 2. Let's Roll, for the reason in §4. Then Encounter Builder, Party Treasure, Monster Lab and dice-service, in any order. Each ships §4, and is then turned on for changes in staging.
-3. Production: the policy, then auth-service, the role for both admins, and each app, on Devon's yes.
+3. Production, each step on Devon's yes:
+   1. auth-service, with every app off. **It may go before the privacy policy** (agreed with the PM, 2027-01-01), as long as nobody can use these tokens there: until the policy is public, nobody holds `admin_tokens` in production and no app is switched on. Sign in with Google also stays off there until then.
+   2. The policy, with §8's words in it.
+   3. The role for both admins, and each app.
 
 ## Decisions (Devon, 2026-12-31)
 
