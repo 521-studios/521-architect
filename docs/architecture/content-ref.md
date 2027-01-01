@@ -99,7 +99,7 @@ Putting a template or a rune on a record brings in a second record, with a licen
 
 So `other_licenses` never holds a licence that the record already has elsewhere, or the same one twice. Applying it twice changes nothing, and a template under the same licence still gets its book credited.
 
-**A record is credited when its rules or its words are copied,** not when only names, numbers and links are:
+**A record is credited when its rules or its words are copied,** not when only names, numbers and links are. This is our working rule (the PM, 2027-01-01), not legal advice. Which kinds are credited is decided in one place in the code, so it's easy to change. A rune counts because its effects are rules:
 
 | Applied | Credited |
 |---|---|
