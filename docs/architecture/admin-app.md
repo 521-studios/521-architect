@@ -26,7 +26,8 @@ Devon, 2027-01-01: "per app I want to be able to select what shows up in the men
 |---|---|
 | `ACCESS` (one item) | For each app and feature: open to everyone or not, and which groups see it. Written only if nobody else changed it meanwhile |
 | `GROUP#<id>` | The group's name and a line on what it's for |
-| `GROUP#<id>` / `MEMBER#<sub>` | One member, with `sub` as its own field, so that deleting a person finds it. How they came in: added by an admin, the Early access command, or an invite, and then by whom. Someone an admin removed keeps a row that says so (§3.1) |
+| `GROUP#<id>` / `MEMBER#<sub>` | One member, with `sub` as its own field, so that deleting a person finds it. How they came in: added by an admin, the Early access command, or an invite, and then by whom. Someone an admin removed keeps a row that says so (§3.1), and repairing `groups` skips it |
+| A count for each inviter and app | How many people they have let in (§3.1) |
 | `groups` on the principal | The same membership, read when a token is made. Changed with the member row in one transaction, by adding or removing one value, as roles are |
 | `ACCESSLOG` | Who changed what and when, invites included, by account id, for a year. Its fields are `admin` and `target`, never `sub`, or deleting a person would delete the log |
 
@@ -135,24 +136,30 @@ POST <issuer>/apps/invited      service token, scope apps:invite, audience auth-
 {"sub": "<who accepted>", "invited_by": "<who invited them>"}
 ```
 
-- **The app is the one the calling server belongs to,** never a field in the request. Encounter Builder's server can only ever open Encounter Builder. Only the three servers above hold the scope, apart from `apps:read`.
-- **It only adds,** and only an account that exists, to that app's Invited group. It can't remove, list, or touch another group. Repeating it changes nothing.
+- **The app is the one the calling server belongs to,** from a list in auth-service's code, never a field in the request. A client that isn't in the list is refused. Encounter Builder's server can only ever open Encounter Builder. Only the three servers above hold the scope, apart from `apps:read`.
+- **It only adds,** and only an account that exists, to that app's Invited group. The write requires the account, in case it's being deleted at that moment. It can't remove, list, or touch another group.
+- **If the person already has the app, by any route, it answers yes and writes nothing.** So repeating it changes nothing.
 - **Who invited them has to have the app, at that moment.** auth-service checks that itself. The app checks the rest: that the invite is real, still good, and being accepted by the person signed in. So a link alone opens nothing.
-- **Never while acting as someone.** An accept with an `act` token makes no call.
+- **Never while acting as someone.** An accept with an `act` token makes no call, and neither does Let's Roll while its own "act as" is on, which has no such token.
 - **Encounter Builder and Party Treasure call before they use the invite up.** They check the invite, make the call, then accept it. If the call fails, the page says "Couldn't let you in just now. Try again", and the invite is still good. They call only when the person's own list lacks the app.
-- **Let's Roll calls after,** because a game doesn't wait for it (§3.2). If the call fails, it tries again the next time it asks for that person's list.
+- **Let's Roll calls after,** because a game doesn't wait for it (§3.2). The call runs as a background job once the join is saved, from both places where someone joins (`characters#create` and `#claim`). If it fails, Let's Roll tries again the next time it asks for that person's list, naming the GM of the newest game they joined, and never the person themselves.
+- **A refusal isn't a failure.** Only a call that got no answer, or a 5xx, is repeated. After a refusal Let's Roll waits a day. The change log gets a line only when someone is let in.
 - Then the page refreshes its token once, and they're in.
 
 **Limits**
 
-- **Each person can let 20 others into an app.** auth-service counts the group's rows that name them. After that an accept is refused, with "<app> can't take more people by invite right now", and the admin page shows who reached the limit. An admin can still add people by email. This is what holds Party Treasure's link, if one is posted somewhere public.
-- **Someone an admin removed stays out,** whatever invites they have, until an admin adds them back. Without that, the same link would let them straight in again.
+- **Each person can let 20 others into an app.** auth-service keeps a count, raised in the same transaction as the member's row and only while it's under 20, so that many people pressing at once can't get past it. Removing someone doesn't lower it. After that an accept is refused, and the admin page shows who reached the limit. An admin can still add people by email. This is what holds Party Treasure's link, if one is posted somewhere public.
+- **A switch for each app, "Invites let new people in",** on by default. 20 each doesn't limit the total, because those 20 can each invite 20. Turned off, nobody new gets in, and those already in stay.
+- **Someone an admin removed stays out,** whatever invites they have, until an admin adds them back. The call is refused if they've been removed from *any* group that opens the app, Early access included. Otherwise the same link, or Let's Roll's own call, would let them straight in again.
+- **That stops the account, not the person:** the same link and a new email address get in. So next to Remove, the page says to withdraw the link in the app too.
+- **Every refusal reads the same to the person:** "<app> can't take new people by invite right now." It doesn't tell them they were removed. The app's server can see the reason.
 - **Invited people can invite others,** because they have the app. The admin page shows each Invited group's count, and who let each person in. Removing someone doesn't remove the people they invited.
+- **Deleting a person** also blanks their id on the rows of the people they invited, because those rows never expire. A person's copy of their own data leaves out who invited them.
 
 **No account yet.** Signing up is auth-service's, and never closed.
 
 - **Encounter Builder and Party Treasure:** the link opens the join page, not the closed page, signed in or not. Signed out, it offers Sign in and Create account. Making an account goes through a mailed link, which may open in another browser and lose the invite, so the page says: "New here? Make your account, then open this link again." Nothing is used up until they accept.
-- **Let's Roll:** the invite waits under their email address, so nothing can be lost. They sign up with that address, sign in, and it's there. Let's Roll's closed page says so, signed out or signed in with another address: "Invited to a game? Use the email address the invitation was sent to", with Sign in and Create account.
+- **Let's Roll:** the invite waits under their email address, so nothing can be lost. They sign up with that address, sign in, and it's there. It matches the address Let's Roll stored at their first sign-in. Let's Roll's closed page says so, signed out or signed in with another address: "Invited to a game? Use the email address the invitation was sent to", with Sign in and Create account.
 
 **What the person who invites sees,** while the app isn't open to everyone: "<app> isn't open to everyone yet. Whoever accepts this gets into it too."
 
@@ -164,15 +171,21 @@ POST <issuer>/apps/invited      service token, scope apps:invite, audience auth-
 
 | Who | What they get |
 |---|---|
-| In a game, as GM or player | The list of their games, and everything in those games: dice, characters, combat, portraits, Pixels, live updates. Whatever their groups say |
+| In a game, archived ones included: they're its GM, or have a character in it | The list of their games, and everything in those games: dice, characters, combat, portraits, Pixels, live updates. Whatever their groups say |
 | Invited, or with a character held for them | The list with the invite on it, and making or taking the character. Then as above |
 | Has the app, by a group | Everything, making a new game included |
 | In a game, but without the app | No new game: "Let's Roll isn't open to your account yet." Otherwise nothing is missing |
+| Acting as someone with Let's Roll's own tool, or holding its support role | As today. Let's Roll asks about the person really signed in, never the one they act as |
 | Signed in, none of these | The "isn't open to your account yet" page |
-| Signed out | The "isn't open yet" page, where the free dice roller is today. That roller is the only dice outside a game: every character belongs to one |
+| Signed out, on the front page | The "isn't open yet" page, where the free dice roller is today. The silent sign-in check stays, so someone signed in to another app goes straight in. That roller is the only dice outside a game: every character belongs to one |
+| Signed out, at any other address | Straight to sign-in, as today. A player with a link to their game is never told it isn't open |
 | A game's public viewer page | Nothing changes. Its private link is the key, and it needs no account |
-| Another app's server | As today, except that making a game for someone (`POST /api/v1/games`) needs them to have Let's Roll. Otherwise Party Treasure would be a way in |
+| Another app's server | As today, except that making a game for someone (`POST /api/v1/games`) needs them to have Let's Roll. Otherwise Party Treasure would be a way in. Let's Roll asks `/apps/for`, because a personal token lists only its own app. A retry for a game that exists already isn't checked |
 
+- **The check is in four places:** the front page, the list of games, making a game, and `POST /api/v1/games`. The pages of a game already check the person's place in it.
+- **A new game when auth-service can't be reached** and there's no earlier answer: "Couldn't check. Try again", and a 503 from the API. `not_open` only when it's known.
+- **No page waits for the list.** Let's Roll's server handles few requests at once, and a slow auth-service would hold them. So the menu asks a small address of Let's Roll's own after the page is drawn, and that one calls `/apps/for`. Only someone in no game, or making one, waits, and not for long.
+- **Where it's kept:** in memory on the server, for a day, and asked for again after 5 minutes. A deploy empties it, and then the public file answers.
 - **A player in a game who lacks the app is let in by the same call,** with the GM as the one who invited them. That covers a call that failed, and someone who joined while the switch was being made. If it's refused, they still have their game.
 - **So removing someone from "Invited: Let's Roll" doesn't take them out of a game.** The GM does that. The admin page says so where you press Remove.
 - **All three addresses behave the same:** one server answers lets-roll.org, www.lets-roll.org and lets-roll.521studios.com, and the check is in the server. Sign-in's return address, sign-out and the health check are never closed.
@@ -191,15 +204,15 @@ Nothing else needs this: only the GM opens Encounter Builder, and Monster Lab an
 **Pages on auth-service, at `auth.<env>/admin`,** drawn by the Go service like `/account`. It's in the app menu as "Admin", for admins only.
 
 - **Why not a site of its own:** it would need an API that can change who sees what and start acting as anyone, with an admin's token sitting in a browser page. On the auth host, the session cookie, CSRF check, password question and throttles already exist, and no token is involved.
-- **Who:** holders of `admin`, read from the account on every request, not from a token. Signed out, it asks for a sign-in, so a bookmark works and an admin whose session ran out can get back in. Anyone signed in who isn't an admin gets a 404. Being an admin doesn't include acting as people or making admin tokens: those keep their own roles, and their sections show only with them.
+- **Who:** holders of `admin`, read from the account on every request, not from a token. Signed out, it asks for a sign-in, so a bookmark works and an admin whose session ran out can get back in. Anyone signed in who isn't an admin gets a 404, whatever the age of their sign-in. Being an admin doesn't include acting as people or making admin tokens: those keep their own roles, and their sections show only with them.
 - **A sign-in from the last 12 hours.** Groups shows people's addresses, and a session lasts 30 days, so `/admin` asks for a fresh sign-in when the last one is older.
-- **Who holds `admin` in production:** exactly two accounts, on 2027-01-01. Devon confirms before the release that they're the right two.
+- **Before the release, Devon confirms who holds `admin` in production.** 521-auth has the list.
 - **New support people don't get `admin` any more.** Until now, anyone given Let's Roll's support role was to get `admin` here too, only so that nobody could act as them (`bd_521Studios-z5gz`). With this app, that would hand them everyone's visibility and addresses. If it comes up again, they get a role that only protects ([impersonation.md](impersonation.md)).
 - **No token of any kind opens it,** so neither acting as someone nor an admin token can reach it.
 
 | Section | What it does |
 |---|---|
-| Apps | Each app with its features: everyone, or chosen groups. One line on top says what someone new sees: "Someone new sees: Rules reference, Monster Lab". A change saves as it's made. Opening something to everyone asks once, naming it, and so does closing something that was open to everyone. The last changes are listed below, with who made them |
+| Apps | Each app with its features: everyone, or chosen groups. One line on top says what someone new sees: "Someone new sees: Rules reference, Monster Lab". A change saves as it's made. An app that can be closed has "Invites let new people in" beside it (§3.1). Opening something to everyone asks once, naming it, and so does closing something that was open to everyone. The last changes are listed below, with who made them |
 | People | Type an email address: that account's groups, each app and feature it sees, and which group or setting gives it. Answers "why can't they see it?" |
 | Groups | Make, rename, add by email, remove. A count, a search by email address, and the members a page at a time, since Early access starts with every account and each address is a read of its own. Members show with their email address and picture (auth-service has no names), and how they came in: "Invited by <address>, 3 January". A group can be deleted only when it has no members and no app uses it, and an Invited group never |
 | Act as someone | Moves from `/account` (§6) |
