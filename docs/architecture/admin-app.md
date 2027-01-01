@@ -47,7 +47,9 @@ One format everywhere: a list of names, `app` or `app/feature`.
 {"apps": ["lets-roll", "encounter-builder", "encounter-builder/share"]}
 ```
 
-A feature is in the list only if its app is too. An `admin` holder also gets `admin`, which puts the admin app in their menu and opens nothing by itself. It's only in sign-in and refresh tokens, never in a personal token or an admin token's trade. `account` stands for the account pages: always open, in every list, and there so that `account/api-tokens` has an app.
+**The app names:** `lets-roll`, `encounter-builder`, `party-treasure`, `monster-lab`, `rules-reference`, and `account` and `admin`, which are special (below).
+
+A feature is in the list only if its app is too. An `admin` holder also gets `admin`, which puts the admin app in their menu and opens nothing by itself. It's only in sign-in and refresh tokens, never in a personal token or an admin token's trade. `account` stands for the account pages: always open, in every list but a personal token's, and there so that `account/api-tokens` has an app.
 
 | Who asks | Where the answer is |
 |---|---|
