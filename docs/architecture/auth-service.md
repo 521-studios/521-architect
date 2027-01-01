@@ -234,6 +234,20 @@ Pieces leave in order of how many apps consume them (the extraction rule) and ho
 
 The order, table by table, and how each step rolls back are in lets-roll `docs/postgres-retirement.md` (`ljpd`).
 
+**Retiring Postgres is the main road** (Devon, 2027-01-01): "the goal is to get lets roll off of postgres, in part by retiring functionality into go services, and then retire the rest into services". So Rails stays on 7.2, kept patched, and gets no new endpoints unless a service can't hold them yet. Where each piece stands on 2027-01-01, and what comes next:
+
+| Order | Piece | State |
+|---|---|---|
+| – | Auth | Live. |
+| – | Membership, read side (`6gju`) | Live in production: Let's Roll sends its rosters, and EB and PT read them. Left: closing the old read routes to EB and PT, after a real game night (`6gju.16`). |
+| 1 | Dice in production (`ej33.9`, then Pixels: `ej33.22`, `.13`, `.21`) | Built, and on in staging. Production waits for the public privacy policy (Devon, 2026-12-31). Then turn it on, play one game night, and delete Let's Roll's own dice code. |
+| 2 | Portraits to membership | Designed ([membership-service.md](membership-service.md), stage 2), not built. Empties `avatars`. |
+| 3 | Drop the unused tables (`conditions` and its join table) | One small migration, any time. |
+| 4 | **Live-play service**, with membership's write side | Needs its design, which starts now beside 1 to 3, because this is the long piece and everything left in Postgres goes with it. |
+| 5 | Rails off, 30 days later, then a last snapshot and the cluster deleted | – |
+
+**Let's Roll's impersonation moves with live play, not before it.** Once the page signs in with auth-service tokens, it gets token exchange the way EB and PT have it. Doing it earlier would mean building it into Rails first and throwing that away.
+
 When the last piece leaves, lets-roll becomes a static SPA over these services.
 
 ## Decisions for Devon
