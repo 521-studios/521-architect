@@ -51,9 +51,10 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 
 **Logs** can hold a person's account number or internet address. The commands don't touch them; they expire by themselves. Checked in both accounts on 2026-12-31: every service's log is kept 14 days, except Let's Roll's (90 in production) and report-service's (60, on staging so far), and CloudFront and the load balancer keep no request logs. The policy says up to 90 days, so **a service's log retention can't go above 90 days** without changing the policy.
 
-**Mail to privacy@521studios.com** (`oh8o9.4`) is kept in two kinds of place, and holds the person's address, name and whatever they wrote:
-- **The copy our mail service stores in S3** goes by itself 30 days after the mail arrives. The bucket isn't versioned, and the forwarder's log has no address or subject. Nothing to do by hand.
-- **The forwarded mail, and our answers,** are in the mailbox of each person it's forwarded to (two people, since 2026-12-31), until each of them deletes them: step 8 of §4.
+**Mail to privacy@521studios.com** (`oh8o9.4`, `cy5y6`) goes to a Google group, which passes each mail to two people and to an address of ours that only raises a notice. It holds the person's address, name and whatever they wrote, and is kept in these places:
+- **The two people's mailboxes,** with our answers, until each of them deletes them: step 8 of §4. Google may put a request in Spam, as it did with one of our tests, so look there when a notice comes. After a mail is gone from the bin, a Google Workspace administrator can still restore it for 25 days.
+- **The copy our mail service stores in S3,** from the notice address, goes by itself 30 days after the mail arrives. The bucket isn't versioned, nothing is forwarded from it, and the log holds only the mail's id. Nothing to do by hand.
+- **The group's own conversations,** if its conversation history is on. Not confirmed off yet (2027-01-01). Turning it off keeps new mails out but doesn't delete the old ones, so step 8 covers them.
 - **The notice in our Discord alerts channel** says only that a mail came. It must never carry the sender, the subject or the text, or Discord would hold them too.
 
 **Pictures in S3:** a versioned bucket keeps a deleted file as an old version. 521-infra checks the buckets that hold map images and account pictures: versioning is off, or old versions expire within 35 days.
@@ -72,7 +73,7 @@ wyrd and the rules data API keep nothing by person, as far as I found: only repo
 5. **Then lets-roll,** which resends the games they only play in without them. Keep the `games_deleted` it prints: party-treasure-api needs them, as `-games` (§5). **Then the other apps,** in any order. report-service refuses for an hour after the person's last report (409 `too_recent`): try again at the `retry_at` it gives.
 6. **Check that the pictures are gone.** An hour after the deletion, open the account picture, `/avatars/<id>.png`, and one picture from each deleted module, `/maps/<module id>/…`: each should answer 403.
 7. **List again,** with the same `-games`. Every app should find nothing. Then run auth-service's `bin/leftover-pictures <env>`: it lists uploaded pictures that no account names, left when replacing one failed to delete the old one. `forget` can't find those, and nothing says whose they were. An upload under way can show up too, so list twice before deleting one.
-8. **Write down the sub and the date,** with no name or address, and answer the person. Delete the copy of their data. 30 days after answering, delete the mails about the request from every mailbox that privacy@ goes to, the sent ones and the bin included. Ask each person, and note that both have done it.
+8. **Write down the sub and the date,** with no name or address, and answer the person. Delete the copy of their data. 30 days after answering, delete the mails about the request from both people's mailboxes: the inbox, Spam, the sent ones and the bin. Ask each person, and note that both have done it. Then look in the privacy@ group's conversations, and delete any about the request there too.
 
 ### Someone who was invited but never signed in
 
