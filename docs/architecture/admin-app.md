@@ -70,14 +70,17 @@ Nothing ends a session, and nobody's data is touched. Someone removed from a gro
 
 - **Signed in:** the token keeps working until it runs out, as it does today. Visibility adds no new way to be locked out.
 - **Signed out:** the page uses the last answer this browser got, if it's under a day old. CloudFront also keeps serving its copy of the file. With neither, it says "Couldn't check whether <app> is open. Try again", never "isn't open yet", and doesn't open.
+- **Signed in, but the one refresh before "isn't open to your account yet" fails:** the page says "Couldn't check whether <app> is open. Try again" too. It says an app is closed only when it knows.
 - **Let's Roll:** the last answer for that person; failing that, the public file; failing that, only Let's Roll itself. Dice, characters and the game page never wait for any of these. A feature already on in a game stays on (§5).
 - A missing claim counts as an empty list. auth-service therefore ships first, and the apps follow at least 15 minutes later.
 
 ## 3. What "closed" means
 
-**The page.** Every address of the app shows the same short page, deep links and shared links included: the app's name, "isn't open yet", the app menu and a Sign in button. Signed in without access, it says "isn't open to your account yet" and names the account. A page finds out who you are first (the silent sign-in the apps have), so someone with access never sees it flash by. The rules reference has no silent sign-in: there, someone signed in to another app presses Sign in once, with no password. 521-design writes it.
+**The page.** Every address of the app shows the same short page, deep links and shared links included: the app's name, "isn't open yet", the app menu and a Sign in button. Signed out, it doesn't suggest that signing up gets you in, because a new account is in no group: "Already have access? Sign in." Signed in without access, it says "isn't open to your account yet", names the account, and offers "Use a different account", which asks for a sign-in even though this browser has one (`prompt=login`). Without that, the silent sign-in would bring the same account straight back. A page finds out who you are first (the silent sign-in the apps have), so someone with access never sees it flash by. The rules reference has no silent sign-in: there, someone signed in to another app presses Sign in once, with no password. 521-design writes it.
 
-**The menu.** Each app's menu leaves out what you can't see, auth-service's own pages included. Links from one app into another go by the same list: no "Run in Let's Roll" or Monster Lab button for an app you can't see.
+**Only building without an account is closed** (`no-account`, §5). The app is open then, so the page says so: "Encounter Builder needs an account now", with Sign in, Create account and the download below.
+
+**The menu.** Each app's menu leaves out what you can't see, auth-service's own pages included, and so does the list of apps on the form that makes personal tokens. Until the answer is known, it shows only what is certainly open. Links from one app into another go by the same list: no "Run in Let's Roll" or Monster Lab button for an app you can't see.
 
 **The API.** It answers 403 `{"error": "not_open", "app": "<app>"}` to a request made with its *own* page's token or a personal token, when the list lacks the app. Three kinds of request aren't checked:
 
@@ -87,15 +90,19 @@ Nothing ends a session, and nobody's data is touched. Someone removed from a gro
 
 So closing the rules reference closes its page, not the rules data that every other app reads. Dice, membership and reports aren't apps and have no switch of their own.
 
-**Someone working when their app closes** gets the refusal at their next save. The app shows it as a failed save, keeps what they typed on the page, and says it has been closed for now.
+**Someone working when their app closes** gets the refusal at their next save. The app says it has been closed for now, and:
+
+- a page that's already open is never replaced by the closed page while it holds unsaved text, whatever request was refused,
+- refused saves aren't sent again on their own,
+- there's a way to copy the unsaved text out. A reload does lose it, so the notice says so.
 
 **Case by case**
 
 | Case | What happens |
 |---|---|
-| A shared module, party or creature link, opened by someone without access | The "isn't open yet" page. The invite is kept in the tab, so it works after they sign in with an account that has access. Being invited doesn't let them in (question 2) |
+| A shared module, party or creature link, opened by someone without access | The "isn't open yet" page. The invite is kept in the tab, so it works after they sign in with an account that has access. Being invited doesn't let them in (question 2). Whoever makes the invite is told so at that moment: "<app> isn't open to everyone yet. Someone new can't open this until we've added them." |
 | Access already given (a module's members, a party's players) | Kept, and back when they can see the app |
-| Work kept in the browser without signing in (Encounter Builder's quick builder, Monster Lab) | Not touched. The page says it's still saved in this browser. It opens again with the app, or after signing in to an account with access. Monster Lab then offers to copy it into the account; Encounter Builder has no such copy today |
+| Work kept in the browser without signing in (Encounter Builder's quick builder, Monster Lab) | Not touched, but out of reach until the app opens or they sign in to an account with access. So the page says it's still saved in this browser, and has **"Download your work"**: everything the app keeps there, as one file. Neither app has a download today, and neither can load the file back yet, so it's a safety copy. Monster Lab also offers to copy the work into an account once they have access; Encounter Builder doesn't |
 | Someone invited to a Let's Roll game | Nothing changes: Let's Roll is always open (question 1). Their account is new, so they see only what's open to everyone |
 | A game's public viewer page | Nothing changes, and no feature switch affects it |
 | A script with a personal token | The same 403, for that app |
@@ -105,15 +112,22 @@ So closing the rules reference closes its page, not the rules data that every ot
 **Pages on auth-service, at `auth.<env>/admin`,** drawn by the Go service like `/account`. It's in the app menu as "Admin", for admins only.
 
 - **Why not a site of its own:** it would need an API that can change who sees what and start acting as anyone, with an admin's token sitting in a browser page. On the auth host, the session cookie, CSRF check, password question and throttles already exist, and no token is involved.
-- **Who:** holders of `admin`, read from the account on every request, not from a token. Everyone else gets a 404. Being an admin doesn't include acting as people or making admin tokens: those keep their own roles, and their sections show only with them. Before production, 521-auth checks that only Devon and Morgan hold `admin` there. Let's Roll's support role brought it along (`bd_521Studios-z5gz`).
+- **Who:** holders of `admin`, read from the account on every request, not from a token. Signed out, it asks for a sign-in, as `/account` does, so a bookmark works. Anyone signed in who isn't an admin gets a 404. Being an admin doesn't include acting as people or making admin tokens: those keep their own roles, and their sections show only with them. Before production, 521-auth checks that only Devon and Morgan hold `admin` there. Let's Roll's support role brought it along (`bd_521Studios-z5gz`).
 - **No token of any kind opens it,** so neither acting as someone nor an admin token can reach it.
 
 | Section | What it does |
 |---|---|
-| Apps | Each app with its features: everyone, or chosen groups. A change saves as it's made. Opening something to everyone asks once, naming it. The last changes are listed below, with who made them |
-| Groups | Make, rename, see the members, add by email, remove. A group can be deleted only when it has no members and no app uses it |
+| Apps | Each app with its features: everyone, or chosen groups. One line on top says what someone new sees: "Someone new sees: Let's Roll". A change saves as it's made. Opening something to everyone asks once, naming it, and so does closing something that was open to everyone. The last changes are listed below, with who made them |
+| People | Type an email address: that account's groups, each app and feature it sees, and which group or setting gives it. Answers "why can't they see it?" |
+| Groups | Make, rename, add by email, remove. Members show with their email address and picture (auth-service has no names), a count and a search, since Early access starts with every account. A group can be deleted only when it has no members and no app uses it |
 | Act as someone | Moves from `/account` (§6) |
 | Admin tokens | Moves from `/account`, unchanged ([admin-tokens.md](admin-tokens.md)) |
+
+**What the pages have to get right:**
+
+- **A feature's row shows what its app allows.** "Everyone" on a feature of an Early access app means everyone who can see the app, and a group that can't see the app gets nothing. The row says so.
+- **How long a change takes** is on the page: up to 15 minutes for people already signed in.
+- **Two admins at once.** If the other one changed a setting first, the change is refused, and the page shows the setting as it is now and says why. A change that fails to save flips back.
 
 Changing visibility or a group doesn't ask for the password: it can be undone, and it reveals nobody's data. Acting as someone and making an admin token still do.
 
@@ -122,6 +136,8 @@ Changing visibility or a group doesn't ask for the password: it can be undone, a
 **An app declares a feature in two places:** a row in auth-service's file, and a check of `app/feature` where the app draws it and where its API starts it. The row ships first. When a feature has been open to everyone for a while, the check goes, then the row.
 
 **Closing a feature hides it and refuses new uses. What people already made with it keeps working.** A module shared last week stays shared. Otherwise a switch could break someone's game or lose their work.
+
+**Getting out is always allowed,** whatever is closed: stop sharing, take a module back from everyone, cancel an invite, remove a member, leave, decline or cancel a trade, take a creature down from the community, revoke a token.
 
 **In a Let's Roll game, features follow the GM,** whoever is looking. Half a table seeing combat and half not is worse than either.
 
@@ -170,8 +186,8 @@ Each lane may propose changes to its rows before it builds them. Character Lab a
 |---|---|
 | 521-auth | Settings, groups, the claim, `/apps.json`, `/apps/for`, the Early access command, `/admin` with Apps and Groups, its own menu, the package |
 | 521-design | The admin pages and the "isn't open yet" page |
-| encounter-builder | The page, menu and 403 in Encounter Builder; page and menu in the rules reference |
-| party-treasure, monster-lab | The page, menu and 403 |
+| encounter-builder | The page, menu, 403 and download in Encounter Builder; page and menu in the rules reference |
+| party-treasure, monster-lab | The page, menu and 403; the download in Monster Lab |
 | lets-roll | Its menu and its links into other apps, from `/apps/for` |
 | 521-infra | `/apps.json` cached on the auth distribution. When the home page lists apps again, it lists only what the file says is open |
 
@@ -208,7 +224,7 @@ On staging everything is open, and a test closes what it needs to. A local auth-
 
 ## 10. Questions for Devon
 
-1. **Which apps are open to everyone on the first day?** Today a stranger can open all five. *Recommended: Let's Roll only, and with no switch to close it,* because people join its games by invite and a closed Let's Roll would stop games in progress. The other four would close to anyone without an account in Early access, including people who use Encounter Builder's or Monster Lab's no-account mode or the rules reference now. *Or* also keep the rules reference open: it only shows published rules and stores nothing.
+1. **Which apps are open to everyone on the first day?** Today a stranger can open all five. *Recommended: Let's Roll only, and with no switch to close it,* because people join its games by invite and a closed Let's Roll would stop games in progress. The other four would close to anyone without an account in Early access, including people who use the rules reference now, and people who work in Encounter Builder or Monster Lab without an account. Those last can download their work but not go on with it, and nothing can load that file back yet. *Or* also keep the rules reference open: it only shows published rules and stores nothing.
 2. **Someone with access invites a new person to something in a closed app, such as a party in Party Treasure. Does the invite let them in?** *Recommended: no.* You or Morgan add them to a group, and the link then works. You always know who is testing, but a GM's new player waits for one of you. *Or* yes: an invite opens that app for them. Nobody waits, but anyone with access can then bring in anyone.
 3. **Acting as someone in Let's Roll: now, or with the new page?** Let's Roll has its own version, inside a game. *Recommended: keep it until Let's Roll's page moves off Rails,* and link to it from the admin app. The new page then gets the same acting-as as the other apps. *Or* build it into Rails now and throw it away at the move. Either way it stays off in production until the dice service records who was acting.
 
