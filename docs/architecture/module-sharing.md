@@ -11,7 +11,7 @@ Devon, 2026-12-31:
 - **The owner invites a person to one module,** to read, comment or write. Each level includes the ones before it.
 - **Anyone invited can make their own copy.** It's an ordinary module that they own: they edit it, run it and link the run to a game they GM, with what exists today.
 - **Only a module's owner can run it.** So runs don't change at all: a run's GM is always its module's owner, as now.
-- **Examples open to everyone** are §11, and examples adapted from someone else's adventure are §12 (CC BY-SA) and §13 (OGL).
+- **Examples open to everyone** are §11, and examples adapted from someone else's adventure are §12 (CC BY-SA) and §13 (OGL). Licences by section, and how they print, are §14.
 - **Three steps, each useful alone:** read and copy, then write, then comments (§7).
 
 ## 2. Who can do what
@@ -352,12 +352,12 @@ adapted_from: [{ title, authors, source_url, licence, licence_url, notice, chang
 
   - `authors` is as they ask to be named, with map, art and editing credits if the original gives them. `notice` is the original's own copyright and licence lines, word for word. `changes` says what we did, such as "Rewritten for Pathfinder, second edition. New map of the cellar." `licence` is one from the table above.
   - **It shows wherever the module is read,** open or not, a guest's reading included. A module that is neither open nor a copy gets a "Licences and credits" page too: the "adapted from" lines and the original's `notice`, and no licence claimed for the adaptation. A run doesn't repeat it: only its GM sees a run, and the module has the page.
-  - **In print,** each sheet ends with one line: "*<module>*, adapted from *<title>* by <authors> (<source>), <licence>. Changed." with the licence's link. For an open module, or a copy of one, also its own credit, its licence, and the address of the open module's page, which has the notices: BY-SA lets a link do that (4.0, section 3.a.2). **A sheet holds whole stat blocks beside the room's text,** so when it has any, the line goes on: "Creatures, hazards and items on this sheet: ORC License." (or the OGL, naming those). Otherwise the sheet would put the story's licence on the rules. Printing is the only export today; one that writes a file has to keep each piece's licence with it.
+  - **In print,** each sheet ends with one line: "*<module>*, adapted from *<title>* by <authors> (<source>), <licence>. Changed." with the licence's link. For an open module, or a copy of one, also its own credit, its licence, and the address of the open module's page, which has the notices: BY-SA lets a link do that (4.0, section 3.a.2). What tells the story from the stat blocks on the sheet is §14.
   - **Copies carry it.** In a copy someone else made, the rows are `locked`: that copy's owner can add their own rows, and can't change or remove these. Once locked, a row stays locked in every later copy, a person's copy of their own copy included. A row that isn't locked stays so in the owner's own copy, because §11 suggests making one to open.
   - **While the module is open,** rows can be added and corrected, but not removed, and a row's licence can't be changed: close it first. Adding a BY-SA row to a module that's open under CC BY is refused: "This module is open under CC BY 4.0, and this source needs CC BY-SA. Close it, then open it again." The box also says that closing doesn't take back what was the owner's own and already published, and that CC BY never covered the other author's work.
   - **Limits:** 20 rows; 200 characters for a title, 2,000 each for authors and changes, 5,000 for the notice; and 50,000 for the whole list, because a module is one database row of at most 400 KB. Lists of modules leave `notice` out.
 - **The Open box asks "Is this adapted from someone else's adventure?"** and needs an answer. Yes needs at least one row. The API can only check what's declared.
-- **A licence for each picture isn't needed.** One on other terms is listed under "Other people's work", as now. Beside a BY-SA story, it must be CC BY, BY-SA, CC0 or public domain, and used whole. If we redraw or edit it, it's an adaptation and goes in the list above.
+- **A picture on other terms** is listed under "Other people's work", as now, and marked as that work (§14). Beside a BY-SA story, it must be CC BY, BY-SA, CC0 or public domain, and used whole. If we redraw or edit it, it's an adaptation and goes in the list above.
 - **Names that are the owner's own** may be empty when there's an "Adapted from", because they may all be the original's.
 - **"Licences and credits", part 1,** for an adaptation: "*<module>* is adapted from *<title>* by <authors> (<source>), under <licence>. <changes>. The adaptation is © <year> <holder>, published by <publisher>. The story, characters, places, descriptions, maps and pictures are CC BY-SA 4.0." Then the original's `notice`. Nothing may suggest that the author approves of ours.
 - **Part 2, the ORC notice,** begins "These creatures, hazards, items and rules, and not the story, are under the ORC License (or the OGL where listed):". In Reserved Material, "under CC BY 4.0" follows the story's licence.
@@ -410,7 +410,7 @@ A creature or item with OGL text in it stands beside the story as an ORC one doe
 - **B. OGL adventures:** "Use some", after a second design (§13). The seven Basic Fantasy modules are the candidates. Where the same adventure has a CC BY-SA release, that one is used.
 - **C. The text to tick, for a BY-SA adaptation:** "Accept it as written".
 
-Sources, read 2027-01-01: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/legalcode), [Creative Commons' compatible licences](https://creativecommons.org/share-your-work/licensing-considerations/compatible-licenses/) [its FAQ](https://creativecommons.org/faq/), [Paizo's Community Use Policy](https://paizo.com/licenses/communityuse) (last updated 2024-08-22), and [the ORC License and its answers document](https://azoralaw.com/orclicense/).
+Sources, read 2027-01-01: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/legalcode), [Creative Commons' compatible licences](https://creativecommons.org/share-your-work/licensing-considerations/compatible-licenses/), [its FAQ](https://creativecommons.org/faq/), [Paizo's Community Use Policy](https://paizo.com/licenses/communityuse) (last updated 2024-08-22), and [the ORC License and its answers document](https://azoralaw.com/orclicense/).
 
 ## 13. Examples adapted from an OGL adventure (`gmt0s`)
 
@@ -445,10 +445,10 @@ Read from text taken out of the PDFs by the "modules" session; check each PDF be
 
 - **§12's table of usable originals:** OGL becomes usable, by this section.
 - **`open.licence`** takes a third value, `OGL-1.0a`: the story is under the OGL, and the maps and pictures under CC BY 4.0. If any row of `adapted_from` is under the OGL, or the module was copied from one under it, only this is accepted. **A story can't come from both an OGL and a BY-SA original:** neither licence allows the other. The API refuses it.
-- **`adapted_from`, for an OGL original:** `notice` holds its whole Section 15 (the longest of the seven is about 1,700 characters, and the limit is 5,000). `title`, `authors` and `source_url` are kept for the owner and shown to nobody else, because they're what Section 7 and 11 are about. Everyone sees: "Adapted from Open Game Content. Its authors are credited in Section 15 of the Open Game License, below." then `changes`.
+- **`adapted_from`, for an OGL original:** `notice` holds its whole Section 15 (the longest of the seven is about 1,700 characters, and the limit is 5,000). `title`, `authors` and `source_url` are kept for that module's owner and shown to nobody else, because they're what Section 7 and 11 are about. Someone else's copy is made without them, so its owner doesn't see them either: the row is there, locked, with its `licence`, `notice` and `changes`. Everyone sees: "Adapted from Open Game Content. Its authors are credited in Section 15 of the Open Game License, below." then `changes`.
 - **"Licences and credits", part 1:** the short notice, then the line for section 8 above. **Part 2, the ORC notice:** its Reserved Material line names only the maps and pictures. **Part 3:** one copy of the OGL with one Section 15: our own lines, every original's, and those of any creature under the OGL, each once.
 - **Copies** keep all of it, locked. What a copy's owner adds to the text is Open Game Content too, if they share the copy.
-- **In print,** the line at the foot is "*<module>*. Text is Open Game Content under the Open Game License 1.0a.", with the address of the open module's page if there is one, and §12's sentence about the stat blocks on the sheet.
+- **In print,** the line at the foot is "*<module>*. Text is Open Game Content under the Open Game License 1.0a.", with the address of the open module's page if there is one. The rest is §14.
 - **§11's warning about OGL pieces** stays for creatures and items, and isn't shown for the story.
 - **§12's text to tick** doesn't change. This one has its own.
 
@@ -475,3 +475,49 @@ Read from text taken out of the PDFs by the "modules" session; check each PDF be
 After §12 is built and one BY-SA adaptation is open: the third licence and its page, then the first OGL adaptation. Where the same adventure has a release under CC BY-SA, use that one, by §12: it's simpler, and its authors can be named.
 
 Sources, read 2027-01-01: the OGL 1.0a as it stands in our rules data, [Paizo's licences](https://paizo.com/licenses) and [its Community Use FAQ](https://paizo.com/paizo/faq/v5748nruor1fw) (last updated 2019).
+
+## 14. Licences by section, and in print
+
+Status: **PROPOSED**, 2027-01-01. Devon, the same day: "make it so that we can assign license by section when there's a mixed license, and then in the pdf export, give different licenses different backgrounds and note that in the appendix".
+
+**In short:** every section of an adventure has one licence. Most get it without anyone choosing. Where a printed sheet holds more than one, each has its own background and a short label, and an appendix says what they mean.
+
+**It applies to** a module that's open, is a copy of an open one, or has an "Adapted from" row. Any other module prints as it does today: we claim no licence for it.
+
+### Which licence a section has
+
+A section is one entry in the list a room, a chapter or the module's own page is made of: a text, a read-aloud box, a picture, a creature, a hazard, an item, a check, a table.
+
+| Section | Licence | Who sets it |
+|---|---|---|
+| Creature, hazard, affliction, item | Its own entry's: ORC, OGL, or both | Nobody: it's read from the entry, as on "Licences and credits" |
+| Everything else, and a room's name, notes and exits | The story's (`open.licence`) | Nobody: it's the default |
+| Maps and pictures in a module whose story is under the OGL | CC BY 4.0 (§13) | Nobody |
+| A text that is really game rules: a house rule, a rule explained in full | ORC or OGL | Chosen on the section |
+| Someone else's work used whole, such as a picture under CC BY-SA 3.0 | That work's | Chosen on the section, from "Other people's work" |
+
+- **The choice** is a "Licence" menu on a section that isn't an entry: "Same as the story", "Game rules: ORC", "Game rules: OGL", then each row of "Other people's work". Anyone who can write the section can set it.
+- **The story itself has one licence.** There's no choice of CC BY for one of our rooms and BY-SA for the next, and an OGL story and a BY-SA story still can't share a module (§13). So the texts to tick stay true as written.
+- **One section, one licence.** Text that mixes story and rules wording is split in two.
+- **Stored** on the section as `licence` (`ORC` or `OGL-1.0a`) or `work` (the id of an "Other people's work" row, which gets an `id` for this). Neither means the default. The API refuses both together, either on an entry, and a `work` that isn't in the list. A row in use can't be removed.
+- **A copy keeps the marks.** On sections that came with someone else's module they can't be changed, only go with the section when it's deleted.
+- **"Licences and credits"** lists the marked sections by room, so the page is complete without the print.
+
+### In print
+
+- **The story stays on white:** it's most of the page. Each other licence on the sheet has its own pale background: ORC, OGL, and other people's work. A picture gets it as a frame and behind its caption.
+- **A short label goes with every background:** "ORC", "OGL", "CC BY-SA 3.0". Colour alone fails on a black-and-white printer and for a colour-blind reader. An entry under both says "ORC and OGL", on the ORC background.
+- **A sheet with one licence has no backgrounds or labels.** The appendix still says what it is.
+- **The colours are 521-Design's.** All text in a stat block, its red and gold headings included, keeps a contrast of at least 4.5 to 1. The stat block's parchment today can be the ORC's. The print sheet already makes the browser keep its colours, and a background carries on over a page break.
+- **The appendix, "Licences and credits",** starts on a new page after the room:
+  1. The key: each background and label on this sheet, with the licence's name, address and what it covers here. White is in it too.
+  2. The short notice (§12 or §13), with Paizo's own notice where §12 asks for it.
+  3. "Adapted from", then the credits and notices from the "Licences and credits" page, **for what's on this sheet only.** With any OGL content, the whole OGL and its Section 15, because that licence wants it with every copy.
+- **If a licence on the sheet can't be read,** the appendix names the piece, as the page does, and the print button says so first.
+- **The line at the foot** (§12, §13) stays. It's what remains if someone prints only the first page.
+
+Encounter Builder prints one encounter at a time today. A PDF of a whole module would use the same backgrounds, with one appendix at the end. It isn't planned yet.
+
+### Order
+
+With §12's step 2: the labels, backgrounds and appendix for entries and the story need no new field. The "Licence" menu comes next, before the first adaptation that needs it is opened.
