@@ -225,12 +225,14 @@ Encounter Builder shows no licence for the content in a module today. A publishe
 **Where the lines come from.** Every published entry carries its `license`, and so does a Monster Lab creature. The page gathers them when it's opened, so it follows the module as it stands. Monster Lab's `licence.js` reads this shape, but its `booksIn` gives only the books' names and skips "Attributing us". This page needs the full lines.
 
 - It reuses the entries the module's front page has already fetched, and fetches the rest: items made from a base, creatures' gear, templates, and creatures on random tables. An entry that can't be fetched is named on the page, never left out quietly.
-- **Rules text typed into a room, and creatures made in Encounter Builder, aren't linked to a book.** The owner adds those books by hand in the Open box. A book listed under the ORC goes into the notice's Attribution, any other into part 3.
+- **About one remastered entry in eight also lists older books beside the four ORC parts,** most often Bestiary and Core Rulebook. Those books came out under the OGL, so they don't go under "based on the following Licensed Material". They get a list of their own after it: "Entries in this module also credit these books:".
+- **Rules text typed into a room, and creatures made in Encounter Builder, aren't linked to a book.** The owner adds those books by hand in the Open box. A book listed under the ORC goes into the notice's Attribution, any other into part 3. The Open box names the things made in a room that carry no licence, so the owner can check them. The public page doesn't.
 
 **Copies.** A copy keeps the author's line, with both licences, their links and the names typed, in a new field, `credits`, which its owner can't remove, as in Monster Lab ([monster-lab.md §5.2](monster-lab.md)). It goes along when the copy is copied or shared. Along a chain each author appears once, oldest first: an exact repeat is dropped. What was listed by hand is copied too.
 
 - The copy's page says "Based on *<module>*. <credit line> Story and pictures CC BY 4.0, game rules ORC. This copy may have been changed." CC BY asks for changes to be marked. The same line goes into the copy's ORC Attribution.
-- **What the copy's owner adds:** their story and pictures are theirs, and the page claims no licence for them. Game rules they add are under the ORC License when they share the copy, because they're built on ORC rules, and the page says so. They're credited as "the owner of this copy": the ORC allows an anonymous credit.
+- **What the copy's owner adds:** their story and pictures are theirs, and the page claims no licence for them. Game rules they add are under the ORC License when they share the copy, because they're built on ORC rules, and the page says so. The credit line for the copy is "*<copy>*, by the owner of this copy.": the ORC allows an anonymous credit.
+- **The copy's Reserved Material** lists the earlier authors' names, and says that they also offer theirs under CC BY 4.0.
 
 Paizo's own setting, names and art aren't covered by the ORC. An example should avoid them, or it needs Paizo's Community Use notice first (`inm2a`).
 
@@ -260,7 +262,7 @@ Paizo's own setting, names and art aren't covered by the ORC. An example should 
 
 ### Turning it off
 
-The owner closes it, and it's gone at once for everyone who hasn't copied it. Copies stay, with their credit, and neither licence can be withdrawn. Deleting the module or the owner's account does the same. A picture someone saved the address of can last up to an hour in the cache after it's deleted, and as long as the module exists if it's only closed.
+The owner closes it, even if they're no longer an admin, and it's gone at once for everyone who hasn't copied it. Copies stay, with their credit, and neither licence can be withdrawn. Deleting the module or the owner's account does the same. A picture someone saved the address of can last up to an hour in the cache after it's deleted, and as long as the module exists if it's only closed.
 
 ### Cost
 
