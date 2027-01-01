@@ -480,9 +480,29 @@ Sources, read 2027-01-01: the OGL 1.0a as it stands in our rules data, [Paizo's 
 
 Status: **PROPOSED**, 2027-01-01. Devon, the same day: "make it so that we can assign license by section when there's a mixed license, and then in the pdf export, give different licenses different backgrounds and note that in the appendix".
 
-**In short:** every section of an adventure has one licence. Most get it without anyone choosing. Where a printed sheet holds more than one, each has its own background and a short label, and an appendix says what they mean.
+And: "then we can let authors declare their license for their prose vs we know the license already for the rules".
 
-**It applies to** a module that's open, is a copy of an open one, or has an "Adapted from" row. Any other module prints as it does today: we claim no licence for it.
+**In short:** the author declares one licence for their prose. The rules' licences are known from the entries. So every section of an adventure has one licence, mostly without anyone choosing. Where a printed sheet holds more than one, each has its own background and a short label, and an appendix says what they mean.
+
+### The author declares the prose
+
+Any owner can, on any module of theirs, open or not: **"Licence for your own writing and pictures"**, in the module's settings.
+
+| Choice | What it means |
+|---|---|
+| Not stated (the default) | We claim nothing, and the module prints as it does today |
+| All rights reserved | The prose is theirs. In ORC terms it's Reserved Material, with nothing more offered |
+| CC BY 4.0 | §11 |
+| CC BY-SA 4.0 | §12 |
+| OGL 1.0a, pictures CC BY 4.0 | §13 |
+
+- **Any choice but "Not stated" needs the copyright holder's name,** typed for this, as in §11. It shows wherever the licence does.
+- **Under the three open ones, the box says:** "Anyone you give this to may share it under this licence, and you can't take that back for copies they already have."
+- **Declaring doesn't open anything.** Only an admin can open a module to everyone (§11), and that still needs its own text ticked. A module that's "Not stated" or "All rights reserved" can't be opened: the Open box starts from what was declared, and asks for one of the open three.
+- **What the module comes from limits the choice:** with a BY-SA source, or as a copy of a BY-SA module, only CC BY-SA 4.0 or "Not stated"; with an OGL one, only the OGL or "Not stated". In a copy of a CC BY module, a declaration covers what the copy's owner adds, and the original's credit stays.
+- **Stored** as `prose: {licence, holder}` on the module, with `all-rights-reserved` as the one value `open.licence` doesn't take. While the module is open, `open.licence` counts and `prose` can't be changed.
+
+**Sections, backgrounds and the appendix apply to** a module with a declared licence, an open one, a copy of an open one, or one with an "Adapted from" row. If nothing is declared there, the appendix says "No licence is stated for the prose."
 
 ### Which licence a section has
 
@@ -491,12 +511,12 @@ A section is one entry in the list a room, a chapter or the module's own page is
 | Section | Licence | Who sets it |
 |---|---|---|
 | Creature, hazard, affliction, item | Its own entry's: ORC, OGL, or both | Nobody: it's read from the entry, as on "Licences and credits" |
-| Everything else, and a room's name, notes and exits | The story's (`open.licence`) | Nobody: it's the default |
+| Everything else, and a room's name, notes and exits | The prose's | The author, once for the module |
 | Maps and pictures in a module whose story is under the OGL | CC BY 4.0 (§13) | Nobody |
 | A text that is really game rules: a house rule, a rule explained in full | ORC or OGL | Chosen on the section |
 | Someone else's work used whole, such as a picture under CC BY-SA 3.0 | That work's | Chosen on the section, from "Other people's work" |
 
-- **The choice** is a "Licence" menu on a section that isn't an entry: "Same as the story", "Game rules: ORC", "Game rules: OGL", then each row of "Other people's work". Anyone who can write the section can set it.
+- **The choice** is a "Licence" menu on a section that isn't an entry: "Same as my prose", "Game rules: ORC", "Game rules: OGL", then each row of "Other people's work". Anyone who can write the section can set it.
 - **The story itself has one licence.** There's no choice of CC BY for one of our rooms and BY-SA for the next, and an OGL story and a BY-SA story still can't share a module (§13). So the texts to tick stay true as written.
 - **One section, one licence.** Text that mixes story and rules wording is split in two.
 - **Stored** on the section as `licence` (`ORC` or `OGL-1.0a`) or `work` (the id of an "Other people's work" row, which gets an `id` for this). Neither means the default. The API refuses both together, either on an entry, and a `work` that isn't in the list. A row in use can't be removed.
@@ -520,4 +540,4 @@ Encounter Builder prints one encounter at a time today. A PDF of a whole module 
 
 ### Order
 
-With §12's step 2: the labels, backgrounds and appendix for entries and the story need no new field. The "Licence" menu comes next, before the first adaptation that needs it is opened.
+With §12's step 2: first the labels, backgrounds and appendix, which need no new field. Then the declared licence for the prose. The "Licence" menu on a section comes last, before the first adaptation that needs it is opened.
