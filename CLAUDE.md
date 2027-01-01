@@ -32,6 +32,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── membership-service.md          # Shared games, members and portraits for every app (6gju)
     │   ├── modules-and-parties.md         # Who owns a campaign: module/run/party options (32oq, oxgu)
     │   ├── module-sharing.md              # Sharing an EB module: invites, own copies, write access, comments, open examples (65f2k, r8kxw)
+    │   ├── live-play-service.md           # Sheets, rolls, combat and realtime out of Rails, game by game (lwkro)
     │   ├── dice-service.md                # Dice service: rolling out of lets-roll (ej33)
     │   ├── impersonation.md               # Impersonation across apps via token exchange (cy73.10)
     │   ├── admin-tokens.md                # One-hour admin token for acting as any account from a script (0l88p)

@@ -230,7 +230,7 @@ Pieces leave in order of how many apps consume them (the extraction rule) and ho
 1. **Auth and principals** (this doc). lets-roll's impersonation stays in lets-roll until token exchange (`cy73.10`) replaces it.
 2. **Dice** (`ej33`). It's standalone and goes first (Devon, 2026-12-16). Design: [dice-service.md](dice-service.md).
 3. **Membership** (`6gju`, `gonf`): a shared service for every app, and the next piece to build (Devon, 2026-12-27). EB and PT read it first, while lets-roll still writes its own games. Portraits follow. Design: [membership-service.md](membership-service.md).
-4. **Live play:** character sheets, rolls, initiative, combat and realtime (ActionCable, Pixels), in a service of its own, with API Gateway WebSockets. It goes last, in one switch. Membership becomes the writer for lets-roll's games at the same time.
+4. **Live play:** character sheets, rolls, initiative, combat and realtime (ActionCable, Pixels), in a service of its own, with API Gateway WebSockets. It goes last, one game at a time ([live-play-service.md](live-play-service.md)). Membership becomes the writer of each game as it moves.
 
 The order, table by table, and how each step rolls back are in lets-roll `docs/postgres-retirement.md` (`ljpd`).
 
@@ -243,7 +243,7 @@ The order, table by table, and how each step rolls back are in lets-roll `docs/p
 | 1 | Dice in production (`ej33.9`, then Pixels: `ej33.22`, `.13`, `.21`) | Built, and on in staging. Production waits for the public privacy policy (Devon, 2026-12-31). Then turn it on, play one game night, and delete Let's Roll's own dice code. |
 | 2 | Portraits to membership | Designed ([membership-service.md](membership-service.md), stage 2), not built. Empties `avatars`. |
 | 3 | Drop the unused tables (`conditions` and its join table) | One small migration, any time. |
-| 4 | **Live-play service**, with membership's write side | Needs its design, which starts now beside 1 to 3, because this is the long piece and everything left in Postgres goes with it. |
+| 4 | **Live-play service**, with membership's write side | Design: [live-play-service.md](live-play-service.md) (proposed). The long piece: everything left in Postgres goes with it, game by game. |
 | 5 | Rails off, 30 days later, then a last snapshot and the cluster deleted | – |
 
 **Let's Roll's impersonation moves with live play, not before it.** Once the page signs in with auth-service tokens, it gets token exchange the way EB and PT have it. Doing it earlier would mean building it into Rails first and throwing that away.
