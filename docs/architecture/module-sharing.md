@@ -520,7 +520,8 @@ A section is one entry in the list a room, a chapter or the module's own page is
 - **The story itself has one licence.** There's no choice of CC BY for one of our rooms and BY-SA for the next, and an OGL story and a BY-SA story still can't share a module (§13). So the texts to tick stay true as written.
 - **One section, one licence.** Text that mixes story and rules wording is split in two.
 - **Stored** on the section as `licence` (`ORC` or `OGL-1.0a`) or `work` (the id of an "Other people's work" row, which gets an `id` for this). Neither means the default. The API refuses both together, either on an entry, and a `work` that isn't in the list. A row in use can't be removed.
-- **A copy keeps the marks,** and its owner can change them, as they can the text itself. What can't be changed is the credit: the rows that came with someone else's module stay locked (§11, §12). A `work` mark in a copy may point at one of those rows, so they keep their `id`.
+- **A copy keeps the marks,** and its owner can change them, as they can the text itself. What can't be changed is the credit to the authors it was copied from and its locked "Adapted from" rows (§11, §12). A copy already gets the module's "Other people's work" rows too; they keep their `id`, so the marks still point at them.
+- **"Other people's work" gets its own place to edit,** for any owner. Today the list is saved only by opening a module, which only an admin can do.
 - **"Licences and credits"** lists the marked sections by room, so the page is complete without the print.
 
 ### In print
