@@ -33,7 +33,7 @@ The most documentation-rich repo. Covers both architecture and operational guide
 
 ## 521-engine
 
-Comprehensive design specification in 13 documents. This is the most architecturally detailed repo — the engine is in design phase and the docs are the primary artifact.
+Comprehensive design specification in 13 documents. This is the most architecturally detailed repo — the engine is built, and these docs describe its design.
 
 | Doc | Path | Covers |
 |-----|------|--------|

@@ -1,6 +1,6 @@
 # 521-architect
 
-System architecture repository for 521 Studios. Maintained by the 521-architect session.
+System architecture repository for 521 Studios. Start with [docs/LANE.md](docs/LANE.md): what this repo owns, how a design comes about, and the state of each one.
 
 This repo contains the architectural record — service catalog, dependency maps, data pipeline documentation, infrastructure architecture, engineering standards, and extraction roadmap for the 521 Studios ecosystem.
 

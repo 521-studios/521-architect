@@ -77,14 +77,16 @@ element survive every round trip.
   ([data-pipeline.md](../pipeline/data-pipeline.md)), so pinned JSON must stay
   in S3. Do not publish a DB built with `--skip-reconcile`.
 
-## Licences on a changed record (agreed by the four lanes 2027-01-01, not built yet)
+## Licences on a changed record (agreed 2027-01-01)
 
-A published record carries `license`. Once PFSRD2-Parser-t4hn ships it can also carry:
+**State, 2027-01-02:** Monster Lab and pfsrd2-data-api have their parts in production. Encounter Builder's is encounter-builder-web #388, not merged (`4qayb`). No data is marked yet (PFSRD2-Parser-1j4ph), and none may be until Encounter Builder's part is live.
+
+A published record carries `license`. Once the data is marked it can also carry:
 
 - **`licensed_under`** (`"OGL"` or `"ORC"`) on a piece inside it. **A missing mark means "not stated",** never "same as the record".
 - **`other_licenses`**, a list beside `license`, in the same shape: the other licence whole, with the credits of the books those pieces come from.
 
-Putting a template or a rune on a record brings in a second record, with a licence of its own. Today only Monster Lab credits it. An Encounter Builder creature with a template, or an item with a rune, carries only its base's licence.
+Putting a template or a rune on a record brings in a second record, with a licence of its own. pfsrd2-data-api and Monster Lab credit it since 2027-01-02. A creature or item saved before then carries only its base's licence.
 
 **pfsrd2-data-api adds the credit,** in its apply routes: `/templates/apply`, `/templates/{monster}/apply/{template}`, and `/entries/{item}/apply/{effect}` (GET and POST). It's the one place that holds both records every time: Encounter Builder and Monster Lab both send templates, runes and materials there.
 
@@ -219,8 +221,8 @@ in that repo.
 | `template` | **Shipped, pre-spec shape** | Legacy elements are `{template_game_id, template_name}`, with no `kind`, `id`, `v` or pin (`encounter-builder-web/src/monsterRef.js`). Writers move to `{kind:"template", id, params:{game_id, version, name?, selections?}, v:1}`. Readers (lets-roll `ResolvedCreature`, EB, the Lab) must read both forms before any writer emits the new one. |
 | `item_effect` | **Shipped, pre-spec shape** | Legacy elements are `{effect_game_id, effect_name, grade, price_mode:'add'\|'set'}`, where a missing `price_mode` means `'add'` (`encounter-builder-web/src/itemRef.js`). Writers move to `{kind:"item_effect", id, params:{game_id, version, grade, price_cp, price_mode, choices?}, v:1}`. `choices`: see below. |
 | `printed` | Agreed 2026-12-29, not built (`xilm`) | An item a book prints under its own name that isn't exactly the published one, or with a choice of its own. `{kind:"printed", id, params:{name, differs?, choices?}, v:1}`: see below. |
-| GM override | Planned (hzg8/kdv8) | Declarative effect. Replaces the proposed per-instance overrides field on MonsterEntry. |
-| Item construction (runes, spell in scroll) | Planned | Owned by pfsrd2-data-api itemapply. |
+| GM override | Shipped another way (`hzg8`) | Per-creature tweaks are an `{instance_overrides}` element that Encounter Builder applies as the last template layer. Monster Lab's steps cover bigger changes. |
+| Item construction (runes, spell in scroll) | Shipped, as `item_effect` | Owned by pfsrd2-data-api itemapply. |
 | Engine game objects | Planned | 521-engine Phase 5. (Conditions are a Phase 4 consumer in lets-roll's `combat_mods`, not a ContentRef.) |
 
 **What was chosen when a rune was made** (`fc82.28`, decided 2026-12-28; item apply built, `3lz7g`). Some runes print a choice: energy-resistant and energy-absorbing take a damage type, and bane takes a kind of creature. It goes in `params.choices`, a map from what's chosen to the answer:
@@ -237,7 +239,7 @@ choices: { creature_trait: ["fungus", "plant"] }
 - **An answer the book doesn't list is kept,** and a Lab marks it (labs.md §3). It never blocks.
 - **Two copies of one rune with different answers are different runes.** Anything that compares or caches composed items includes `choices`.
 - Legacy elements don't carry it. A writer that offers the choice writes the `item_effect` form.
-- **A creature's gear line carries it too** (decided 2026-12-31, not built), in the same shape: `choices` on an entry in the line's `runes`, or on the line itself or an attached piece when the item has its own choice ("ring of fire resistance": `{ damage_type: "fire" }`). The answer is the word the item's rules use, so "lightning-resistant" is `electricity`. With no choice printed or made, it's left out, and the line isn't `pending`.
+- **A creature's gear line carries it too** (decided 2026-12-31; in the data and read by 521-engine), in the same shape: `choices` on an entry in the line's `runes`, or on the line itself or an attached piece when the item has its own choice ("ring of fire resistance": `{ damage_type: "fire" }`). The answer is the word the item's rules use, so "lightning-resistant" is `electricity`. With no choice printed or made, it's left out, and the line isn't `pending`.
 - **An item's own choice goes in the `printed` element's `params.choices`,** since there's no rune to hold it. A line with `choices` and no `differs` still gets that element, without `differs`.
 
 **Runes on handwraps of mighty blows** (`fc82.104`, decided 2027-01-01, not built). Print: "Treat the handwraps as melee weapons of the brawling group with light Bulk for these purposes. Property runes apply only when they would be applicable to the unarmed attack you're using." They're an equipment entry with no weapon mode, so item apply refuses every rune on them today.

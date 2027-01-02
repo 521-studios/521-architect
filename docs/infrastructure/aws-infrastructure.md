@@ -20,11 +20,11 @@ Layer 3: infra-frontend
 
 ## AWS Accounts
 
-| Account | ID | Purpose |
-|---------|-----|---------|
-| Production | 242258465702 | Live traffic |
-| Staging | 242288027927 | Pre-production |
-| Management | 765836143833 | AWS Organizations root |
+| Account | Purpose |
+|---------|---------|
+| Production | Live traffic |
+| Staging | Pre-production |
+| Management | AWS Organizations root |
 
 Authentication: AWS SSO via `521-Staging-Admin` and `521-Production-Admin` profiles. GitHub Actions uses OIDC federation — no stored credentials.
 
@@ -39,7 +39,6 @@ Shared resources consumed by all services:
 | VPC | Public subnets (ECS/ALB) + private subnets (RDS/Valkey), 3 AZs in us-east-2 |
 | Aurora PostgreSQL 16.8 | Serverless v2, auto-pause to 0 ACU, credentials in Secrets Manager |
 | ECS Fargate cluster | FARGATE + FARGATE_SPOT capacity providers, Container Insights (production only) |
-| ElastiCache Valkey 7.2 | Redis-compatible, for Action Cable + background jobs |
 | S3 | Rails ActiveStorage bucket (versioned, private, SSE-S3) |
 | Route53 | 521studios.com zone (prod), staging.521studios.com (staging) |
 | ECS Task Cleanup Lambda | Kills orphaned non-service tasks >30min old, runs every 15min |
@@ -91,7 +90,7 @@ Each service manages its own infrastructure in its own repo.
 
 **Repo:** `521-studios/infra-frontend`
 
-Single CloudFront distribution with path-based routing — one entry point for all public traffic:
+One CloudFront distribution per app: Let's Roll, sign-in, Encounter Builder, Party Treasure, Monster Lab, the Rules Reference, wyrd and the home page (the modules are listed in `terraform/environments/production`). Each also routes the API paths its pages call. Let's Roll's main paths:
 
 | Path | Origin | Caching |
 |------|--------|---------|
@@ -138,7 +137,7 @@ All three layers follow the same pattern:
 Documented principles in infra-frontend:
 - Reuse existing resources (path behaviors vs. new distributions)
 - New CloudFront distribution + ACM cert = ~$0.60/month minimum
-- Add path behaviors to existing distribution instead of creating new ones
+- A new app gets its own distribution; a new API path goes on the distributions of the apps that call it
 - Aurora Serverless v2 auto-pauses to zero in staging
 - FARGATE_SPOT for staging (70% cheaper)
 

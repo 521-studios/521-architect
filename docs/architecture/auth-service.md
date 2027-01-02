@@ -1,6 +1,6 @@
 # Auth Service and the Retirement of the lets-roll Backend
 
-Status: ACCEPTED (Devon, 2026-11-13). Only the choice of builder is still open (see Who builds it). Bead: `bd_521Studios-qxlz`.
+Status: ACCEPTED (Devon, 2026-11-13). Built by 521-auth in `521-studios/auth-service`, and live in staging and production. Bead: `bd_521Studios-qxlz`.
 It grew out of the `we5k.2.6` lets-roll↔EB auth discussion.
 
 ## Direction (Devon, 2026-11-13)
@@ -116,7 +116,7 @@ This replaces both the X-LR-Identity STS proof and 521-architect's earlier IAM s
   - `jlm`, `6ru` and `dur` are unchanged.
   - `f6e` becomes a JWT check instead of an STS proof, which is less code.
   - The lets-roll→EB client becomes "fetch a client-credentials token, send it".
-- **Timing.** Kill sync stays dark until the cut-over.
+- **Timing.** Kill sync has run on these tokens since the cut-over.
 
 ## Edge (ruled 2026-11-13)
 
@@ -142,7 +142,7 @@ This is a deliberate exception to the cluster's OAC-everywhere pattern.
 5. **Standards as written.** Support `client_secret_basic` and `client_secret_post`, and accept Bearer in `Authorization` on userinfo.
 6. **Resource servers keep OAC.** EB, PT and lets-roll are unchanged, so tokens still travel in `X-Service-Token` and `X-Access-Token` there.
 
-**Status.** auth-service PR1 implements conditions 1, 2, 4 and 5; a missing origin-verify secret is a fatal startup error. Condition 3 lands in PR2 with sign-in, before prod.
+**Status.** All five are live. A missing origin-verify secret is a fatal startup error.
 
 ## Client contract (521-auth, 2026-11-13)
 
@@ -196,15 +196,7 @@ Also at the cut-over, the GM token on the push moves from `Authorization: Bearer
 
 ## Who builds it
 
-**Recommendation: a new repo, `521-studios/auth-service`, with a new steward session, `auth-service`.**
-- It's a long-lived, security-critical service, and it should have its own steward like every other repo in TEAM.md.
-- encounter-builder is the alternative. It has the most context on this problem and already runs Go Lambda + DynamoDB + an OIDC verifier. But that would put the issuer and its largest consumer under one session, and pause EB's own line anyway.
-
-**Order under the freeze (one heavy line):**
-1. `auth-service` builds and deploys (steps 1–2). encounter-builder and lets-roll take only light work, such as reviewing the client contracts.
-2. lets-roll builds its relying-party switch and `f6e` against the deployed service. EB builds its service verifier and drops `lrident`. Both sit behind config, so nothing changes until the cut-over.
-3. Migrate (step 3), then cut over (step 4) in one window, with every steward on hand.
-4. encounter-builder and lets-roll resume their own lines.
+Done: 521-auth built it in its own repo, `521-studios/auth-service` (Devon, 2026-11-13). The list below is what the first release needed, kept as a record.
 
 ## What Devon must do
 
@@ -219,9 +211,9 @@ Also at the cut-over, the GM token on the push moves from `Authorization: Bearer
 **At the cut-over, lets-roll keeps its own app-level impersonation.**
 - `current_user` stays the impersonator. The `Impersonation` table (character-scoped, 8-hour expiry) and the `impersonator` user role live in lets-roll's Postgres. They drive both the controllers and the GameChannel.
 - So it keeps working once `users.principal_id` maps the token's `sub`.
-- EB and PT have no impersonation today.
+- EB and PT use token exchange (below), in staging only so far.
 
-**Later: token exchange** (`bd_521Studios-cy73.10`, P3, after the cut-over). This lets support impersonate in every app, not just lets-roll, using RFC 8693 with an `act` claim. Design: [impersonation.md](impersonation.md).
+**Token exchange** (`bd_521Studios-cy73.10`, built; on in staging, off in production). It lets support impersonate in every app, not just lets-roll, using RFC 8693 with an `act` claim. Design: [impersonation.md](impersonation.md).
 
 ## Rails retirement order
 
@@ -240,10 +232,10 @@ The order, table by table, and how each step rolls back are in lets-roll `docs/p
 |---|---|---|
 | – | Auth | Live. |
 | – | Membership, read side (`6gju`) | Live in production: Let's Roll sends its rosters, and EB and PT read them. Left: closing the old read routes to EB and PT, after a real game night (`6gju.16`). |
-| 1 | Dice in production (`ej33.9`, then Pixels: `ej33.22`, `.13`, `.21`) | Built, and on in staging. Production waits for the public privacy policy (Devon, 2026-12-31). Then turn it on, play one game night, and delete Let's Roll's own dice code. |
+| 1 | Dice in production (`ej33.9`, then Pixels: `ej33.22`, `.13`, `.21`) | dice-service is live in production, but Let's Roll uses it in staging only. The privacy policy it waited for is public since 2027-01-01, so what's left is Devon's yes (`8kz7m`). Then turn it on, play one game night, and delete Let's Roll's own dice code. |
 | 2 | Portraits to membership | Designed ([membership-service.md](membership-service.md), stage 2), not built. Takes the images out of Postgres. The spare portraits' names and links stay in `avatars` until each game moves. |
 | 3 | Drop the unused tables (`conditions` and its join table) | One small migration, any time. |
-| 4 | **Live-play service**, with membership's write side | Design: [live-play-service.md](live-play-service.md) (accepted by Devon, 2027-01-01; not built). The long piece: everything left in Postgres goes with it, game by game. |
+| 4 | **Live-play service**, with membership's write side | Design: [live-play-service.md](live-play-service.md) (accepted by Devon, 2027-01-01; `play-service` is started, nothing is in production). The long piece: everything left in Postgres goes with it, game by game. |
 | 5 | Rails off, 30 days later, then a last snapshot and the cluster deleted | – |
 
 **Let's Roll's impersonation moves with live play, not before it.** Once the page signs in with auth-service tokens, it gets token exchange the way EB and PT have it. Doing it earlier would mean building it into Rails first and throwing that away.

@@ -1,6 +1,6 @@
 # Admin App, App Visibility and Groups
 
-Status: **ACCEPTED** by Devon, 2027-01-01 (§10). Nothing built. Epic `bd_521Studios-04mpl` (P1). Owner: 521-architect. 521-auth builds auth-service's part and reviews the security side; 521-design does the admin pages and the "isn't open yet" page; each app takes its own part. **It has to be live before any app goes public.**
+Status: **ACCEPTED** by Devon, 2027-01-01 (§10). Being built (2027-01-02): the token claim, `/apps.json` and the groups are in production. `/admin`, `/apps/for` and most apps' closed pages are merged and not deployed. Features (step 2) are in review. Epic `bd_521Studios-04mpl` (P1). Owner: 521-architect. 521-auth builds auth-service's part and reviews the security side; 521-design does the admin pages and the "isn't open yet" page; each app takes its own part. **It has to be live before any app goes public.**
 
 Devon, 2027-01-01: "per app I want to be able to select what shows up in the menu, and have a place to manage this. [...] then I want to be able to put users in groups that can see more. Idea is I don't want to test all of these things publically all at once. I want to be able to take the apps out one by one for getting feedback."
 
@@ -272,7 +272,7 @@ Changing visibility or a group doesn't ask for the password: it can be undone. A
 | Let's Roll | `encounters`: monsters, encounters and combat | The biggest part that isn't dice. GMs already turn its two tabs on per game; this decides who is offered that |
 | | `pixels`: Pixels dice | Needs hardware, and is about to move to the dice service |
 | | `report`: Report a problem | Brings strangers' pictures and text to us |
-| Encounter Builder | `share`: sharing a module | Access and invites between people. Not in production yet |
+| Encounter Builder | `share`: sharing a module | Access and invites between people |
 | | `examples`: modules open to everyone | Public content under a licence |
 | | `no-account`: building without signing in | We can't tell who these people are, or reach them |
 | | `report` | As above |

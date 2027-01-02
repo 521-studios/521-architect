@@ -1,6 +1,6 @@
 # Deleting a person's data (`oh8o9.3`)
 
-Status: **ACCEPTED** (Devon, 2026-12-30, including that games and parties a person runs go with them, §5). The privacy policy will say that a person who asks gets their data deleted, or a copy of it, within 30 days. This is how. It has to work before the policy is published.
+Status: **ACCEPTED** (Devon, 2026-12-30, including that games and parties a person runs go with them, §5). Built, and live in every app. The privacy policy says that a person who asks gets their data deleted, or a copy of it, within 30 days. This is how.
 
 Facts come from reading each repo's `main` on 2026-12-30. Each owner checks their own row.
 
@@ -36,20 +36,20 @@ Facts come from reading each repo's `main` on 2026-12-30. Each owner checks thei
 | dice-service | `USER#` rows (rolls, luck, webhook, dice), and each of those dice's own rows and statistics | Fairness totals, which name nobody, and the statistics of a die they released earlier, which nothing links to them. Rolls expire by themselves after 90 days; luck counts never do |
 | monster-lab | Their creatures, shared ones included, and reports about those | Copies of a shared creature in other people's encounters and games, which may carry the author's "Credit as" name (below) |
 | report-service | Their reports and pictures, and the block on their sending more, if they have one. Two admin calls: `DELETE /people/{sub}/reports` and `DELETE /blocks/{sub}`. `cmd/person` only reads: it prints the copy, and says whether there is a block | A count of how many reports they sent that day, with their sub. It expires three days after their last report that day, and DynamoDB may take a few more to remove it. The copy leaves it out |
-| Mixpanel | The person's profile and events, through Mixpanel's own deletion request | |
+| Mixpanel | What Let's Roll sent before it dropped Mixpanel (2027-01-01): the person's profile and events, through Mixpanel's own deletion request | |
 
 wyrd and the rules data API keep nothing by person, as far as I found: only reports of bad names or bad data.
 
 **Credit names on copied creatures.** Someone who shares a creature types a name to be credited as. If they made changes of their own, the name goes into the creature's licence notice; one with only published templates has no such line. An app that adds the creature keeps a copy, notice included. So will a copy someone makes in Monster Lab, in their account or browser, and it can be shared again ([monster-lab.md §5.2](monster-lab.md); Devon, 2026-12-31). Deleting the author takes the creature down but doesn't touch those copies, as when an author withdraws one ([lab-creatures-elsewhere.md §5](lab-creatures-elsewhere.md)). The name may be a real one. **The copies keep it, and Monster Lab's share form says so** (Devon, 2026-12-31: "Keep it, say so"). The policy says only that things you've shared may stay. The creature was shared under a licence that credits its author, and it's part of someone else's game by then. Tested on staging on 2026-12-31: a copy in another person's module kept the name after its author was deleted.
 
-**What an administrator did while acting as someone** (Let's Roll; agreed 2026-12-31, not built yet; today only its log has it, `ippp0`). It becomes part of the session record, so that the log can be kept 14 days:
+**What an administrator did while acting as someone** (Let's Roll; in production since 2027-01-01, `x0zsy`). It becomes part of the session record, so that the log can be kept 14 days:
 
 - One row for each thing done: the session, a fixed word for the action, the id of what was changed, which of its database columns changed (their names, never their values), and the time. No names of people, characters or games, no typed text (a variable's or shortcut's own name is typed), and no id of the person acted as: the session already names the character. The rows go with their session, after a year or when the administrator's own account is deleted. The database does that itself, because the yearly clean-up deletes sessions without running any code for each.
 - Who ended a session by force is a field on the session. It's blanked if that administrator's account is deleted.
 - When the person acted as is deleted, both stay until the year is up. Their character no longer points to an account, so nothing in the record does either.
 - **The copy** leaves these records out, like the session records, because it holds what would be deleted. Someone who asks who has looked at their account gets an answer by hand: when, and what was done.
 
-**Logs** can hold a person's account number or internet address. The commands don't touch them; they expire by themselves. Checked in both accounts on 2026-12-31: every service's log is kept 14 days, except Let's Roll's (90 in production) and report-service's (60, on staging so far), and CloudFront and the load balancer keep no request logs. **A service's log retention can't go above 90 days** (§6). The policy says only "a limited time".
+**Logs** can hold a person's account number or internet address. The commands don't touch them; they expire by themselves. Checked in both accounts on 2026-12-31: every service's log is kept 14 days, except Let's Roll's (90 in production) and report-service's (60), and CloudFront and the load balancer keep no request logs. **A service's log retention can't go above 90 days** (§6). The policy says only "a limited time".
 
 **Mail to privacy@521studios.com** (`oh8o9.4`, `cy5y6`) goes to a Google group, which passes each mail to two people and to an address of ours that only raises a notice. It holds the person's address, name and whatever they wrote, and is kept in these places:
 - **The two people's mailboxes,** with our answers, until each of them deletes them: step 8 of §4. Google may put a request in Spam, as it did with one of our tests, so look there when a notice comes. After a mail is gone from the bin, a Google Workspace administrator can still restore it for 25 days.
@@ -116,7 +116,7 @@ Characters in other people's games stay, with no owner, as they do today. If the
 
 1. Each app's command, in any order (§3). auth-service's comes before Google sign-in, and gains the Google link with it.
 2. One full run on staging with a made-up person who has something in every app.
-3. The policy goes live. Devon chose a short one on 2027-01-01 (infra-frontend #69): it names no outside company or feature, gives no number of days except 30 for answering a request, and describes nothing from before it's published. His yes to publish stands, **once Mixpanel is out of Let's Roll in production** (`1jywz`). What it says also has to be true:
+3. The policy goes live. Devon chose a short one on 2027-01-01 (infra-frontend #69): it names no outside company or feature, gives no number of days except 30 for answering a request, and describes nothing from before it's published. It was published on 2027-01-01, at 521studios.com/privacy. What it says also has to be true:
    - every command in §3 works, and step 2 passed;
    - a deleted picture stops opening within an hour (`oh8o9.3.13`);
    - privacy@521studios.com reaches us (`oh8o9.4`).

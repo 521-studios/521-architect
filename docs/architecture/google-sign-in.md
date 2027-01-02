@@ -1,6 +1,6 @@
 # Sign in with Google (`oh8o9`)
 
-Status: **ACCEPTED** (Devon, 2026-12-30, all three recommendations in §11). The build waits for "Report a problem" (`tpp4w`) to ship. 521-auth builds. Extends [auth-service.md](auth-service.md) and [sso.md](sso.md).
+Status: **ACCEPTED** (Devon, 2026-12-30, all three recommendations in §11). Built by 521-auth, and live in staging and production. What's left is on `bd_521Studios-oh8o9`. Extends [auth-service.md](auth-service.md) and [sso.md](sso.md).
 
 Devon (2026-12-30): "once this feature is shipped, I think we should allow people to use google for authentication to the app."
 
@@ -117,7 +117,7 @@ Only Devon can do these, and they can start before the build. Use one Google acc
 3. **Audience → Publish app.** With only these two scopes there's no long app review.
 4. **Branding → Verify branding.** It usually takes a few minutes. Then **Publish branding** within 7 days. Until that's done, Google's screen shows our domain instead of our name and logo.
 
-**The home page and the policy.** Google wants a home page on the proved domain that isn't only a sign-in form, and that links to the policy at the same address as in C.2. The policy must say how we use, store and share what Google gives us. Nothing answers at `521studios.com` today, so the plan is one plain page there, listing the apps, with the policy at `/privacy`. 521-infra hosts it, and every app's footer or account page can link to it. Devon approves the words.
+**The home page and the policy.** Google wants a home page on the proved domain that isn't only a sign-in form, and that links to the policy at the same address as in C.2. The policy must say how we use, store and share what Google gives us. `521studios.com` is one plain page that lists the apps, with the policy at `/privacy` (live since 2027-01-01). 521-infra hosts it, and every app's footer or account page can link to it. Devon approves the words.
 
 **Google deletes a client that nobody uses for six months,** with a warning mail 30 days before.
 

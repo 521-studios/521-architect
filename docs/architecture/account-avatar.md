@@ -1,12 +1,12 @@
 # Account avatar on the auth service (`4v96`)
 
-Status: **ACCEPTED** (Devon, 2026-12-22: "Approve, build it"; Gravatar default). 521-auth builds. Extends [auth-service.md](auth-service.md) and [sso.md](sso.md).
+Status: **ACCEPTED** (Devon, 2026-12-22: "Approve, build it"; Gravatar default). auth-service's part (upload, and the picture in the sign-in's claim) is live. Showing it in every app's top bar is `bd_521Studios-j52f2`. Extends [auth-service.md](auth-service.md) and [sso.md](sso.md).
 
 ## Why
 
 Devon, 2026-12-22: "I want the icon to move to the auth service so it can be consistent everywhere." The icon is the account avatar, the picture beside the email in each app's brand band. Character portraits (lets-roll's `avatars` table and `characters.avatar_url`) are game content and stay in Let's Roll. Devon: "right now we have no shared place for the character icon, so leave it as let's roll owned". They move when a campaign service is pulled out (`6gju`).
 
-## What exists today
+## What existed before this (2026-12-22)
 
 - **Let's Roll** shows `current_user.gravatar_url` in its navigation bar (`app/views/shared/_navigation_bar.html.erb`). That's `https://gravatar.com/avatar/<md5(email)>.png`, computed on every render. No image is stored anywhere.
 - **Encounter Builder and Party Treasure** show no avatar.

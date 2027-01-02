@@ -1,6 +1,6 @@
 # Sharing an Encounter Builder Module
 
-Status: **ACCEPTED** (Devon, 2026-12-31, §9). Steps 1 and 2, read, copy and write, are live in production since 2027-01-01. Comments (step 3) aren't built yet. Bead: `bd_521Studios-65f2k`. Built by encounter-builder, in encounter-builder-api and encounter-builder-web only.
+Status: **ACCEPTED** (Devon, 2026-12-31, §9). Steps 1 and 2, read, copy and write, are live in production since 2027-01-01. Comments (step 3) aren't built yet: `bd_521Studios-e6o8o`. Bead: `bd_521Studios-65f2k`. Built by encounter-builder, in encounter-builder-api and encounter-builder-web only.
 
 Devon, 2026-12-31:
 - "we should make a sharing feature where I can give him collaborative access to a module. we should be able to invite people with read/write/comment, which implies a comment feature"
@@ -298,7 +298,7 @@ The policy needs no change while only admins can open one: it's our own name on 
 
 ## 12. Examples adapted from someone else's adventure (`x7072`)
 
-Status: **ACCEPTED** for CC BY-SA originals (Devon, 2027-01-01, decisions at the end), not built yet. OGL originals are §13. Until an adaptation can be opened, it's built as a private module.
+Status: **ACCEPTED** for CC BY-SA originals (Devon, 2027-01-01, decisions at the end), not in use yet: drafts are encounter-builder-api #145 and a web branch (`x7072`). OGL originals are §13. Until an adaptation can be opened, it's built as a private module.
 
 Devon, 2027-01-01: example adventures will be adapted from CC BY-SA or OGL adventures, crediting their authors and licences. §11 can't publish those: it says the story is the owner's own, under CC BY 4.0.
 

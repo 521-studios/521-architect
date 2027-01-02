@@ -1,7 +1,8 @@
 # One rules search for every app
 
-Status: **contract settled, 2026-12-31** (bd_521Studios-rkqgy). The look of the rules reference's own page is still open
-(521-Design). Nothing below depends on it.
+Status: **contract settled, 2026-12-31** (bd_521Studios-rkqgy). In production: the API, the shared component, the rules reference's
+search page and Monster Lab's creature search. Encounter Builder, Let's Roll and
+Party Treasure haven't moved to it yet.
 
 Every app searches rules with the same code. The API pairs a legacy entry with its remaster and returns the pair as one
 result. The shared component in pfsrd2-display shows it. The app fixes which types it wants, which edition leads, which

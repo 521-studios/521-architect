@@ -1,6 +1,6 @@
 # Active effects and battle forms (`fc82.102`, `fc82.62`)
 
-Status: **design** (521-architect, 2027-01-01). Not built yet. Devon wants battle forms before Character Lab is released (2026-12-31).
+Status: **partly built** (designed 2027-01-01). 521-engine has §8's steps 1 to 3, except effects that add a sense, other books' mutagens and the remaining potions (`fc82.102`). Later battle forms are `fc82.120`. No app uses any of it yet. Devon wants battle forms before Character Lab is released (2026-12-31).
 
 A potion, a mutagen, *Heroism* and *Animal Form* all change a character's numbers for a while and then stop. This says how the sheet shows that. It builds on "Switches for play" in [labs.md](labs.md) §5 and on 521-engine's `play()` (its doc 14). The printed rules are from pfsrd2-data unless another source is named.
 
@@ -122,7 +122,7 @@ Not every polymorph spell is one. *Enlarge*, *Humanoid Form*, *Fiery Body* and *
 | Everything else: Hit Points, saves, Perception, other skills, class DC | yours, unchanged |
 | Your armor's check penalty and Speed reduction | ignored |
 
-Losing your own Speeds is in Archives of Nethys' current polymorph trait and not yet in pfsrd2-data.
+Losing your own Speeds is in the polymorph trait.
 
 **What still counts on a form's number.** "The special statistics can be adjusted only by circumstance bonuses, status bonuses, and penalties." So on AC, the form's Strikes, its Speeds and its named skills:
 

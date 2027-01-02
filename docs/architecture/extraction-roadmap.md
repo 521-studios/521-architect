@@ -16,7 +16,7 @@ Each extracted service should be useful standalone. The dice roller isn't just "
 
 **Status:** Production, serving lets-roll's frontend.
 
-**Consumers:** lets-roll (client-side), encounter-builder-web, pfsrd2-display (dev harness). Planned: Monster Lab, open-source public API.
+**Consumers:** lets-roll, encounter-builder-web, Monster Lab, and the Rules Reference.
 
 **Boundary:** Owns all Pathfinder 2e structured game data. Read-only. Stateless (SQLite from S3). No user data, no game state.
 
@@ -24,45 +24,33 @@ Each extracted service should be useful standalone. The dice roller isn't just "
 
 **Extracted from:** lets-roll's monster stat block rendering components.
 
-**Status:** Extracted and packaged as `@521studios/pfsrd2-display`. Not yet re-integrated into lets-roll.
+**Status:** Extracted and packaged as `@521studios/pfsrd2-display`. lets-roll uses it.
 
-**Consumers:** encounter-builder-web, party-treasure-web, and its own staging harness. Planned: replace lets-roll's built-in rendering, then open-source.
+**Consumers:** encounter-builder-web, party-treasure-web, lets-roll, monster-lab, and the Rules Reference site.
 
 **Boundary:** Pure presentation. Takes creature JSON + optional patches, renders stat blocks. No data fetching, no state management. Callbacks (`onRoll`, `onLoadMonster`) let consumers handle interactions.
 
 ### Party Treasure (was "Equipment Tracker")
 
-**Built as:** `party-treasure-api` + `party-treasure-web`, running in staging. Prod cut-over is `chng`, under M4.
+**Built as:** `party-treasure-api` + `party-treasure-web`, running in production.
 
 **Consumers:** encounter-builder-api (release push), and players and GMs via the SPA.
 
 **Boundary:** The party's held loot: items, masking, identify, trades, the coin ledger and sales. It stores ContentRefs opaquely and never calls pfsrd2-data-api. It doesn't know about combat, dice or sessions. See [encounter-treasure-cluster.md](encounter-treasure-cluster.md).
 
+### Monster Lab, sign-in, membership, dice and reports
+
+Each is its own service in production: `monster-lab`, `auth-service`, `membership-service` (stage 1), `dice-service` and `report-service`. [system-overview.md](system-overview.md) says what each does.
+
 ## In Progress
 
-### Monster Lab
+### Live play
 
-**Owner:** Devon
-
-**What:** A tool for customizing existing monsters or creating new ones from scratch. Uses the template engine and eventually the 521-engine for dynamic stat resolution.
-
-**Service boundary:** Monster customization and creation. Consumes pfsrd2-data-api for base creature data. Will produce game objects that can be used in lets-roll encounters.
-
-**Why extract:** Monster creation is useful beyond lets-roll — GMs prep encounters outside of game sessions, content creators publish custom monsters, the workflow is fundamentally different from "rolling dice in a live session."
-
-## Planned
-
-### Quantum Dice Service
-
-**Currently:** Built into lets-roll as the `quantum_rng` gem. Uses ANU Quantum Random Numbers Server API with SecureRandom fallback.
-
-**Extraction plan:** Standalone service that provides verifiably random dice rolls. Could serve lets-roll, Monster Lab (for random encounter generation), or any third-party consumer.
-
-**Service boundary:** Random number generation with quantum entropy. No game logic, no character knowledge. Takes a dice formula, returns results with entropy source metadata.
+What is left in Rails and Postgres moves to `play-service`, game by game, and the portraits to membership-service. Order and state: [auth-service.md](auth-service.md), "Rails retirement order". Design: [live-play-service.md](live-play-service.md). Epic `bd_521Studios-lwkro`.
 
 ### 521-engine Integration
 
-**Currently:** In design phase. Pure JavaScript DAG engine.
+**Currently:** Built, in pure JavaScript. Steps 1, 2 and 4 below are done.
 
 **Integration path:**
 1. Core engine ships as standalone JS package

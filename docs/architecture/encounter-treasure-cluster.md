@@ -1,6 +1,6 @@
 # Encounter Builder + Party Treasure — Cluster Plan
 
-Status: ACCEPTED, built and running in staging (updated 2026-11-10). Planned 2026-08-11. Owner: Devon.
+Status: ACCEPTED, built and running in production (updated 2027-01-02). Planned 2026-08-11. Owner: Devon.
 
 > **Superseded in part:** the release handshake in §5 was never built as a browser call.
 > What shipped is a server-to-server SigV4 push from encounter-builder-api to party-treasure-api, chosen deliberately (Devon, 2026-11-10).

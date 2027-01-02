@@ -1,5 +1,7 @@
 # Data Pipeline Architecture
 
+> Written in August 2026 and not rechecked since. The flow is right; counts, sizes and schema versions have grown.
+
 ## Overview
 
 The PFSRD2 data pipeline transforms hand-maintained HTML from Archives of Nethys (AoN) into structured, searchable JSON served by a production API. The pipeline is mostly manual and batch-oriented — content updates from AoN happen periodically, not continuously.

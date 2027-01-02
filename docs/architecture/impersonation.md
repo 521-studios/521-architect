@@ -1,6 +1,6 @@
 # Impersonation Across Apps (Token Exchange)
 
-Status: PROPOSED. Bead `bd_521Studios-cy73.10` (P3, after the cut-over). Owner: 521-architect. 521-auth builds it after this merges.
+Status: BUILT, and on in staging only (checked 2027-01-02): auth-service's token exchange, and the banner in Encounter Builder and Party Treasure (`bd_521Studios-cy73.10`, closed). In production no client has the impersonation flag, so it's off for every app; turning one on needs Devon's yes. Owner: 521-architect.
 
 Devon, 2026-11-13: after the cut-over, support should be able to impersonate in the apps besides lets-roll (EB, PT), using RFC 8693 token exchange with an `act` claim.
 
@@ -10,7 +10,7 @@ Support, which today means Devon, sees an app exactly as a user does, to reprodu
 
 **Accepted 2027-01-01, not built:** it starts from an admin app instead of `/account`, and comes to every app ([admin-app.md §6](admin-app.md#6-acting-as-someone-in-every-app)).
 
-This covers the browser. For a script, see [admin-tokens.md](admin-tokens.md) (not built yet).
+This covers the browser. For a script, see [admin-tokens.md](admin-tokens.md) (auth-service's part is live, with every app off).
 
 It is not a GM or player feature. Nobody without the role ever sees any of it, in line with [system-overview.md](system-overview.md)'s opt-in rule.
 

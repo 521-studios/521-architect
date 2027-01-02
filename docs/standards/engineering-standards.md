@@ -42,7 +42,7 @@ If you're generating output that humans need to review, make it diffable.
 | Tool | Standard |
 |------|----------|
 | Ruby | 3.3.10 (rbenv) |
-| Rails | 7.1 |
+| Rails | 7.2 |
 | Node | 24.x (.nvmrc) |
 | Linting | Rubocop (pre-commit hook on staged Ruby files) |
 | Tests | Minitest + Capybara + Selenium |
@@ -138,7 +138,7 @@ Devon, 2026-12-31: "I don't want infrastructure in js because it's a security du
   - what people write is data to it, never code;
   - each call gets a new interpreter and a time limit, so nothing carries over to the next request.
 - **CloudFront Functions** can only be JavaScript. Keep them tiny, with no packages.
-- **One Node runtime is left:** the "We're busy" page on sign-in (Lambda@Edge). It moves to Python (`gpvib`).
+- **No server runs Node.** The last one, the "We're busy" page on sign-in (Lambda@Edge), runs Python since 2027-01-01 (`gpvib`).
 
 ## Dependency Management
 

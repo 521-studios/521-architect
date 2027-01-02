@@ -21,6 +21,7 @@ This repo does not contain application code. It contains the architectural recor
 ├── README.md
 ├── ROADMAP.md                             # Why, milestones, order (pm-521-studios keeps it current)
 └── docs/
+    ├── LANE.md                            # Start here: what this lane owns, every design and its state, decisions, traps
     ├── architecture/
     │   ├── system-overview.md             # Product suite, service catalog
     │   ├── service-dependencies.md        # Runtime + build-time dependency map

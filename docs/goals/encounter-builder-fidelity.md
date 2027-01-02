@@ -1,6 +1,6 @@
 # Encounter Builder Fidelity: Published Modules
 
-Status: PROPOSED. Owner: 521-architect. Epic `bd_521Studios-gql1` holds the gaps; this doc is its acceptance test.
+Status: in use, not passed yet (2027-01-02). Six modules have a checked answer key in the corpus data repo. Epic `bd_521Studios-gql1` holds the gaps; this doc is its acceptance test.
 
 Devon, 2026-12-17 (relayed by pm-521-studios): Encounter Builder must faithfully represent published modules, tested on modules chosen from the corpus to give wide coverage.
 

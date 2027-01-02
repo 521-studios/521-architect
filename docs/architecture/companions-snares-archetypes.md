@@ -1,6 +1,6 @@
 # Snares, animal companions and class archetypes (`fc82.65`, `fc82.56`, `fc82.66`)
 
-Status: **design** (521-architect, 2026-12-31). Devon, 2026-12-31, on what the Ranger and Druid leave out: "and we do need to solve for companions and snares and so on". All three are needed before Character Lab is released.
+Status: **partly built** (designed 2026-12-31). 521-engine has snares, animal companions and ten class archetypes; no app shows them yet. Devon, 2026-12-31, on what the Ranger and Druid leave out: "and we do need to solve for companions and snares and so on". All three are needed before Character Lab is released.
 
 This says what the engine builds and what the sheet shows. The model it builds on (records, choices, switches, marks) is [labs.md](labs.md) and 521-engine's doc 14. Page numbers are Player Core unless another book is named.
 
@@ -47,7 +47,7 @@ A snare above your level is offered but marked, because Craft needs an item of y
 - `snares.dc_min`: your class DC, from *Powerful Snares* and *Snarecrafter Dedication*. A snare's DC is the higher of this and its own.
 - `snares.damage`: *Vicious Snares*' 1d6 or 2d6 precision, added only to a snare that deals damage.
 
-These need `saving_throw` and `damage` on the record (PFSRD2-Parser-lit9). Until then the sheet shows the snare's text, and those feats have a line.
+These need `saving_throw` and `damage` on the record (PFSRD2-Parser-lit9). The data has both.
 
 ***Snare Hopping* needs nothing new.** It's a warden focus spell that moves one snare you built, 10 feet, plus 10 for each rank above 1st. The sheet lists the spell and its range. Where snares sit on the ground, and which are used up, is play state: the host keeps it, and the engine doesn't.
 
@@ -91,7 +91,7 @@ The numbers are pp. 206 and 211. They come from the engine, not the data:
 - A stage taken without the one before it is marked, never blocked.
 - **Dice in the type's text follow the stage.** A support benefit or advanced maneuver that prints two values shows the one that applies, with the full text one tap away.
 - **Item bonuses count only for AC and Speed,** and at most +3 to AC. Any other is dropped, and `explain()` says why. The companion root holds this as data, in `limits`; an effect with `specific: true` is exempt.
-- **Barding is an `equip` step with `for`** (`fc82.75`), the path of the companion's base application, as a cross names it. No host saves it until the engine reads it.
+- **Barding is an `equip` step with `for`** (`fc82.75`), the path of the companion's base application, as a cross names it. The engine reads it (`fc82.75`); no host saves it yet.
   - Its kind is `variant`, the printed name ("Barding (Light; Small or Medium)"), as on any graded item (labs.md §7). With none named it's gear with no numbers. If its size isn't the companion's, a line in the companion's `notes` says so and the numbers stay.
   - With no `for`, it's in the owner's gear with no numbers. With a `for` that leads nowhere, the step waits. Worn, it's in the companion's gear only.
   - Its rank is its own, `rank.armor.barding`: Ambusher and Daredevil raise only unarmored defense.
@@ -178,8 +178,8 @@ The Vindication edge is an `ask` today until the dedication is taken. With the a
 | Elementalist (remastered and legacy) | arcane or primal casters | Rage of Elements; Secrets of Magic | replaces the spell list |
 | Flexible Spellcaster (legacy) | prepared casters | Secrets of Magic | a daily collection in place of prepared slots |
 | Wellspring Mage (legacy) | spontaneous casters | Secrets of Magic | surges are play state |
-| Bloodrager | Barbarian | War of Immortals | class not built yet |
-| Palatine Detective | Investigator | Divine Mysteries | class not built yet |
+| Bloodrager | Barbarian | War of Immortals | not built; the class is |
+| Palatine Detective | Investigator | Divine Mysteries | not built; the class is |
 | Spellshot | Gunslinger | Guns & Gears | class not built yet |
 | Munitions Master | Inventor | Battlecry! | class not built yet; the mortar is a siege weapon with its own block |
 
