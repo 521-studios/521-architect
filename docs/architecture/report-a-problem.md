@@ -1,6 +1,6 @@
 # Report a problem, from inside every app (`tpp4w`)
 
-Status: **ACCEPTED** (Devon, 2026-12-29; his decisions are in §8). Not built. Lee's idea, and Lee has a working version for Let's Roll: [lets-roll #346](https://github.com/521-studios/lets-roll/pull/346), "Bullhorn". Facts about #346 come from reading its code; nobody here has run it.
+Status: **ACCEPTED** (Devon, 2026-12-29; his decisions are in §8). Built: `report-service` and Monster Lab's button are in production; the buttons in Let's Roll, Encounter Builder and Party Treasure aren't yet (`tpp4w.4`, `.5`). Lee's idea, and Lee has a working version for Let's Roll: [lets-roll #346](https://github.com/521-studios/lets-roll/pull/346), "Bullhorn". Facts about #346 come from reading its code; nobody here has run it.
 
 ## 1. The plan in short
 

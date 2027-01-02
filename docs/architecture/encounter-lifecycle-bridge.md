@@ -64,8 +64,8 @@ The loadout also changes the stat block: a swapped weapon changes its Strike, an
 - **Order: equips first, then unequips.** A new weapon's Strike takes its bonus from the creature's best printed Strike of the same kind, so a swap made as "remove X, add Y" still bases Y on X. That way a loadout needs no `replaces` field. Monster Lab's explicit `equip … replaces` stays for the Lab.
 - **Linking.** A stat block's gear entries link to the catalog through their AoN links (`game-obj`, `aonid`), which the data API resolves (CLAUDE.md, 2026-12-18), so names aren't matched for that. A gear entry pairs with its Strike by normalised name and the Strike's `weapon` field. Anything that doesn't pair stays as printed and is flagged "not linked to the catalog". Never guess.
 - **An empty loadout isn't "no gear".** Unequips run only once the loadout has been seeded from the printed gear, marked by `loadout_seeded: true` on the MonsterEntry. Encounter Builder sets it when it fills the loadout from the printed gear, or when the GM presses "Add printed gear" on a creature whose loadout they had already changed. It writes the rows and the flag together, and only if every printed item that has a `game_id` is in the list. A different creature in the row clears it (`xilm`). Before that, the cascade runs equips only: loadout items that match no printed entry.
-- **Gear that never becomes treasure** (agreed 2026-12-29, not built). A loadout row has an optional `temporary: true`, set when the gear data says `temporary` (infused bombs, for example). The row stays on the creature, so its abilities can be shown, but the API makes no treasure line from it. The API must accept the field before the web app sends it (`ambyr`). Items printed under another name or in another state are in [content-ref.md](content-ref.md), kind `printed`.
-- **One treasure line per loadout row** (`ambyr`, not built). A creature that prints two separate daggers has two rows and gives two lines, even if the rows are identical.
+- **Gear that never becomes treasure** (agreed 2026-12-29). A loadout row has an optional `temporary: true`, set when the gear data says `temporary` (infused bombs, for example). The row stays on the creature, so its abilities can be shown, but the API makes no treasure line from it. The API must accept the field before the web app sends it (`ambyr`). Items printed under another name or in another state are in [content-ref.md](content-ref.md), kind `printed`.
+- **One treasure line per loadout row** (`ambyr`). A creature that prints two separate daggers has two rows and gives two lines, even if the rows are identical.
 - **Matching across editions.** Resolve the printed entry's Weapons, Armor or Shields link with `GET /entries/by-aonid/{game-obj}/{aonid}` and compare game_ids with the loadout item (`ref.game_id`, or `base.game_id` for a composed item). A legacy and a remastered entry joined by `alternate_link` count as the same item, so a Bestiary club (legacy aonid 2) matches the remastered club. Rune links on an entry belong to that entry's base link. An entry with rune links only, or whose link resolves to nothing, is flagged "not linked to the catalog" and left alone.
 - **Steps the engine can't apply.** Gear that isn't a weapon, armor or shield (potions, wands) is skipped silently, since it isn't stat-block gear. Any other `failed` step is flagged.
 - **Approximate, shown, never blocking.** The printed AC and attack can't be split into parts (521-engine doc 08), so the cascade adjusts by differences (old item's bonus and potency out, new in, Dex re-capped). explain() says what moved and marks approximations, and EB highlights changes (show-don't-block).
@@ -147,7 +147,7 @@ These cover chases, victory points, influence, research, infiltration and each A
 
 ## Integration
 
-Both directions are server-to-server, like the existing release push (SigV4; see [service-dependencies.md](service-dependencies.md)).
+Both directions are server-to-server, on tokens from auth-service. Only the release push to Party Treasure uses SigV4 ([service-dependencies.md](service-dependencies.md)).
 This adds two server-to-server edges between encounter-builder-api and lets-roll, after the release push.
 
 ### EB → lets-roll push (decided, Devon 2026-11-13; revised after lets-roll's review)
@@ -157,14 +157,7 @@ It is an upsert on `(game, eb_encounter_id)` through one shared service, `Encoun
 The pull (`we5k.2.2`) and the push (`we5k.2.3`) both use that service.
 The service does its own ActionCable broadcasts, so open tables update.
 
-**Auth: SigV4 plus the GM's bearer.** A push carries two proofs, and lets-roll checks both.
-- *Service identity.* lets-roll sits behind an ALB with no IAM authorizer, so EB proves its identity with a presigned STS `GetCallerIdentity` request (the Vault IAM-auth pattern).
-  - EB sends the presigned request in an `X-EB-Identity` header.
-  - The signed headers include `X-EB-Audience` (`lets-roll-<env>`) and `X-EB-Body-SHA256`, which bind the proof to this audience and this payload.
-  - lets-roll checks that the URL is the STS endpoint, then checks the audience and the body hash.
-  - lets-roll then forwards the request to STS and requires the returned role ARN to equal `EB_LAMBDA_ROLE_ARN`.
-  - Required with `we5k.2.2`: the proof also signs `X-EB-Method` and `X-EB-Path` (see the request binding below).
-- *User.* EB also forwards the GM's lets-roll OIDC bearer. lets-roll verifies it and requires `current_user` to be GM of game `:id` (`game.user_id`, or a GM `game_role`). The bearer identifies the user, so no separate `acting_sub` is sent.
+**Auth.** A push carries two tokens, and lets-roll checks both: Encounter Builder's own service token (scope `lr:eb-push`) in `X-Service-Token`, and the GM's user token in `X-Access-Token`. The GM must be GM of game `:id`. (The first design used a presigned AWS request instead; the auth service replaced it.)
 
 **Back-link** (`lets-roll-6ru`). These keys are also what kill sync (`we5k.2.4`) matches on.
 - `encounters.eb_encounter_id` is unique per game.
@@ -183,25 +176,7 @@ The service does its own ActionCable broadcasts, so open tables update.
 
 ### lets-roll → EB auth (decided 2026-11-13)
 
-> **Being replaced.** At the auth cut-over, this section and the `X-EB` proof on the push are replaced by client-credentials JWTs from the auth service (Devon, 2026-11-13; see [auth-service.md](auth-service.md)). Until then, kill sync stays dark.
-
-
-This mirrors the push: a presigned STS `GetCallerIdentity` request in `X-LR-Identity`.
-It covers kill reports and the pull (`we5k.2.2`). For a GET, the body hash is the hash of an empty body.
-encounter-builder-api implements it in `internal/lrident`.
-- The URL must be the exact regional STS endpoint. The method must be POST, and the body exactly `Action=GetCallerIdentity&Version=2011-06-15`.
-- `host`, `x-amz-date`, `x-lr-audience` (`encounter-builder-<env>`) and `x-lr-body-sha256` must all appear in SignedHeaders, not just in the request. The hash is checked against the raw request bytes.
-- `X-Amz-Date` must be within ±5 minutes. That date check is the replay window, since the request is header-signed and has no `X-Amz-Expires`.
-- STS must return `assumed-role/<name>` for `LETS_ROLL_TASK_ROLE_ARN`, in that role's account.
-- The lets-roll identity is accepted only on the lets-roll inbound route group, which sits outside the OIDC group. It is not a credential for anything else under `/api/app/*`.
-- No GM bearer is sent, because lets-roll already authorized the GM who changed HP.
-- **Request binding (required with `we5k.2.2`).** The proof also signs `X-LR-Method` and `X-LR-Path`, and EB rejects a request whose actual method or path differs.
-  - `X-LR-Path` is the path plus the query string, exactly as encounter-builder-api sees it.
-  - Without this, an empty-body GET's body hash is a constant, so a proof captured in the 5-minute window would work on any lets-roll identity GET route.
-  - The EB→lets-roll push signs `X-EB-Method` and `X-EB-Path` the same way, so a body can't be replayed to another route.
-- **Before the role ARN is set in prod:** an unauthenticated caller can force one STS call per request, so EB needs a rate limit or failure cache first (`we5k.2.6`).
-- The routes answer 503 until `LETS_ROLL_TASK_ROLE_ARN` is set.
-- The EB Lambda has no VPC config, so it has public egress to STS.
+lets-roll sends client-credentials tokens from auth-service in `X-Service-Token`, with scope `eb:kill-report` for kills and `eb:pull` for the pull ([auth-service.md](auth-service.md)). No GM token is sent, because lets-roll already authorized the GM who changed HP. The first design, a presigned AWS request in `X-LR-Identity`, is replaced; its code (`internal/lrident`) is still in encounter-builder-api, unused (`we5k.2.6`).
 
 The direct Function-URL SigV4 grant was rejected. CloudFront OAC overwrites `Authorization`, so it would have meant calling the Function URL around CloudFront, a second ingress.
 

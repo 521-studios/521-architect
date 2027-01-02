@@ -7,8 +7,8 @@ These are live connections between services at runtime.
 ```
                     ┌─────────────┐
                     │  CloudFront │
-                    │ (single     │
-                    │  distro)    │
+                    │ (Let's Roll,│
+                    │  one of 8)  │
                     └──────┬──────┘
                            │
               ┌────────────┼────────────┐
@@ -32,8 +32,7 @@ These are live connections between services at runtime.
 
 - **Type:** HTTP API calls from browser (client-side)
 - **Path:** CloudFront `/api/pfsrd2/*` → Lambda Function URL
-- **Data flow:** lets-roll's React frontend fetches monster data on demand. No server-side calls. Nothing stored in lets-roll's DB — monsters exist only in client memory.
-- **Future:** Encounters will store reference IDs (game_id) but not full stat blocks.
+- **Data flow:** lets-roll's React frontend fetches monster data on demand. Encounter monsters store a [ContentRef](content-ref.md), not a full stat block.
 
 ### lets-roll → Aurora PostgreSQL
 
@@ -53,7 +52,7 @@ These are live connections between services at runtime.
 - **Data:** SQLite index DB (`db/pfsrd2.db`), JSON entries, images
 - **Caching:** ETag-based. Background watcher checks hourly. Atomic DB swap on change.
 
-### CloudFront → Origins
+### CloudFront → Origins (Let's Roll's distribution; each app has its own)
 
 | Path | Origin | Protocol |
 |------|--------|----------|
@@ -74,7 +73,9 @@ both through OAC.
 | From | To | How |
 |---|---|---|
 | SPAs, sibling APIs | auth-service OIDC | Bearer JWT (RS256). APIs verify offline after fetching JWKS. Discovery is lazy, so an auth-service outage gives 401s, not a crash. Behind OAC the bearer travels in `X-Access-Token`, because `Authorization` carries SigV4. |
-| encounter-builder-api, party-treasure-api | lets-roll `GET /api/v1/games/:id` | Caller's bearer forwarded, to decide GM vs member. |
+| encounter-builder-api, party-treasure-api | membership-service | Service token, to decide GM vs member. |
+| encounter-builder-api ↔ lets-roll | combat push, pull and kill sync | **Server-to-server**, service tokens from auth-service ([encounter-lifecycle-bridge.md](encounter-lifecycle-bridge.md)). |
+| lets-roll | membership-service | Every change to a game's members, sent as it happens. |
 | encounter-builder-api | party-treasure-api `POST /parties/{id}/releases` | **Server-to-server**, SigV4. Identity is matched exactly against `SERVICE_RELEASE_ROLE_ARN`. Idempotent on the client ULID. |
 | SPAs | pfsrd2-data-api | Same-origin path on each edge. Clients resolve ContentRefs; the APIs never do. |
 | encounter-builder-web | encounter-builder S3 maps bucket | Presigned POST (≤15 MB, png/jpeg/webp, tagged `state=pending` until saved; untagged-on-save, pending expire after 1 day). Served through the encounters edge with uuid keys. Bucket in encounter-builder-api terraform; origin, OAC and bucket policy in infra-frontend. |
@@ -85,23 +86,10 @@ cross-service contract: [content-ref.md](content-ref.md).
 **Divergence from plan.** [encounter-treasure-cluster.md](encounter-treasure-cluster.md)
 §5 planned the release as a browser-driven call, keeping the "browser is the
 integration point" rule. What shipped is a SigV4 service push from
-encounter-builder-api. That is the cluster's one server-to-server edge, and a
+encounter-builder-api. It was the first server-to-server edge, and a
 deliberate exception to "Shared Nothing" below. Devon's reason (2026-11-10):
 moving treasure into a party is "easier to be secure if it's a tested and
 validated backend operation" than a browser handoff.
-
-**Planned:** two more server-to-server edges between encounter-builder-api and
-lets-roll. They carry the encounter pull and push, and the kill sync. The push
-is `POST /api/v1/games/:id/eb_encounters`. It carries two proofs: a presigned
-STS `GetCallerIdentity` request, because lets-roll's ALB has no IAM authorizer,
-and the GM's lets-roll bearer, which lets-roll checks for GM of the game. See
-[encounter-lifecycle-bridge.md](encounter-lifecycle-bridge.md) (`we5k.2`).
-
-**Membership's future home.** Games, members and characters live in lets-roll
-today. party-treasure-api reads them from lets-roll `/games/:id/members`
-(`fcu0.2`). A shared membership service is next (Devon, 2026-12-27; `6gju`):
-encounter-builder-api and party-treasure-api will read it, and lets-roll will
-send it every change to a game. See [membership-service.md](membership-service.md).
 
 ## Build-Time Dependencies
 
@@ -154,20 +142,20 @@ pfsrd2-data-api (at cold start + hourly)
 - **Peer dependency:** React 18+
 - **Runtime dependency:** markdown-it (Markdown + PF2e action icon rendering)
 - **API dependency:** Consumes JSON from pfsrd2-data-api (search, entries, templates)
-- **Consumers:** None yet (extracted from lets-roll, not re-integrated)
-- **Published as:** `@521studios/pfsrd2-display` (private npm package)
+- **Consumers:** encounter-builder-web, party-treasure-web, lets-roll, monster-lab, and its own Rules Reference site
+- **Published as:** `@521studios/pfsrd2-display` (installed by git commit from the public repo)
 
 ### 521-engine
 
 - **Dependencies:** None (pure JS, zero deps)
-- **Planned consumers:** lets-roll (encounters), Monster Lab, pfsrd2-data-api (embedded in Go)
+- **Consumers:** pfsrd2-data-api and Monster Lab (bundled, run in Go with goja). **Planned:** Character Lab
 - **Data source:** Will consume pfsrd2-data JSON, wrapping static content with resolution logic
 
 ## Cross-Cutting Concerns
 
 ### Authentication
 
-- **lets-roll users:** Devise (email/password)
+- **People:** every app signs in through auth-service
 - **API access:** Private tokens (per-user, per-game, per-character)
 - **AWS CI/CD:** GitHub OIDC federation
 - **AWS developer access:** AWS SSO profiles
@@ -175,11 +163,11 @@ pfsrd2-data-api (at cold start + hourly)
 
 ### Observability
 
-- **lets-roll:** CloudWatch logs (ECS), Mixpanel (user analytics)
+- **lets-roll:** CloudWatch logs (ECS)
 - **pfsrd2-data-api:** CloudWatch logs (Lambda, 14-day retention), structured slog
 - **Infrastructure:** CloudWatch Container Insights (production only), ALB health checks
 - **Smoke tests:** Playwright E2E in CI, screenshots saved as artifacts
 
 ### Shared Nothing
 
-Services share infrastructure (VPC, ECS cluster) but not application state. lets-roll and pfsrd2-data-api have no direct server-to-server communication — the browser is the integration point. This is intentional: services can be developed, deployed, and scaled independently.
+Services share infrastructure but not application state: no service reads another's database. Where the browser can join two services, it does. Server-to-server calls are the exceptions listed above, each with its own token.

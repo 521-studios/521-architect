@@ -1,6 +1,6 @@
 # Entry ids: a stable UUID for every pfsrd2 entry (`quck`)
 
-Status: **ACCEPTED** (Devon, 2026-12-18, #51). Owner: 521-architect. Devon confirmed it on 2026-12-25 as the fix for every shared game_id (`PFSRD2-Parser-0fa0`, `quck`, `q1s4`). No game_id changes for the colliding pairs. Step 1 is `PFSRD2-Parser-vm96`, and it now goes before `PFSRD2-Parser-9ouk` (2026-12-25, see §9). Devon set the timing on 2026-12-25: the API and the index (`quck.2`, `quck.3`) start once the id map is merged (vm96 step 2), both with pfsrd2-data-api. Both are in production, and Devon started `quck.4`–`.6` the same day.
+Status: **ACCEPTED** (Devon, 2026-12-18, #51). Owner: 521-architect. Devon confirmed it on 2026-12-25 as the fix for every shared game_id (`PFSRD2-Parser-0fa0`, `quck`, `q1s4`). No game_id changes for the colliding pairs. Step 1 is `PFSRD2-Parser-vm96`, and it now goes before `PFSRD2-Parser-9ouk` (2026-12-25, see §9). Devon set the timing on 2026-12-25: the API and the index (`quck.2`, `quck.3`) start once the id map is merged (vm96 step 2), both with pfsrd2-data-api. Both are in production, and Devon started `quck.4`–`.6` the same day; those are done in production too (checked 2026-12-31). Still to do: step 6a (`PFSRD2-Parser-9ouk`), 7 (`quck.7`) and 8 (`quck.8`), all deferred.
 Devon (2026-12-18): move every pfsrd2 entry to a stable UUID as its primary id, and keep the old content-addressed game_id resolving as an alias for now.
 
 ## Why

@@ -1,6 +1,6 @@
 # Monster Lab creatures in other apps (`h1hn.20`)
 
-Status: **PROPOSED** (521-architect, 2026-12-23). Builders: encounter-builder (pfsrd2-display and EB), lets-roll (its side), monster-lab (the read routes). Visual PRs go to 521-design.
+Status: **BUILT, and live in production** (designed 2026-12-23). Builders: encounter-builder (pfsrd2-display and EB), lets-roll (its side), monster-lab (the read routes). Visual PRs go to 521-design.
 
 Devon (2026-12-23): "the display app should be able to display the stat blocks of creatures you made in monster lab, or community ones. We may want to add a discrete search for that", "just as lets roll should be able to display", "and we should be able to add them to an encounter in encounter builder".
 
@@ -46,7 +46,7 @@ Three apps show Lab creatures: the rules reference (pfsrd2-display's site), Let'
 2. **A shared creature is listed in the Community search** and readable by anyone, signed in or not. `/search?scope=community` and a shared creature's `/ref` need no token.
 3. **There's a Report button.** Devon (admin) can hide a creature, and its author can withdraw it at any time. Neither a hidden nor a withdrawn creature is listed or readable.
 4. **Placed copies stay as they are.** An author's edits reach a copy only when the GM picks "update from Monster Lab", and a withdrawal leaves existing copies alone. That's the ContentRef snapshot rule.
-5. **Anyone can make their own copy in Monster Lab** (Devon, 2026-12-31; monster-lab.md §5.2, not built yet). It keeps the author's credit, and so does a creature that another app changes after placing it.
+5. **Anyone can make their own copy in Monster Lab** (Devon, 2026-12-31; monster-lab.md §5.2). It keeps the author's credit, and so does a creature that another app changes after placing it.
 
 ## Beads
 

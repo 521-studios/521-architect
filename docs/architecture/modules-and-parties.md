@@ -1,6 +1,6 @@
 # Modules, Runs and Parties: Who Owns a Campaign
 
-Status: ACCEPTED (Devon, 2026-12-16; options merged #20, decisions below). Beads: `bd_521Studios-32oq` (Party Treasure, P1), `bd_521Studios-oxgu` (signed-in Encounter Builder). Related: `gonf`, `8l2c` ([public-api.md](public-api.md)), `ej33` (dice service).
+Status: BUILT, and live in production (accepted by Devon, 2026-12-16; decisions below). Beads: `bd_521Studios-32oq` (Party Treasure, P1), `bd_521Studios-oxgu` (signed-in Encounter Builder). Related: `gonf`, `8l2c` ([public-api.md](public-api.md)), `ej33` (dice service).
 
 ## The problem
 
@@ -12,7 +12,7 @@ Both break the standalone principle ([system-overview.md](system-overview.md)).
 
 Devon's steer (2026-12-16): "encounter builder was supposed to be able to write a module, and lets-roll can use said module". Party Treasure needs the same independence.
 
-## Today
+## Before the split (2026-12-16)
 
 - **EB.** A campaign *is* a lets-roll game.
   - Every item lives under `pk = CAMPAIGN#<lets-roll game_id>`: chapters, encounters and settings.
@@ -106,14 +106,14 @@ PT offers "Create a Let's Roll game from this party" (Devon, 2026-12-16). It's a
 3. PT links the party to the returned game and maps each character to its new id. That's adoption steps 2 and 4, with no manual matching.
 4. NPCs (characters with no owner) come across as lets-roll characters with no owner.
 
-## Migration (staging data only; prod isn't cut over until M4)
+## Migration
 
 Each `CAMPAIGN#<game_id>`:
 - becomes a module (its authored fields, owner = the game's GM `sub`)
 - plus one run linked to that game (`lets_roll_game_id`), holding the progress fields
 - encounter ids are kept, so lets-roll's `eb_encounter_id` back-links still match.
 
-Each PT game-keyed party stays where it is: `PARTY#<game_id>`, a legacy link with no `META`. Its roster keeps coming from lets-roll. Nothing is re-keyed, so EB needs no game_id → party_id map. A run's `party_id` already holds the game id, which is a valid party id.
+Each PT game-keyed party stays where it is: `PARTY#<game_id>`, a legacy link with no `META`. Its roster comes from membership-service. Nothing is re-keyed, so EB needs no game_id → party_id map. A run's `party_id` already holds the game id, which is a valid party id.
 
 ## Effect on other work
 

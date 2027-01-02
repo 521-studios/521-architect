@@ -1,6 +1,6 @@
 # Dice Service
 
-Status: ACCEPTED (Devon, 2026-12-16; decisions below). Epic `bd_521Studios-ej33`. Owner: 521-architect.
+Status: ACCEPTED (Devon, 2026-12-16; decisions below). Epic `bd_521Studios-ej33`. Owner: 521-architect. The service is live in production; Let's Roll's own rolls use it in staging only (`ej33.9`, `8kz7m`).
 
 Devon, 2026-12-16: "I want to migrate the actual die rolling to a new service, we can expose that service to all applications".
 

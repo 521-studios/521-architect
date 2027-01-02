@@ -16,9 +16,9 @@ This is deliberately not a monolithic virtual tabletop (VTT) like Roll20 or Foun
 ### Shipping
 
 **Let's Roll** — Collaborative dice roller and game session manager
-- The flagship product. Rails 7.1 backend, React 18 frontend
+- The flagship product. Rails 7.2 backend, React 18 frontend
 - Real-time multiplayer via Action Cable (WebSockets)
-- Quantum entropy dice via ANU API (with SecureRandom fallback)
+- Quantum entropy dice via ANU API (with SecureRandom fallback), moving to dice-service
 - Pixels digital dice integration (Bluetooth physical dice)
 - Character management, shortcuts, variables
 - Encounter management with PF2e monster stat blocks
@@ -35,14 +35,13 @@ This is deliberately not a monolithic virtual tabletop (VTT) like Roll20 or Foun
 - Planned: open-source release
 - Repo: `521-studios/pfsrd2-data-api`
 
-Encounter Builder and Party Treasure are shipped to staging. Their prod
-cut-over is bead `pmib` (open, Devon-gated).
+Encounter Builder and Party Treasure are in production.
 
 **The auth service is the identity provider.** `auth.<env domain>` is the OIDC
 provider for every app ([auth-service.md](auth-service.md)). lets-roll was the
-provider at first, and issues no tokens since 2026-12-27. lets-roll still serves
-a small `/api/v1` with Me and Games reads, which the sibling APIs use to decide
-GM vs member until the [membership service](membership-service.md) replaces them.
+provider at first, and issues no tokens since 2026-12-27. The other apps ask the
+[membership service](membership-service.md) who is GM or a member of a game;
+Let's Roll sends it every change.
 
 **lets-roll owns live combat.** HP, conditions and initiative belong to
 lets-roll. Encounter Builder covers prep plus progress: status, defeated
@@ -51,7 +50,7 @@ monsters, treasure released or taken, and GM notes (Devon, 2026-11-10;
 
 **Encounter Builder** — GM prep: campaigns, chapters, encounters, monsters, treasure
 - `encounter-builder-api`: Go Lambda behind `/api/app/*`, DynamoDB
-  (`CAMPAIGN#<game_id>`). Owns encounters, chapters, the GM gate, chapter map
+  (`MODULE#…`, `RUN#…`). Owns encounters, chapters, the GM gate, chapter map
   images (muz0) and the release push to party-treasure.
 - `encounter-builder-web`: Vite + React GM SPA, a thin consumer of
   pfsrd2-display.
@@ -85,15 +84,16 @@ monsters, treasure released or taken, and GM notes (Devon, 2026-11-10;
 - Schema-version-aware (V1.2, V1.3/1.4)
 - Change highlighting via JSON Pointer paths
 - Consumers: encounter-builder-web, party-treasure-web. Its own harness is
-  deployed at `display.pfsrd2.staging.521studios.com`. Not yet re-integrated
-  into lets-roll.
+  deployed at `display.pfsrd2.staging.521studios.com`. lets-roll and
+  monster-lab use it too, and the repo also builds the Rules Reference site.
 - Repo: `521-studios/pfsrd2-display`
 
-### In Design
+### Engine
 
 **521-engine** — DAG-based tabletop RPG game engine
-- Design docs only; code is on hold. The session owns its design docs, and
-  521-architect reviews where the engine crosses system boundaries.
+- Built and in use: pfsrd2-data-api and Monster Lab run it inside Go (goja).
+  Its character rules are built ahead of Character Lab, which has no app yet
+  ([labs.md](labs.md)).
 - Decided (Devon, 2026-11-10): stacking rules are data. GM-authored content is
   declarative only. Vetted compute is compiled at build time and referenced
   by content-hashed id, with no runtime eval. Template stacking
@@ -107,11 +107,19 @@ monsters, treasure released or taken, and GM notes (Devon, 2026-11-10;
 - Target: character creation, Monster Lab, dynamic condition/spell tracking
 - Repo: `521-studios/521-engine`
 
-### Planned Extractions
+### Shared services
 
-**Monster Lab** — Customize/create monsters (Devon, in progress)
+| Service | What it does | Design | State, 2027-01-02 |
+|---|---|---|---|
+| `auth-service` | Accounts, sign-in for every app, personal tokens, the account page, who sees which app | [auth-service.md](auth-service.md), [admin-app.md](admin-app.md) | production |
+| `membership-service` | Who is in each Let's Roll game, for the other apps | [membership-service.md](membership-service.md) | production, stage 1 |
+| `dice-service` | Dice rolls with tracked randomness, fairness charts, Pixels | [dice-service.md](dice-service.md) | production; Let's Roll's own rolls move to it next |
+| `report-service` | Stores "Report a problem" reports and screenshots | [report-a-problem.md](report-a-problem.md) | production |
+| `play-service` | Live play: sheets, rolls, combat and live updates, moving out of Rails | [live-play-service.md](live-play-service.md) | staging, just started |
+| `access` | A package, not a service: the "isn't open yet" page, the shared header and the shared colors | [admin-app.md](admin-app.md), [light-dark.md](light-dark.md) | used by the apps |
 
-**Quantum Dice Service** — Extract the ANU quantum entropy roller as a standalone service
+**Monster Lab** (`monster-lab`): create and change creatures, as its own app and as the
+editor inside Encounter Builder. In production: [monster-lab.md](monster-lab.md).
 
 The Equipment Tracker that was planned here shipped as **Party Treasure** (above).
 For ordering, see [ROADMAP.md](../../ROADMAP.md).

@@ -1,6 +1,6 @@
 # Encounter Builder v2 — two-pane UI, chapters, templates, item search
 
-> **Status — 2026-08-14: SHIPPED (staging).** Epic `0ybu` closed. Chapters landed
+> **Status: BUILT, live in production since 2026-12-22.** The gaps it lists are closed, except template stacking (`4zx0`). Campaigns have since become modules and runs ([modules-and-parties.md](../architecture/modules-and-parties.md)), so its `/campaigns` routes and keys are history. The rest is as written in August 2026. Epic `0ybu` closed. Chapters landed
 > as a first-class entity (`be75`); encounter v2 fields + templates via derived
 > ContentRef (`sdmq`); the library-first split held (Markdown/CreatureSearch/
 > ItemSearch/template helpers exported from pfsrd2-display, hand-rolled

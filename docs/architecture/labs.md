@@ -1,6 +1,6 @@
 # The Labs: one model for building anything (`fc82`)
 
-Status: **DIRECTION DECIDED** (521-architect, 2026-12-25). Devon took the recommendation on all seven points in §12. Still open: his check of §5 (choices). 521-engine compared it with PCGen's source on 2026-12-26, and §5 now includes what that turned up. The first build step is approved (Devon, 2026-12-25): Monster Lab embedded in Encounter Builder (`h1hn.55`). Nothing else is scheduled. 521-engine knows this is coming and has no work on it yet.
+Status: **DIRECTION DECIDED** (521-architect, 2026-12-25). Devon took the recommendation on all seven points in §12. Still open: his check of §5 (choices). 521-engine compared it with PCGen's source on 2026-12-26, and §5 now includes what that turned up. The first build step is live: Monster Lab's editor inside Encounter Builder. 521-engine has the character rules for sixteen classes, levels 1 to 5, with 6 to 10 under way (`fc82.99`). No app builds or reads a character yet, and Character Lab has no repo and no start date (`foiui`).
 
 Devon (2026-12-25): the engine must get ready for a character creator, called **Character Lab**. The data should look much like our other JSON, but it can hold slots where the player makes a choice, and data files can be `.js` so a record can carry its own rules. The finalized state of any set of choices gets a published JSON standard that can be imported and exported. And "we also need to be ready for item lab and spell lab and feat lab and....". Two more points from the same day shape everything below: "monster lab is really a prototype for an embeddable application that can be used in other apps to make game objects", and "my goal with all of these is stat block first editing so it always feels idiomatic".
 
@@ -13,8 +13,8 @@ Each Lab is useful with no other 521 app (TEAM.md). What it makes can also be us
 | Lab | On its own, it lets you | State |
 |---|---|---|
 | **Monster Lab** (`h1hn`) | alter a published creature or build one, and see where every number comes from | Alpha |
-| **Character Lab** (`fc82`) | build a player character, level it up, and take it away as a file | This doc prepares it |
-| **Treasure Lab** | put runes, materials and spells on an item, or write a new one | Applying is mostly built (`yyt3`, §9) |
+| **Character Lab** (`fc82`) | build a player character, level it up, and take it away as a file | Rules built in 521-engine; no app |
+| **Treasure Lab** | put runes, materials and spells on an item, or write a new one | Applying is built (`yyt3`, §9) |
 | **Spell Lab** | alter a published spell or write one | Idea |
 | **Feat Lab** | write a feat, including one that offers choices | Idea |
 | **Hazard Lab** | alter or write a hazard, haunt or affliction | Idea. Encounter Builder has an editor for these (`gql1.7`) |
@@ -136,7 +136,7 @@ Encounter Builder edits a creature in its row. Let's Roll opens one at the table
   - In Encounter Builder the record is authored content: it's edited in the module, and a run shows the result read-only.
   - The record is the GM's working copy. It isn't sent to players, Let's Roll or Party Treasure.
 - **"Save to my library"** is a separate action that writes to the Labs service, for reusing or sharing the thing.
-- **The numbers are still checked on a server.** The Labs service gets a stateless replay route: base and steps in, finished object out, nothing stored. monster-lab.md §6 already plans one for Encounter Builder. A host's server uses it if it must trust the numbers. Encounter Builder's won't at first, since a GM only changes their own encounter. It reads only published data, so it needs no sign-in, only a rate limit.
+- **The numbers are still checked on a server.** The Labs service has a stateless replay route (`POST /api/ml/replay`, creatures so far): base and steps in, finished object out, nothing stored. monster-lab.md §6 already plans one for Encounter Builder. A host's server uses it if it must trust the numbers. Encounter Builder's won't at first, since a GM only changes their own encounter. It reads only published data, so it needs no sign-in, only a rate limit.
 - **The Lab never signs anyone in** and keeps no token. It asks the host for one, and only for the library. Signed out, it edits normally and the library is hidden, so Encounter Builder's no-sign-in mode keeps working.
 - **What must change for the library:** other apps' tokens are accepted only for reading today (lab-creatures-elsewhere.md §3). Saving from inside another app means accepting them for writes, or a token exchange. 521-Auth should weigh in when it's scheduled. Let's Roll's browser holds no token, so its server passes the call on, as it does for reads.
 
@@ -303,7 +303,7 @@ This is for every Lab's block, creatures included.
 - **Switches are for the moment, not part of the build.** They aren't steps: they never change the record, its `json`, an export or the undo history. The host keeps them with the character's play state (Character Lab's own site keeps them in the browser), and passes them to the component. They stay as set until changed. The sheet always shows which ones aren't at their default, with one action to reset them all.
 - **Conditions work the same way** (`fc82.29`). The host keeps which ones a character has and their values, and passes them to `play()`. Each lowers the numbers the book says it does, and the number names the condition ("frightened"). A condition is never red, because it breaks no rule. When a character gains one, `gaining()` gives its value after things like Bravery, and the host keeps that value.
 - **The Oracle's curse is passed the same way** (`fc82.98.7`), as `{ name: 'cursebound', value: 2 }`. The host keeps the value, and `switches.cursebound` says how far it can go.
-- **Potions, mutagens, spells and battle forms are active effects**, a third list beside switches and conditions. Not built yet: [active-effects.md](active-effects.md).
+- **Potions, mutagens, spells and battle forms are active effects**, a third list beside switches and conditions. 521-engine has most of them, and no app uses them yet: [active-effects.md](active-effects.md).
 - **Rolls keep damage types apart, as they do today.** pfsrd2-display's Strike already sends Let's Roll one section per damage part, labelled with its type ("fire"), and each comes back with its own total. Persistent damage is named with its dice in the note and not rolled, because it isn't dealt on the hit. A character's Strike has the same shape, so it rolls the same way. What's new is that a switched-off part isn't sent, and a bonus whose situation is on is in the part it belongs to. The roller and the dice service don't change.
 
 ## 6. Data files that carry rules
@@ -415,7 +415,7 @@ One file format for every Lab, for exporting, importing, and other people's tool
   - **Every skill is listed, trained or not** (`fc82.30`), as on a printed character sheet, because anyone can roll an untrained Stealth and a bonus may land on any of them. `character.proficiencies.skills` holds only trained ones, so a reader can tell them apart. A Lore is listed when it's trained or something gives it a bonus.
   - **A feat says what was picked for it.** An entry in `character.feats` has `picks`, by choice id with printed names: `{ "skill": [{ "id": "athletics", "name": "Athletics" }] }` for Assurance. It doesn't matter whether a person or a grant picked it. A daily pick's entry has `daily: true`, as a daily feat's does (`fc82.40`).
   - **`character.subclasses` lists each subclass picked** (a racket, a thesis, a school), with its kind, its printed name and what its own choices hold.
-  - **`character.spellcasting` has one entry per casting class:** its tradition, attribute, rank, spell attack and DC, cantrips and slots, where print gives them. Focus spells are spells blocks in a creature's shape. The spellbook and prepared spells are being built (`fc82.42`).
+  - **`character.spellcasting` has one entry per casting class:** its tradition, attribute, rank, spell attack and DC, cantrips and slots, where print gives them. Focus spells are spells blocks in a creature's shape. The spellbook and prepared spells are built (`fc82.42`).
   - **Languages are a choice like any other.** The ancestry's additional languages are a choice whose count follows Intelligence, and its `at` puts the picks on the languages line.
   - **`character.given` lists everything added without a slot,** each with its level, name, text, reason and ref, where it has them. So a reader without our engine can see what was added. A given feat or class feature is in its usual list too, with no `slot`. Whether a GM approved it isn't in the file (§5, "GM approval").
   - **Every list has a fixed order,** so the same build always gives the same file whatever order its steps were stored in.
@@ -444,7 +444,7 @@ No app reads a character yet (checked 2027-01-01). These are expected to:
 | Reader | What it does with a character | Crossed-out Strikes |
 |---|---|---|
 | Character Lab | builds, draws and exports it | not built; the app doesn't exist yet |
-| pfsrd2-display | draws the stat block for the apps below, with roll buttons when the app asks for them | not built (`bd_521Studios-fc82.111`) |
+| pfsrd2-display | draws the stat block for the apps below, with roll buttons when the app asks for them | built, not merged (pfsrd2-display #190, `bd_521Studios-fc82.111`). Pass it the character's whole `json`, not only its `stat_block`, or crossed-out Strikes aren't shown. They're found by position, so an app that removes or reorders Strikes must fix `crossed` too |
 | Let's Roll, and its new page on play-service | draws it at the table and rolls from it | not built (`bd_521Studios-fc82.111`); **must be done before the character creator is used with Let's Roll** |
 | Encounter Builder | may show one through pfsrd2-display | comes with pfsrd2-display, once it passes `character` on |
 
@@ -461,7 +461,7 @@ An app that starts reading characters adds itself here. Other people's tools lea
 
 ## 9. Treasure Lab and `yyt3`
 
-`yyt3` is seven-ninths done. pfsrd2-data-api can already say which runes, materials and spells fit an item and apply them, and pfsrd2-display has the picker. **Treasure Lab must not build a second one.** It adds what `yyt3` doesn't have: saving the result, a history you can switch and undo, items written from scratch, sharing, and export.
+`yyt3` is done, but for two small tickets (`yyt3.2`, `yyt3.3`). pfsrd2-data-api can already say which runes, materials and spells fit an item and apply them, and pfsrd2-display has the picker. **Treasure Lab must not build a second one.** It adds what `yyt3` doesn't have: saving the result, a history you can switch and undo, items written from scratch, sharing, and export.
 
 Applying a rune becomes a step that calls the existing route, the way a `template` step calls `/templates/apply`. The remaining `yyt3` work stands as it is. The same applied item is what Monster Lab's `equip` takes and what Party Treasure receives, as a ContentRef.
 

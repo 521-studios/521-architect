@@ -1,6 +1,6 @@
 # Public API, User API Tokens and the Account UI
 
-Status: ACCEPTED (Devon, 2026-12-16; merged #18, decisions below). Epic `bd_521Studios-8l2c`. Owner: 521-architect. 521-auth consulted on the auth details and builds its parts after this merges.
+Status: ACCEPTED (Devon, 2026-12-16; merged #18, decisions below). Epic `bd_521Studios-8l2c`. Owner: 521-architect. Built, and live in production: personal tokens, the account page, and the apps' OpenAPI specs.
 
 Devon, 2026-12-16: "we should be moving towards having an api for all of this, and a user should be able to mint api tokens". And: "auth probably needs an account UI that any app can redirect a user towards as well".
 
@@ -98,7 +98,7 @@ Everything a user can do in an app, they can do through that app's API. API toke
 - mint a `-svc` audience or a colon scope
 - outlive its owner's password. A password reset or "sign out everywhere" bumps `pw_version`, so every PAT stops minting. The list shows those as "revoked by password change". (Devon, 2026-12-16: yes, both revoke every PAT. No separate `pat_epoch`.)
 
-Impersonated tokens never get an `-api` audience, so impersonation is outside the public API. See [impersonation.md](impersonation.md). A script acting as someone uses an admin token instead (not built yet): [admin-tokens.md](admin-tokens.md).
+Impersonated tokens never get an `-api` audience, so impersonation is outside the public API. See [impersonation.md](impersonation.md). A script acting as someone uses an admin token instead (auth-service's part is live, with every app off): [admin-tokens.md](admin-tokens.md).
 
 auth-service has no "disabled principal" state. Adding one is out of scope.
 

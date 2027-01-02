@@ -1,6 +1,6 @@
 # Monster Lab: reskinned, authored and condition abilities (`h1hn.45`, `h1hn.46`)
 
-**Status: ACCEPTED (Devon, 2026-12-24). Not scheduled, and nothing is built.** Devon, 2026-12-24: abilities should be reskinnable (a troglodyte's Stench becomes a Nano Swarm Field with the same mechanics), their values adjustable (DC, range, damage, duration, penalty), and GMs should be able to author new ones. Level impact can't be computed exactly, so the GM gets a scale from strongly negative to strongly positive, with published examples at each step.
+**Status: ACCEPTED (Devon, 2026-12-24). Partly built:** grouped steps, copying a published ability, writing your own, and changing DCs and damage are live. `edit_text`, conditions and the impact scale aren't built or scheduled (`h1hn.45`, `h1hn.46`). Devon, 2026-12-24: abilities should be reskinnable (a troglodyte's Stench becomes a Nano Swarm Field with the same mechanics), their values adjustable (DC, range, damage, duration, penalty), and GMs should be able to author new ones. Level impact can't be computed exactly, so the GM gets a scale from strongly negative to strongly positive, with published examples at each step.
 
 Devon added (h1hn.46): a creature can carry conditions as part of its design ("sickened from the smoke"), with their effect on level. Conditions are just very structured abilities, so both share one model and one impact scale. This is design time only, separate from in-play conditions, which belong to Let's Roll (content-ref.md, monster-lab.md §7).
 
@@ -39,7 +39,7 @@ The engine still resolves only numbers. An aura's effect on other creatures is p
 
 - **A reskinned ability is still the publisher's mechanics.** It keeps its credit: the base's credit for a base ability, or its `from` entry's credit for a copied one. The GM's new name and flavour are the owner's work, and they're covered by the owner's copyright line (monster-lab #30).
 - **A copied ability (`add … from`) credits its book,** and its `license` counts towards mixed (monster-lab.md §5, h1hn.44). A legacy ability copied onto a remastered creature makes the creature mixed, so it carries both licences' credits.
-- **A condition** credits its entry's book. It uses the creature's edition's version of the condition: Player Core's for remastered, the Core Rulebook's for legacy, so adding Off-Guard to a legacy creature doesn't make it mixed. The version is found through `alternate_link`, as for other content (h1hn.47). pfsrd2-data's conditions carry no `alternate_link` yet (0 of 98), so this step waits on that gap, which goes to the pfsrd2 lane as a parser request when h1hn.47 is scheduled.
+- **A condition** credits its entry's book. It uses the creature's edition's version of the condition: Player Core's for remastered, the Core Rulebook's for legacy, so adding Off-Guard to a legacy creature doesn't make it mixed. The version is found through `alternate_link`, as for other content (h1hn.47). 84 of pfsrd2-data's 98 conditions carry `alternate_link` (2027-01-02).
 - **An authored ability** has no published source and adds no credit. It never makes a creature mixed.
 
 ## 4. Level impact: the GM's scale, calibrated from the data

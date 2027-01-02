@@ -1,10 +1,10 @@
 # Single sign-on across 521 apps (`jqg8`)
 
-Status: **ACCEPTED** (Devon, 2026-12-22, #59) with all three recommendations: logout signs out of every app in the browser, the session lasts 30 days absolute, and the account page shares the session with a password step-up. 521-auth builds. Extends [auth-service.md](auth-service.md).
+Status: **ACCEPTED** (Devon, 2026-12-22, #59) with all three recommendations: logout signs out of every app in the browser, the session lasts 30 days absolute, and the account page shares the session with a password step-up. Built by 521-auth, and live in staging and production (`jqg8`). Extends [auth-service.md](auth-service.md).
 
 ## Why
 
-During the Party Treasure prod smoke test (2026-12-22), Devon was signed in to Let's Roll, and PT asked for his password again. That matches today's design: auth-service keeps no session, so every `/authorize` shows the sign-in form (auth-service CLAUDE.md, "No server-side sessions"), and `prompt=none` is parsed but ignored. This doc adds one session on the auth host. While it's valid, sign-in to any 521 app skips the password.
+During the Party Treasure prod smoke test (2026-12-22), Devon was signed in to Let's Roll, and PT asked for his password again. That matched the design then: auth-service kept no session, so every `/authorize` shows the sign-in form (auth-service CLAUDE.md, "No server-side sessions"), and `prompt=none` is parsed but ignored. This doc adds one session on the auth host. While it's valid, sign-in to any 521 app skips the password.
 
 ## Decisions
 
@@ -104,4 +104,3 @@ Order: auth-service first, since it's backward compatible because apps that don'
 2. **Session length.** Recommended: 30 days absolute, matching refresh tokens. Shorter means more password prompts. Longer means a forgotten shared-computer session lives longer. "Sign out everywhere" covers both cases.
 3. **One session for the account page too.** Recommended: yes, with password step-up on credential changes, as in §1.
 
-If Devon does nothing, nothing changes: every app keeps asking for the password.

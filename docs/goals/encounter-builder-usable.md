@@ -1,6 +1,8 @@
 # /goal — Encounter Builder usable end-to-end (Phase 1 close-out)
 
-## Status — 2026-08-14: staging done, prod pending
+## Status: DONE, live in production since 2026-12-22 (`pmib`)
+
+This is history. Campaigns have since become modules and runs ([modules-and-parties.md](../architecture/modules-and-parties.md)), and sign-in is through auth-service. What follows is as written in August 2026.
 
 **Workstreams A + B shipped and staging-validated.** The GM side is real:
 OIDC login, campaign list, encounter CRUD, monster/treasure/coin editors,
@@ -74,7 +76,7 @@ each its own PR + review loop, deploying to staging as they land:
 
 ### C. Production cut-over  *(deferred — needs explicit prod authorization)*
 - Prod deploy roles + `AWS_ROLE_ARN_PROD` for `encounter-builder-api` and
-  `encounter-builder-web` (prod account **242258465702**), each trusting the
+  `encounter-builder-web` (the production account), each trusting the
   **ID-augmented** OIDC subject `repo:521-studios@216783907/<repo>@<repo_id>:*`.
 - Prod wiring of `encounter-builder-cf` in `infra-frontend/terraform/environments/
   production` (mirrors staging; `encounters.521studios.com`).

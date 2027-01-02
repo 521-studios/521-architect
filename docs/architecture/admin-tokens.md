@@ -1,6 +1,6 @@
 # Admin Tokens: Acting as Any Account from a Script
 
-Status: **ACCEPTED** (Devon, 2026-12-31, decisions at the end), not built yet. Bead `bd_521Studios-0l88p` (P2). Owner: 521-architect. 521-auth builds auth-service's part, then each app takes its own. **Production needs Devon's yes.**
+Status: **ACCEPTED** (Devon, 2026-12-31, decisions at the end). auth-service's part is built and in production, with every app off; the apps' parts (§4) aren't live. Bead `bd_521Studios-0l88p` (P2). Owner: 521-architect. Each app takes its own part next, Let's Roll first. **Production needs Devon's yes.**
 
 Devon, 2026-12-31: "so as admins, we should be able to mint universal api tokens so we can fix bugs". Asked how far one reaches, he chose "Everyone, for one hour", over one person at a time and over a long-lived token.
 
@@ -160,7 +160,7 @@ Email addresses stay out of what a Claude reads (§3), because one that came fro
 
 ## 9. Order
 
-1. auth-service: the role (`bin/set-role` accepts only two today), the page section, the trade, the records, the alarm, `bin/act-as` and `bin/admin-token-uses`, with every app off. 521-design checks the section.
+1. auth-service: the role (done), the page section, the trade, the records, the alarm, `bin/act-as` and `bin/admin-token-uses`, with every app off. 521-design checks the section.
 2. Let's Roll, for the reason in §4. Then Encounter Builder, Party Treasure, Monster Lab and dice-service, in any order. Each ships §4, and is then turned on for changes in staging.
 3. Production, each step on Devon's yes:
    1. auth-service, with every app off. **It may go before the privacy policy** (agreed with the PM, 2027-01-01), as long as nobody can use these tokens there: until the policy is public, nobody holds `admin_tokens` in production and no app is switched on. Sign in with Google also stays off there until then.

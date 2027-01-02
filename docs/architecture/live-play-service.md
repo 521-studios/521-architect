@@ -1,6 +1,6 @@
 # Live-Play Service: Sheets, Rolls and Combat out of Rails
 
-Status: **ACCEPTED** (Devon, 2027-01-01; see [Decisions](#decisions)), not built yet. Reviewed by 521-Dice, 521-Auth and lets-roll.
+Status: **ACCEPTED** (Devon, 2027-01-01; see [Decisions](#decisions)). Being built in `play-service`: sign-in is on staging, loading a game is in draft PRs, and nothing is in production (`bd_521Studios-lwkro`). Reviewed by 521-Dice, 521-Auth and lets-roll.
 Beads: `bd_521Studios-lwkro` (retire Postgres), `.1` (this design).
 
 Devon, 2027-01-01: "the goal is to get lets roll off of postgres, in part by retiring functionality into go services, and then retire the rest into services". This is the last and largest piece. When it's done, Rails, Postgres and Redis can go, and Let's Roll is a static page over Go services.

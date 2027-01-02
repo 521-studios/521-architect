@@ -1,6 +1,6 @@
 # Monster Lab as Encounter Builder's monster editor (`6rxs`)
 
-Status: **ACCEPTED** (2026-12-28). Devon decided the open question: a change made during a run goes to the module (§5). Work starts after the 2026-12-28 game.
+Status: **ACCEPTED** (2026-12-28). Devon decided the open question: a change made during a run goes to the module (§5). Built, and live in production.
 
 Devon (2026-12-28): "another thing we don't have is a way to do things like add templates and such. I'm thinking we should also just have monsterlab be the interface for encounter builder even for published monsters." And: "elite/weak at very least, but like, if we can apply a template, why not any template".
 
@@ -15,7 +15,7 @@ Read from the code on `main`, not tried in production. The editor went into Enco
 
 So this is mostly a matter of finding it, plus the cases below.
 
-## 2. What's missing
+## 2. What was missing on 2026-12-28 (all built since)
 
 | | Case | Today | Plan |
 |---|---|---|---|
@@ -44,7 +44,7 @@ A homebrew monster is a fully custom ref, `{json}` (content-ref.md). It has no c
 - **It needs a whole stat block.** Until then a row keeps today's simple fields, has no template button, and says what's missing.
 - **"Whole" means those 13 numbers, in both places.** Monster Lab has one check that names what's missing, and both the route and Encounter Builder use it, so a row that offers the editor never gets a 400 for a missing part. Encounter Builder fills in `edition` and `schema_version`, so the GM is never told those are missing.
 - **The simple fields hide while the editor is open, and go away after the first Lab change.** Otherwise a typed change would drop the record, and the templates could no longer be taken off. When the record has no steps left, Encounter Builder stores no `lab_record` and the fields come back. A step that's only switched off still counts as one, because dropping the record would lose it.
-- **Later: a row with only a name and a level can start in the Lab** (`6rxs.6`), as a creature built from scratch: `base` null, and a road map at that level as the first step. Until then the GM pastes a whole block, or builds the creature in Monster Lab and picks it.
+- **A row with only a name and a level can start in the Lab** (`6rxs.6`), as a creature built from scratch: `base` null, and a road map at that level as the first step.
 - **A creature from a Lab library:** one built from scratch works the same, with the row's copy as the base. One altered from a published monster keeps its catalog base and opens as it does today. Either way, changes stay in the encounter, and the library copy isn't touched.
 - **Safety:** the replay route needs no sign-in and will now take a creature from anyone. Keep its size and rate limits, check the shape of `json` before replaying, fetch nothing that it names, store nothing, and keep it out of replay's memory cache.
 - **Licence:** replay keeps a licence the creature already carries and adds the published content the steps bring. Both count for `mixed`. A creature with no licence gets only what the steps bring.
