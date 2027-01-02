@@ -41,6 +41,7 @@ This repo does not contain application code. It contains the architectural recor
     │   ├── google-sign-in.md              # Sign in with Google: linking, no-password accounts, resets (oh8o9)
     │   ├── delete-my-data.md              # Deleting or copying one person's data in every app (oh8o9.3)
     │   ├── account-avatar.md              # Account avatar on auth-service: upload, picture claim (4v96)
+    │   ├── light-dark.md                  # One light/dark choice for every app: cookie, claim, shared header (vdsu5)
     │   ├── monster-lab.md                 # Monster Lab: step stack, server replay, level, EB hand-off (h1hn)
     │   ├── monster-lab-abilities.md       # Reskinned/authored abilities, design-time conditions, impact scale (h1hn.45/.46)
     │   ├── labs.md                        # Shared Lab model: choices, .js records, embedding, export standard, Character Lab (fc82)
