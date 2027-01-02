@@ -44,7 +44,7 @@ Accepted for lets-roll.org: making it immediate would need a call on each page, 
 
 ## Privacy policy
 
-**No new words needed, on our reading.** It already names "cookies that keep you signed in and keep our sites working", and a colour choice is part of a site working as its user asked. If Devon wants it said outright, that's Devon's wording. The choice on the account goes with the account when it's deleted.
+**The policy stays as it is** (Devon, 2027-01-02). It already names "cookies that keep you signed in and keep our sites working". The choice on the account goes with the account when it's deleted.
 
 Gravatar is a separate question, on `j52f2`.
 
@@ -52,7 +52,7 @@ Gravatar is a separate question, on `j52f2`.
 
 **Yes, for the account picture (`j52f2`), the signed-in state in the Rules Reference (`1lp8v`) and the header's look (`q0bjn`).** Encounter Builder, Party Treasure, Monster Lab and the Rules Reference each have their own near-copy of the same band, which is why they drifted apart.
 
-- **Where:** a `BrandBand` component and its stylesheet in `@521studios/access`. Party Treasure uses that package today and the others get it with [the admin app's work](admin-app.md). It already knows which apps a person may see, which the app menu needs. 521-Auth owns it.
+- **Where:** a `BrandBand` component and its stylesheet in `@521studios/access`. Party Treasure uses that package today and the others get it with [the admin app's work](admin-app.md). It already knows which apps a person may see, which the app menu needs. party-treasure builds the component; 521-Auth reviews it and keeps owning the package.
 - **What it draws:** the app's name and menu, the Report a problem button the app hands it, and the account button with picture, email and menu, or "Sign in". The app passes in who is signed in; the band never signs anyone in or sends them anywhere, so the Rules Reference stays open to everyone.
 - **The picture** is the ID token's `picture`, with the first letter if it's missing or doesn't load, and it's marked `data-report-hide`.
 - **Let's Roll, the home page and auth-service's own pages** aren't built from these parts. They copy the stylesheet's values and keep their own markup.
@@ -60,8 +60,14 @@ Gravatar is a separate question, on `j52f2`.
 
 ## Order
 
+**The header comes first, and doesn't wait for light and dark:**
+
+1. 521-Design's spec for the header, with both sets of colours.
+2. party-treasure builds the shared header. Monster Lab and the Rules Reference take it, with the picture and who is signed in, **before they open.** Encounter Builder and Party Treasure follow.
+
+**Light and dark is wanted for the opening, but doesn't hold it up:** Monster Lab already follows the device.
+
 1. 521-Auth: `theme` on the account page, the cookie and the claim. Nothing changes on screen yet.
-2. 521-Design: both sets of colours with the header's spec, then the shared header.
-3. Monster Lab and the Rules Reference, before the opening. Then Encounter Builder, Party Treasure, Let's Roll, the account pages and the home page, each when its light colours pass.
+2. Monster Lab and the Rules Reference, then Encounter Builder, Party Treasure, Let's Roll, the account pages and the home page, each when its light colours pass.
 
 **Each app's check:** with the device set to light and the cookie to `dark`, the first thing drawn is dark, and the other way round; with no cookie it follows the device; a cookie with any other word counts as none.
