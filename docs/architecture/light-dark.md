@@ -1,0 +1,67 @@
+# Light or dark, one choice for every app (`vdsu5`)
+
+Status: **PROPOSED** (521-architect, 2027-01-02), not built. 521-Auth checks the auth part. 521-Design picks both sets of colours.
+
+Devon, 2027-01-02: "follow computer with a switch at the account level to make them all sticky as dark or light".
+
+**In short:** every app follows the device. The account page has one choice, Device, Dark or Light. auth-service keeps it on the account and puts it in a small cookie that all our sites can read, so an app knows it before it draws anything, with no call.
+
+## The choice and the cookie
+
+- **Kept on the account:** `theme` on the principal, `dark` or `light`. Missing means Device.
+- **The cookie:** `theme-production` or `theme-staging`, holding only `dark` or `light`. No cookie means Device. It says nothing about who someone is.
+  - `Domain` is `521studios.com` or `staging.521studios.com`; `Path=/`, `Secure`, `SameSite=Lax`, one year, and readable by scripts.
+  - The name carries the environment because staging's sites also receive production's cookie.
+- **auth-service sets or clears it** when the choice is saved, and whenever it completes a sign-in, silent ones included. So a new browser has it as soon as someone signs in. **It clears it** at sign-out and when the account is deleted.
+- **Also a claim:** the ID token carries `theme`, next to `picture`: `device`, `dark` or `light`. It's for two cases the cookie can't cover: another browser that's already signed in, and lets-roll.org.
+
+Any of our sites can write a cookie on the shared domain. That's fine here: the worst it can do is change colours. Pages accept only the two words and never print the value.
+
+## How an app uses it
+
+1. **Before anything is drawn:** a few lines at the top of `<head>`, before any stylesheet, read the cookie and set `data-theme="dark"` or `"light"` on `<html>`. Without a cookie they set nothing. It's written into the page itself, because a separate file would have to be waited for.
+2. **The colours are CSS only:** `:root { color-scheme: light dark }`, `[data-theme=dark] { color-scheme: dark }`, `[data-theme=light] { color-scheme: light }`, and each colour as `light-dark(…, …)`. With no attribute, the browser follows the device, and changes with it at once. An `@media (prefers-color-scheme)` block alone won't do, because it can't see the choice. Monster Lab has one to change.
+3. **The display library** uses `data-pf-theme="light"` on a parent and is dark otherwise. It gets the same `light-dark()` colours. The attribute stays as a way to force light, because the print sheets use it.
+4. **When a new ID token arrives** (sign-in or renewal, every 15 minutes or so), the app writes the cookie from its `theme` claim and applies it. **Never from a token it had already stored:** that one can be older than the choice. While acting as someone else, nothing changes: that token isn't an ID token.
+5. **Print and PDF** stay black on white.
+
+**An app stays dark, whatever the choice, until its light colours have 521-Design's PASS.** Until then it leaves out steps 1 and 2.
+
+## Who gets what
+
+| | |
+|---|---|
+| Signed out | The device's setting: signing out clears the cookie |
+| Sign-in ran out, without signing out | The last choice stays in that browser. Harmless |
+| Another tab, after a change | Apps read the cookie again when a tab comes to the front (`visibilitychange` and `focus`). No call and no reload |
+| Another browser or computer | At the app's next token renewal, usually within 15 minutes of use, or at the next sign-in |
+| The home page | The same lines in its `<head>`, and the same re-read |
+| Account, sign-in and admin pages | auth-service reads the cookie and writes `data-theme` into the page. Their script rules stay as they are |
+| lets-roll.org and www.lets-roll.org | They can't see the cookie. Let's Roll writes its own there, for that host only, from the claim at sign-in, and clears it at sign-out. **A change made later shows there at the next sign-in,** because Let's Roll doesn't renew its token. On lets-roll.521studios.com it works as everywhere else |
+| Cookies blocked | The device's setting |
+
+Accepted for lets-roll.org: making it immediate would need a call on each page, or moving everyone to one address, and Devon wants those addresses to stay.
+
+## Privacy policy
+
+**No new words needed, on our reading.** It already names "cookies that keep you signed in and keep our sites working", and a colour choice is part of a site working as its user asked. If Devon wants it said outright, that's Devon's wording. The choice on the account goes with the account when it's deleted.
+
+Gravatar is a separate question, on `j52f2`.
+
+## One shared header
+
+**Yes, for the account picture (`j52f2`), the signed-in state in the Rules Reference (`1lp8v`) and the header's look (`q0bjn`).** Encounter Builder, Party Treasure, Monster Lab and the Rules Reference each have their own near-copy of the same band, which is why they drifted apart.
+
+- **Where:** a `BrandBand` component and its stylesheet in `@521studios/access`. Party Treasure uses that package today and the others get it with [the admin app's work](admin-app.md). It already knows which apps a person may see, which the app menu needs. 521-Auth owns it.
+- **What it draws:** the app's name and menu, the Report a problem button the app hands it, and the account button with picture, email and menu, or "Sign in". The app passes in who is signed in; the band never signs anyone in or sends them anywhere, so the Rules Reference stays open to everyone.
+- **The picture** is the ID token's `picture`, with the first letter if it's missing or doesn't load, and it's marked `data-report-hide`.
+- **Let's Roll, the home page and auth-service's own pages** aren't built from these parts. They copy the stylesheet's values and keep their own markup.
+- **Light and dark doesn't belong in the component,** because it must run before any component does. The package's stylesheet carries the shared colours, and its README the lines for `<head>`.
+
+## Order
+
+1. 521-Auth: `theme` on the account page, the cookie and the claim. Nothing changes on screen yet.
+2. 521-Design: both sets of colours with the header's spec, then the shared header.
+3. Monster Lab and the Rules Reference, before the opening. Then Encounter Builder, Party Treasure, Let's Roll, the account pages and the home page, each when its light colours pass.
+
+**Each app's check:** with the device set to light and the cookie to `dark`, the first thing drawn is dark, and the other way round; with no cookie it follows the device; a cookie with any other word counts as none.
