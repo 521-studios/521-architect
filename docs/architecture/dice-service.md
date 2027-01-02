@@ -37,7 +37,7 @@ The dice service *is* the roller. lets-roll is a table on top of it: games, char
 
 ## API
 
-It follows [public-api.md](public-api.md). Go Lambda, base path `/api/dice`, `openapi.yaml` at the repo root and served at `/api/dice/openapi.yaml`.
+It follows [public-api.md](public-api.md). Go Lambda, base path `/api/dice`, `openapi.yaml` at `service/internal/api/openapi.yaml` and served at `/api/dice/openapi.yaml`.
 
 | Route | Auth | Purpose |
 |---|---|---|
@@ -46,7 +46,11 @@ It follows [public-api.md](public-api.md). Go Lambda, base path `/api/dice`, `op
 | `GET /api/dice/luck` | user or PAT (`dice.read`) | How lucky the caller's own digital dice have been (see Luck) |
 | `GET /api/dice/fairness`, `/fairness/{die}`, `/fairness/history` | none | Public fairness statistics (see below) |
 | `POST/GET/PATCH/DELETE /api/dice/devices` | user or PAT (`dice.write`) | Register and manage your Pixels |
+| `PUT/DELETE /api/dice/devices/{pixel_id}/binding` | user or PAT (`dice.write`) | Bind a Pixel to a table, or unbind it |
+| `GET /api/dice/devices/{pixel_id}/fairness` | user or PAT (`dice.write`) | One Pixel's counts, for its owner |
+| `POST/GET/DELETE /api/dice/hook` | user or PAT (`dice.write`) | Make, check or revoke your webhook token |
 | `POST /api/dice/pixels/webhook/:hook_token` | hook token | The Pixels phone app's webhook |
+| `GET /api/dice/fairness/export/{date}/{file}` | none | Redirect to a raw export |
 | `GET /api/dice/healthz` | none | Health check |
 
 **Who can call.** The service holds no group data. A token only attributes a roll to a `sub`, so a broad audience allowlist is safe:
@@ -114,24 +118,24 @@ Revised 2026-12-16 (Devon, relayed by 521-dice): "Store it in dynamo, and use lo
   - **The quota is 100 calls a month.** Entropy is scarce, so it's preserved.
 - **Pool: DynamoDB, popped in chunks.** Devon accepts entropy at rest: nothing outside the service can read the table.
   - Each ANU response is split into chunks (`pk = ENTROPY`, `sk = <ulid>`, `bytes` of about 256 bytes each), written in a batch.
-  - **Pop.** An instance queries the oldest chunk and deletes it with `ReturnValues = ALL_OLD` on condition `attribute_exists(pk)`. Whoever wins the delete owns the chunk; a loser retries with the next one. That's the "lock": one conditional write per *chunk*, never per die.
+  - **Pop.** An instance queries the oldest chunks and deletes one on condition `attribute_exists(pk)`. Whoever wins the delete owns the chunk; a loser retries with the next one. That's the "lock": one conditional write per *chunk*, never per die.
   - The instance keeps the chunk in memory and uses each byte once, front to back, through the rejection sampler. When the chunk runs out, it pops another.
   - A recycled instance loses at most one partly used chunk.
 - **Refill only adds** (Devon: "make sure that the refill just adds entropy, doesn't wipe away unused entropy").
   - A refill writes new chunk items (`sk = <ulid>`). It never deletes, overwrites or reorders existing chunks. Only a pop removes a chunk.
   - Because ULIDs sort by time and pops take the oldest chunk, older entropy is always used before newer.
 - **Refill when low** (Devon: "what if we used event bridge to detect if it's low and just refill when it is below 10%?").
-  - **Level.** An `ENTROPY_LEVEL` counter item holds the chunk count. A pop is one `TransactWriteItems`: the conditional delete of the chunk, plus `ADD level -1`. A refill writes its chunks, then does `ADD level +n`. The check never scans the pool.
+  - **Level.** An `ENTROPY_LEVEL` counter item holds the chunk count. A pop is one `TransactWriteItems`: the conditional delete of the chunk, plus `ADD level -1`. A refill writes its chunks, then recounts them and sets the level. The check never scans the pool.
   - **Trigger on pop** (Devon: "a trigger with every pop is probably even better").
     - DynamoDB Streams (`NEW_IMAGE`) are on, with an event-source mapping to the refill Lambda.
-    - A filter makes Lambda invoke it only when it matters: `eventName = MODIFY`, `keys.pk = ENTROPY_LEVEL`, and `dynamodb.NewImage.level.N` numerically below the **10%-of-capacity** threshold. Ordinary pops and every other write never invoke it.
+    - A filter makes Lambda invoke it only when it matters: `eventName` is `MODIFY` or `INSERT`, `keys.pk = ENTROPY_LEVEL`, and `dynamodb.NewImage.level.N` is below the **10%-of-capacity** threshold. The filter lists those levels, because it can't compare the number. Ordinary pops and every other write never invoke it.
     - Capacity is the high-water mark, about one maximum ANU response. A refill makes one ANU call for the largest response allowed.
-  - **Refill lease.** The level stays below the threshold until a refill lands, so later pops fire again. Before anything else, the refill takes `ENTROPY_REFILL` with a conditional write on `until < now`, setting `until` about 2 minutes ahead. A losing invocation exits. If ANU fails, the lease expires and the next pop retries.
-  - **Daily safety net.** When the pool hits empty, rolls stop popping (they fall back to `crypto/rand`), so no stream event fires. A refill that failed near zero would then never be retried. So the daily job, after its recount, also runs the same lease-and-budget refill if the level is below the threshold.
-  - **Budget guard, the hard ceiling.** Before calling, the refill atomically adds 1 to `ENTROPY_BUDGET#<yyyy-mm>` with the condition `calls < 95`, keeping 5 calls a month in reserve. Heavy traffic can drain the pool faster, but it can never spend more than the monthly budget.
-  - **Drift.** A refill that crashes between its chunk writes and its `ADD` leaves the counter low. The worst case is one early refill. The daily job recounts the pool (a `Query` with `Select = COUNT`) and corrects the counter.
+  - **Refill lease.** The level stays below the threshold until a refill lands, so later pops fire again. Before anything else, the refill takes `ENTROPY_REFILL` with a conditional write on `until < now`, setting `until` about 2 minutes ahead. A losing invocation exits. Before calling ANU it holds the lease for an hour, so a failed call isn't retried sooner.
+  - **Daily safety net.** When the pool hits empty, rolls stop popping (they fall back to `crypto/rand`), so no stream event fires. A refill that failed near zero would then never be retried. So a daily run, apart from the fairness job, does the same lease, recount and budget refill.
+  - **Budget guard, the hard ceiling.** Before calling, the refill atomically adds 1 to `ENTROPY_BUDGET#<yyyy-mm>` with the condition `calls < cap`. The cap is per environment: 15 on staging and 80 in production. They share one ANU key, so 5 calls a month stay in reserve. Heavy traffic can drain the pool faster, but it can never spend more than the monthly budget.
+  - **Drift.** A refill that crashes between its chunk writes and setting the level leaves the counter low. Every refill run recounts the pool (a `Query` with `Select = COUNT`) and corrects the counter.
   - Requests never call ANU. That means no ANU latency on any roll, and traffic can't burn the quota.
-  - The daily job reports the pool level, the month's calls used, and how many quantum and csprng dice were rolled. An alarm fires if the pool sits empty for more than a day. That alarm is also what would catch a broken stream mapping.
+  - Each refill run logs the pool level. An alarm fires if the daily run finds the pool empty. That alarm is also what would catch a broken stream mapping.
   - **Rejected trigger.** An hourly level check: refills could run up to an hour late, and it runs even when nothing is rolling.
 - **Fallback.** When the pool is empty, or a pop fails, rolls use `crypto/rand` and are labelled `csprng`. The roll is never blocked or slowed.
 - **Source is recorded per die.**
@@ -158,7 +162,7 @@ Devon, 2026-12-16: "I want the dice service to track randomness so I can publish
 
 **The daily job** runs on an EventBridge schedule and invokes a Lambda. For each die and source it:
 - computes the day's and the cumulative results: chi-squared and the G-test (goodness of fit), Kolmogorov–Smirnov on the CDF, the Wald–Wolfowitz runs test, autocorrelation at lags 1–20, and per-face 5σ intervals with the precision that has been reached ("fair within ±x%")
-- writes one snapshot item (`SNAP#<date>`) and a public JSON snapshot to S3: `fairness/latest.json` and `fairness/history/<date>.json`
+- writes a public JSON snapshot to S3 (`fairness/latest.json` and `fairness/history/<date>.json`) and the daily series, `fairness/history.json`
 - exports the raw data to S3 for anyone to re-check: `fairness/export/<date>/counts.csv` (die, source, face, count) and `sequences/<die>-<source>.bin.gz` (packed faces, with a documented format)
 - raises an alarm if any cumulative p-value drops below 1e-6.
 
@@ -230,24 +234,26 @@ Devon: "we need really good unit testing around the dice". Everything below runs
 
 - **The dice service never knows about games.** Sharing a roll with a table is the table app's job. A roll reaches a lets-roll game when lets-roll asks for it:
   - through lets-roll's UI, as today, or
-  - through `POST /api/v1/games/:id/rolls` for PAT users and agents (below).
+  - through `POST /api/play/games/:id/rolls` for PAT users and agents (below; not built yet).
   
-  In both cases lets-roll calls the dice service with its service token and `on_behalf_of`, stores the roll and broadcasts it.
+  In both cases the table app calls the dice service with its service token and `on_behalf_of`, stores the roll and broadcasts it.
 - Whoever owns the table owns its log. Today that's the lets-roll game, the live group ([modules-and-parties.md](modules-and-parties.md)).
 - **Deferred:** rolling directly at the dice service and posting the result to a table later. That needs signed roll receipts that the table can verify, so it waits until a caller needs it. No event bus.
 
 ## Rolling into a lets-roll game through the API
 
-Devon, 2026-12-16: "for the api, a person should be able to roll a die directly *for* a let's roll game". A roll made through the API lands in the game exactly as a UI roll does. It's attributed to the player's character, appears in the roll log, broadcasts live on `GameChannel`, and counts for initiative and roll requests.
+Devon, 2026-12-16: "for the api, a person should be able to roll a die directly *for* a let's roll game". A roll made through the API lands in the game exactly as a UI roll does. It's attributed to the player's character, appears in the roll log, broadcasts live, and counts for initiative and roll requests.
+
+It isn't built yet. play-service builds it, not Rails ([live-play-service.md](live-play-service.md)).
 
 **Scope: `lr.roll`** (new). It covers rolling only, so a dice bot or macro token can't edit games. `lr.write` implies `lr.roll`. It's added to the scope registry in [public-api.md](public-api.md).
 
-**Routes** (lets-roll `/api/v1`, in its spec):
+**Routes** (play-service, under `/api/play`, in its spec; `members` exists today on lets-roll's `/api/v1`):
 
 | Route | Scope | Purpose |
 |---|---|---|
 | `GET /games/:id/members` | `lr.read` | Exists today. The characters, with their owners. Shows which `character_id`s the caller can roll as. |
-| `GET /games/:id/group_rolls?active=true` | `lr.read` | Open roll requests, including initiative: `id`, `label`, `roll_mode`, and which characters have answered. |
+| `GET /games/:id/group-rolls?active=true` | `lr.read` | Open roll requests, including initiative: `id`, `label`, `roll_mode`, and which characters have answered. |
 | `POST /games/:id/rolls` | `lr.roll` | Make a roll in the game. |
 | `GET /games/:id/rolls?since=` | `lr.read` | The game's roll log, filtered exactly as the caller's UI would see it. |
 
@@ -272,7 +278,7 @@ Devon, 2026-12-16: "for the api, a person should be able to roll a die directly 
 - `source` (`quantum`, `csprng`, `mixed` or `pixels`), `reporter` for physical dice, `dice_roll_id` (the dice service's id), and `visibility` (`table` or `gm`)
 - for an initiative group roll, the character's or monster's new `initiative`.
 
-**Behind it**, lets-roll calls the dice service with its service token and `on_behalf_of`, stores the roll and broadcasts it: the same code path as the UI.
+**Behind it**, play-service calls the dice service with its service token and `on_behalf_of`, stores the roll and broadcasts it: the same code path as the UI.
 
 **Shortcuts.** v1 API callers send the formula. Variables are resolved in the browser today (`dice.js`), so accepting a `shortcut_id` means first moving variable resolution to the server. That's a follow-up, filed when someone asks.
 
@@ -288,14 +294,14 @@ Devon: "the die roller should manage the what it can of the pixel integration".
 - **Recording physical rolls.** They go in the per-user history with `source: "pixels"`. If the roll names a registered Pixel, its face is also added to that die's own counts, `DEVSTATS#<pixel_id>#d<sides>`. If it names none, it isn't counted anywhere.
   - Only the owner can read a Pixel's counts, at `GET /api/dice/devices/{pixel_id}/fairness` (dice-service #32). That lets a player check whether *their* d20 is fair.
 - **The Pixels app webhook.** It moves from lets-roll's `/pixels/roll/u/:token` and `/c/:token` to `POST /api/dice/pixels/webhook/:hook_token`.
-  - The hook token is per user: random, stored hashed, and revocable on the account page. It replaces `users.private_token` and `characters.private_token` for Pixels.
-  - The webhook validates the face, records it and, if the device has a table binding, forwards it (below).
+  - The hook token is per user: random, stored hashed, and revocable with `DELETE /api/dice/hook`. It replaces `users.private_token` and `characters.private_token` for Pixels.
+  - The webhook validates the face and records it. If the device has a table binding, it forwards it instead (below).
   - An unregistered Pixel is claimed by the hook token's owner on its first webhook roll, registered as `POST /api/dice/devices` would (`sides` from the app's `dieType`, `name` from `pixelName`). A Pixel that someone else owns is a 409, as for registration (dice-service #20).
 
 **Getting a physical roll into a game.** The dice service still knows nothing about games.
 - **Browser** (a die paired in a lets-roll tab): the shared module (below) emits the face. lets-roll's page sends it as `physical` on the normal roll request. lets-roll passes the face, with its `device_id`, to the dice service, which validates and records it.
-- **Phone app webhook** (no browser): the user binds a device to a table. In lets-roll that's "use this die in this game", which stores on the device `binding: {app: "lets-roll", game_id, character_id?}`. On a webhook roll, the dice service forwards the validated face to lets-roll's `POST /api/v1/games/:id/rolls` with a service token (scope `lr:pixel-roll`, aud `lets-roll-<env>-svc`) and `on_behalf_of` the device's owner. lets-roll trusts `on_behalf_of` only on that scope. **This is the dice service's only outbound call.** Without a binding, the roll lands only in the user's own history.
-  - **The forward carries the face, not a result** (ej33.7 part 3). Dice-service validates a bound die's roll (token, owner, size, face range) but doesn't record it. It forwards `{die, face, device_id, name, battery}`, and lets-roll runs its normal Pixels path: the pending group roll (such as initiative) or the character's pixel shortcut. lets-roll's one dice-service call then carries the face as `physical`, so the die is checked against the device and counted once. That call passes `reported_by: "pixels-app"`, which dice-service accepts only from a service token. Since dice-service #33 it no longer changes anything.
+- **Phone app webhook** (no browser): the user binds a device to a table. In lets-roll that's "use this die in this game", which stores on the device `binding: {app: "lets-roll", game_id, character_id?}`. On a webhook roll, the dice service forwards the validated face to lets-roll's `POST /api/v1/games/:id/pixel_rolls` with a service token (scope `lr:pixel-roll`, aud `lets-roll-<env>-svc`) and `on_behalf_of` the device's owner. lets-roll trusts `on_behalf_of` only on that scope. **This is the dice service's only outbound call.** Without a binding, the roll lands only in the user's own history.
+  - **The forward carries the face, not a result** (ej33.7 part 3). Dice-service validates a bound die's roll (token, owner, size, face range) but doesn't record it. It forwards `{on_behalf_of, character_id?, pixel: {dieType, faceValue, pixelName, batteryLevel, device_id}}`, and lets-roll runs its normal Pixels path: the pending group roll (such as initiative) or the character's pixel shortcut. lets-roll's one dice-service call then carries the face as `physical`, so the die is checked against the device and counted once. That call passes `reported_by: "pixels-app"`, which dice-service accepts only from a service token. Since dice-service #33 it no longer changes anything.
   - **Fallback.** If the forward definitely failed (no connection, or a 4xx), dice-service records the roll as for an unbound die. If the outcome is unknown (a timeout or a 5xx), it records nothing, because lets-roll may already have counted it. The app never gets a 5xx.
 
 **The shared client module: `@521studios/dice-pixels`**, a small JS package any app can embed.
@@ -307,7 +313,7 @@ Devon: "the die roller should manage the what it can of the pixel integration".
 **Third-party clients are first-class.** For example, a native Mac app that pairs its own Pixels and rolls into a lets-roll game through the API. The shared module is a convenience, not the only path. Such a client:
 1. **Gets one PAT** with `lr.roll` and `dice.write`, and mints one access token per app ([public-api.md](public-api.md)).
 2. **Registers each die** with `POST /api/dice/devices` (`pixel_id`, `sides` and `name`).
-3. **Rolls into the game** with `POST /api/v1/games/:id/rolls`, passing `character_id` and `physical: [{die, face, device_id}]`, optionally with a formula around them. lets-roll calls the dice service, which checks that the device is registered to that user, that `die` equals its `sides`, and that the face is in range.
+3. **Rolls into the game** with `POST /api/play/games/:id/rolls` (not built yet), passing `character_id` and `physical: [{die, face, device_id}]`, optionally with a formula around them. play-service calls the dice service, which checks that the device is registered to that user, that `die` equals its `sides`, and that the face is in range.
    - It's logged to the game, broadcast, and counted in the stats exactly like a roll from our own module.
    - A roll outside any game posts to `POST /api/dice/roll` with `physical`.
 
@@ -342,7 +348,7 @@ Combining a physical face with the rest of a formula moves to the dice service, 
    - The dice service uses no Redis. lets-roll's Redis (Valkey) node stays, because ActionCable runs on it (`config/cable.yml`). It goes when realtime leaves lets-roll (M5's last piece).
 3. **Move browser-side rolls to the dice service:** lets-roll monster and custom initiative, and EB's monster initiative.
    - Pixels: the device registry, the webhook and table bindings move to the dice service. lets-roll swaps `PixelManager` for `@521studios/dice-pixels`. Retire the `private_token` webhooks once users have re-pointed the Pixels app (a re-pointing notice, with a grace period).
-   - lets-roll's API rolling: `/api/v1/games/:id/rolls`, `group_rolls` and the `lr.roll` scope.
+   - API rolling into a game, in play-service: `/api/play/games/:id/rolls`, `group-rolls` and the `lr.roll` scope.
 4. **Open it up:**
    - the anonymous roller on lets-roll's landing page (`vo4`)
    - EB, PT and pfsrd2-display rolls calling the dice service directly
